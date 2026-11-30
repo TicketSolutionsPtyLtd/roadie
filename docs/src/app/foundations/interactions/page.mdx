@@ -1,13 +1,13 @@
 export const metadata = {
-  title: 'Interactions',
+  title: "Interactions",
   description:
-    'Interaction design principles and CSS utilities for building accessible, responsive UI.',
-  category: 'Behaviour'
-}
+    "Interaction design principles and CSS utilities for building accessible, responsive UI.",
+  category: "Behaviour",
+};
 
-import { Guideline, Guidelines } from '@/components/Guideline'
-import { FocusRingList } from '@/components/interactions/FocusRingList'
-import { TransitionList } from '@/components/interactions/TransitionList'
+import { Guideline, Guidelines } from "@/components/Guideline";
+import { FocusRingList } from "@/components/interactions/FocusRingList";
+import { TransitionList } from "@/components/interactions/TransitionList";
 
 Interaction is a conversation. Details are the vocabulary. We build for the
 felt experience. We care about what feels right, not just what works.
@@ -37,13 +37,13 @@ buttons to see transitions, active press, and focus rings.
 <Button emphasis='strong' disabled>Buy tickets</Button>
 ```
 
-| Behaviour    | How                                                             |
-| ------------ | --------------------------------------------------------------- |
-| Cursor       | `cursor: pointer`                                               |
-| Transitions  | Colour, shadow, outline, and transform, from the motion tokens  |
-| Active press | `scale(0.99)`                                                   |
-| Focus ring   | `:focus-visible` outline in accent, or danger when invalid      |
-| Disabled     | `opacity: 0.5`, `pointer-events: none`, and `grayscale(0.3)`    |
+| Behaviour    | How                                                            |
+| ------------ | -------------------------------------------------------------- |
+| Cursor       | `cursor: pointer`                                              |
+| Transitions  | Colour, shadow, outline, and transform, from the motion tokens |
+| Active press | `scale(0.99)`                                                  |
+| Focus ring   | `:focus-visible` outline in accent, or danger when invalid     |
+| Disabled     | `opacity: 0.5`, `pointer-events: none`, and `grayscale(0.3)`   |
 
 `--interactive-transition` sets each property that animates, with its
 duration and its easing token.
@@ -76,8 +76,9 @@ Fields and controls use the same ring.
 The ring's width, its opacity in light and dark mode, and its two colours
 come from the focus ring tokens. Every interaction utility reads
 `--focus-ring-color` and `--focus-ring-color-danger`, so a theme changes every
-ring in one place. Each nested `ThemeProvider` mixes them again for its own
-accent, so an override sets them on `:root` and `[data-accent-scope]`.
+ring in one place. Dark mode mixes the brighter step 11, and each nested
+`ThemeProvider` mixes them again for its own accent, so an override sets them
+on `:root`, `.dark`, and `[data-accent-scope]`.
 
 <FocusRingList />
 
@@ -290,12 +291,12 @@ them in every intent.
 </ToggleGroup>
 ```
 
-| Utility                       | State                           | Label and fill                                                     |
-| ----------------------------- | ------------------------------- | ------------------------------------------------------------------ |
-| `is-unselected`               | Rest                            | Subtle text, a step up to normal text on hover                     |
+| Utility                       | State                           | Label and fill                                                         |
+| ----------------------------- | ------------------------------- | ---------------------------------------------------------------------- |
+| `is-unselected`               | Rest                            | Subtle text, a step up to normal text on hover                         |
 | `emphasis-subtle is-selected` | Chosen                          | Strong text on a soft fill, with a Highlight edge under forced colours |
-| `is-selected-label`           | Chosen, over an indicator       | Strong text, while the indicator behind draws the fill            |
-| `is-selected-label-on-strong` | Chosen, over a strong indicator | The label colour of `emphasis-strong`                              |
+| `is-selected-label`           | Chosen, over an indicator       | Strong text, while the indicator behind draws the fill                 |
+| `is-selected-label-on-strong` | Chosen, over a strong indicator | The label colour of `emphasis-strong`                                  |
 
 A browser test holds the pair in every intent, in light and dark, on the page
 and on a card:
@@ -368,17 +369,17 @@ doesn't use emphasis hover states. This is why form inputs use
 
 The classes the component library applies.
 
-| Component           | Classes                                    |
-| ------------------- | ------------------------------------------ |
-| Button (strong)     | `btn is-interactive emphasis-strong`       |
-| Button (normal)     | `btn is-interactive emphasis-normal`       |
-| Button (subtler)    | `btn is-interactive emphasis-subtler`      |
-| Text input          | `emphasis-field is-interactive-field`      |
-| Select              | `emphasis-normal is-interactive-field`     |
-| Select (subtler)    | `emphasis-subtler is-interactive`          |
-| Card (raised, `href`) | `rounded-xl emphasis-raised is-interactive` |
-| Link (normal)       | `link-normal`, which includes `is-focusable` |
-| Radio (subtler)     | `emphasis-subtler is-interactive`          |
+| Component             | Classes                                      |
+| --------------------- | -------------------------------------------- |
+| Button (strong)       | `btn is-interactive emphasis-strong`         |
+| Button (normal)       | `btn is-interactive emphasis-normal`         |
+| Button (subtler)      | `btn is-interactive emphasis-subtler`        |
+| Text input            | `emphasis-field is-interactive-field`        |
+| Select                | `emphasis-normal is-interactive-field`       |
+| Select (subtler)      | `emphasis-subtler is-interactive`            |
+| Card (raised, `href`) | `rounded-xl emphasis-raised is-interactive`  |
+| Link (normal)         | `link-normal`, which includes `is-focusable` |
+| Radio (subtler)       | `emphasis-subtler is-interactive`            |
 
 ## Guidelines
 
@@ -394,23 +395,29 @@ when building custom interactive UI.
 
 <Guidelines>
 
-<Guideline title='Keyboard works everywhere' description='The mouse is optional. Power users and assistive technologies rely on the keyboard.'>
+<Guideline
+  title="Keyboard works everywhere"
+  description="The mouse is optional. Power users and assistive technologies rely on the keyboard."
+>
   <Guideline.Do>
     Ensure all flows are keyboard-operable and follow WAI-ARIA Authoring
     Practices.
   </Guideline.Do>
   <Guideline.Dont>
-    Build "clickable" `div`s that cannot be focused or activated with Enter
-    or Space.
+    Build "clickable" `div`s that cannot be focused or activated with Enter or
+    Space.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Clear focus indicators' description='Navigation requires visibility. Users must always know where they are on the page.'>
+<Guideline
+  title="Clear focus indicators"
+  description="Navigation requires visibility. Users must always know where they are on the page."
+>
   <Guideline.Do>
-    Show a visible focus ring for every focusable element. Use
-    `:focus-visible` to avoid distracting mouse users. Roadie's base styles
-    draw the ring on plain links and buttons, and `is-interactive` and
-    `is-focusable` animate it in.
+    Show a visible focus ring for every focusable element. Use `:focus-visible`
+    to avoid distracting mouse users. Roadie's base styles draw the ring on
+    plain links and buttons, and `is-interactive` and `is-focusable` animate it
+    in.
   </Guideline.Do>
   <Guideline.Dont>
     Remove outlines (`outline: none`) without replacing them with a
@@ -418,14 +425,17 @@ when building custom interactive UI.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Manage focus' description="Context changes require focus changes. Don't leave the user's focus behind when the UI changes.">
+<Guideline
+  title="Manage focus"
+  description="Context changes require focus changes. Don't leave the user's focus behind when the UI changes."
+>
   <Guideline.Do>
     Use focus traps for modals. Move focus to new content after navigation.
     Return focus to the trigger when a menu closes.
   </Guideline.Do>
   <Guideline.Dont>
-    Open a modal but leave the focus on the button that opened it, hidden
-    under the backdrop.
+    Open a modal but leave the focus on the button that opened it, hidden under
+    the backdrop.
   </Guideline.Dont>
 </Guideline>
 
@@ -435,7 +445,10 @@ when building custom interactive UI.
 
 <Guidelines>
 
-<Guideline title='Match visual and hit targets' description="Fitts' Law applies to code. What looks clickable must be clickable. It must also be a comfortable size.">
+<Guideline
+  title="Match visual and hit targets"
+  description="Fitts' Law applies to code. What looks clickable must be clickable. It must also be a comfortable size."
+>
   <Guideline.Do>
     Expand hit targets to at least 24px on desktop or 44px on mobile, even if
     the icon is smaller. Use padding to expand the area.
@@ -455,10 +468,13 @@ when building custom interactive UI.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='No dead zones' description='Proximity implies relationship. There should be no gap between a label and its control.'>
+<Guideline
+  title="No dead zones"
+  description="Proximity implies relationship. There should be no gap between a label and its control."
+>
   <Guideline.Do>
-    Wrap the input and label in a single clickable container. Clicking a
-    visible label should focus its control.
+    Wrap the input and label in a single clickable container. Clicking a visible
+    label should focus its control.
   </Guideline.Do>
   <Guideline.Dont>
     Leave an unclickable gap between a checkbox and its text.
@@ -491,7 +507,10 @@ when building custom interactive UI.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Placeholders are examples' description='Placeholders should show how to answer, not what to answer.'>
+<Guideline
+  title="Placeholders are examples"
+  description="Placeholders should show how to answer, not what to answer."
+>
   <Guideline.Do>
     Use "e.g. 0400 000 000" as a placeholder to show the expected format.
   </Guideline.Do>
@@ -500,17 +519,23 @@ when building custom interactive UI.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Enter submits' description='The Enter key is the universal "Done" signal.'>
+<Guideline
+  title="Enter submits"
+  description='The Enter key is the universal "Done" signal.'
+>
   <Guideline.Do>
-    Submit the form on Enter when a text input is focused. If multiple
-    controls exist, apply to the last one.
+    Submit the form on Enter when a text input is focused. If multiple controls
+    exist, apply to the last one.
   </Guideline.Do>
   <Guideline.Dont>
     Force users to pick up the mouse to click "Save" after typing.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Keep submit active' description='Validation should be educational, not preventative. Disabled buttons hide the "why."'>
+<Guideline
+  title="Keep submit active"
+  description='Validation should be educational, not preventative. Disabled buttons hide the "why."'
+>
   <Guideline.Do>
     Keep the submit button active. Show validation errors on click.
   </Guideline.Do>
@@ -519,18 +544,24 @@ when building custom interactive UI.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title="Don't block typing" description='Inputs accept input. Let the user type, then correct them.'>
+<Guideline
+  title="Don't block typing"
+  description="Inputs accept input. Let the user type, then correct them."
+>
   <Guideline.Do>
     Allow any characters in a field, then show a validation error if they are
     invalid. Trim leading and trailing whitespace before validation.
   </Guideline.Do>
   <Guideline.Dont>
-    Silently block keystrokes, such as preventing non-numbers in a phone
-    field, without feedback.
+    Silently block keystrokes, such as preventing non-numbers in a phone field,
+    without feedback.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Inline errors' description='Contextualise failure. Show the error where the problem is.'>
+<Guideline
+  title="Inline errors"
+  description="Contextualise failure. Show the error where the problem is."
+>
   <Guideline.Do>
     Display error messages immediately next to the invalid field. Focus the
     first error on submit.
@@ -540,7 +571,10 @@ when building custom interactive UI.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Autocomplete everywhere' description='Browsers are smart; let them help. Correct metadata enables one-click filling.'>
+<Guideline
+  title="Autocomplete everywhere"
+  description="Browsers are smart; let them help. Correct metadata enables one-click filling."
+>
   <Guideline.Do>
     Set `autocomplete` attributes and meaningful `name` values on inputs.
   </Guideline.Do>
@@ -549,10 +583,13 @@ when building custom interactive UI.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Unsaved changes protection' description='Data loss is a critical failure. Warn the user before destroying their work.'>
+<Guideline
+  title="Unsaved changes protection"
+  description="Data loss is a critical failure. Warn the user before destroying their work."
+>
   <Guideline.Do>
-    Trigger a confirmation dialog if the user tries to navigate away with
-    dirty state.
+    Trigger a confirmation dialog if the user tries to navigate away with dirty
+    state.
   </Guideline.Do>
   <Guideline.Dont>
     Let a stray back-swipe wipe out a 500-word essay.
@@ -565,31 +602,38 @@ when building custom interactive UI.
 
 <Guidelines>
 
-<Guideline title='Honest loading states' description='For fast, reversible operations, skip the loader entirely and use optimistic UI instead.'>
+<Guideline
+  title="Honest loading states"
+  description="For fast, reversible operations, skip the loader entirely and use optimistic UI instead."
+>
   <Guideline.Do>
-    For slow or high-stakes operations, show a loader. Commit to it for at
-    least 300ms. Delay its appearance by 200ms to avoid flash on fast
-    responses. For an action in a button, use [Button's `pending`](/components/button#pending), which waits the 200ms for you.
+    For slow or high-stakes operations, show a loader. Commit to it for at least
+    300ms. Delay its appearance by 200ms to avoid flash on fast responses. For
+    an action in a button, use [Button's `pending`](/components/button#pending),
+    which waits the 200ms for you.
   </Guideline.Do>
   <Guideline.Dont>
-    Show a spinner for 50ms then immediately remove it. Flicker creates
-    anxiety.
+    Show a spinner for 50ms then immediately remove it. Flicker creates anxiety.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Optimistic UI' description="The interface should move as fast as the user's thought. Reserve loading states for high-stakes or slow operations.">
+<Guideline
+  title="Optimistic UI"
+  description="The interface should move as fast as the user's thought. Reserve loading states for high-stakes or slow operations."
+>
   <Guideline.Do>
-    For fast, reversible actions, such as toggling a like or reordering a
-    list, update the UI immediately and reconcile with the server in the
-    background.
+    For fast, reversible actions, such as toggling a like or reordering a list,
+    update the UI immediately and reconcile with the server in the background.
   </Guideline.Do>
   <Guideline.Dont>
-    Block the UI with a spinner for every server round-trip, even trivial
-    ones.
+    Block the UI with a spinner for every server round-trip, even trivial ones.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Ellipsis implies continuation' description='An ellipsis indicates that an action is not yet complete or requires more input.'>
+<Guideline
+  title="Ellipsis implies continuation"
+  description="An ellipsis indicates that an action is not yet complete or requires more input."
+>
   <Guideline.Do>
     Use "Rename…" (opens a dialog) and "Saving…" (process in flight).
   </Guideline.Do>
@@ -599,7 +643,10 @@ when building custom interactive UI.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Destructive friction' description='Regret is expensive. Make irreversible actions hard to do by accident.'>
+<Guideline
+  title="Destructive friction"
+  description="Regret is expensive. Make irreversible actions hard to do by accident."
+>
   <Guideline.Do>
     Require explicit confirmation or provide a generous "Undo" window for
     destructive actions.
@@ -609,10 +656,13 @@ when building custom interactive UI.
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Forgiving interactions' description='Users are imprecise. The interface should anticipate intent, not punish inaccuracy.'>
+<Guideline
+  title="Forgiving interactions"
+  description="Users are imprecise. The interface should anticipate intent, not punish inaccuracy."
+>
   <Guideline.Do>
-    Use prediction cones for menus. Add debounce to tooltips, with a delay
-    first and instant subsequent ones.
+    Use prediction cones for menus. Add debounce to tooltips, with a delay first
+    and instant subsequent ones.
   </Guideline.Do>
   <Guideline.Dont>
     Close a dropdown the millisecond the mouse leaves the trigger pixel.
@@ -623,14 +673,14 @@ when building custom interactive UI.
 
 ## Quick reference
 
-| Element        | Utility                | Emphasis                          | Notes                          |
-| -------------- | ---------------------- | --------------------------------- | ------------------------------ |
-| Button         | `is-interactive`       | strong, normal, subtle, or subtler | Add `btn` for the full radius |
-| Text input     | `is-interactive-field` | field                             | None                           |
-| Select         | `is-interactive-field` | normal                            | None                           |
-| Textarea       | `is-interactive-field` | field                             | None                           |
-| Clickable card | `is-interactive`       | raised                            | Add `rounded-xl`               |
-| Toggle or radio | `is-interactive`      | subtler or normal                 | None                           |
-| Scroll region  | `is-focusable`         | Any                               | Add `tabIndex={0}`, a `region` role, and a name |
-| Custom control | `is-focus-ring`        | Any                               | `is-focus-ring-within` to ring an ancestor instead |
-| Link           | `is-focusable`, through `link-*` | None                     | Use [`Link`](/components/link), or `link-normal`, `link-strong`, or `link-subtle`, which bring the focus ring and hover motion |
+| Element         | Utility                          | Emphasis                           | Notes                                                                                                                          |
+| --------------- | -------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Button          | `is-interactive`                 | strong, normal, subtle, or subtler | Add `btn` for the full radius                                                                                                  |
+| Text input      | `is-interactive-field`           | field                              | None                                                                                                                           |
+| Select          | `is-interactive-field`           | normal                             | None                                                                                                                           |
+| Textarea        | `is-interactive-field`           | field                              | None                                                                                                                           |
+| Clickable card  | `is-interactive`                 | raised                             | Add `rounded-xl`                                                                                                               |
+| Toggle or radio | `is-interactive`                 | subtler or normal                  | None                                                                                                                           |
+| Scroll region   | `is-focusable`                   | Any                                | Add `tabIndex={0}`, a `region` role, and a name                                                                                |
+| Custom control  | `is-focus-ring`                  | Any                                | `is-focus-ring-within` to ring an ancestor instead                                                                             |
+| Link            | `is-focusable`, through `link-*` | None                               | Use [`Link`](/components/link), or `link-normal`, `link-strong`, or `link-subtle`, which bring the focus ring and hover motion |

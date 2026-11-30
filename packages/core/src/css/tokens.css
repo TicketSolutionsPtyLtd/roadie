@@ -678,7 +678,7 @@
    which the theme parity test reads up to the first .dark rule.
    ═══════════════════════════════════════════════════════════ */
 .dark {
-  --focus-ring-opacity: 30%;
+  --focus-ring-opacity: 50%;
 }
 
 :root,
@@ -690,11 +690,11 @@
 /* Every focus ring's colour: accent, or danger on an invalid control,
    whatever the intent around it. A custom property resolves its var()s where
    it is declared, so each block that sets the accent scale or the opacity
-   declares the pair again. */
+   declares the pair again. Dark mode mixes step 11, the bright one there:
+   step 9 at 30% all but vanishes on a dark surface (APCA Lc 0, against 20 in
+   light), and step 11 at 50% reads at Lc 30. */
 :root,
-.dark,
-[data-accent-scope],
-.dark [data-accent-scope] {
+[data-accent-scope] {
   --focus-ring-color: color-mix(
     in oklch,
     var(--color-accent-9) var(--focus-ring-opacity),
@@ -703,6 +703,20 @@
   --focus-ring-color-danger: color-mix(
     in oklch,
     var(--color-danger-9) var(--focus-ring-opacity),
+    transparent
+  );
+}
+
+.dark,
+.dark [data-accent-scope] {
+  --focus-ring-color: color-mix(
+    in oklch,
+    var(--color-accent-11) var(--focus-ring-opacity),
+    transparent
+  );
+  --focus-ring-color-danger: color-mix(
+    in oklch,
+    var(--color-danger-11) var(--focus-ring-opacity),
     transparent
   );
 }

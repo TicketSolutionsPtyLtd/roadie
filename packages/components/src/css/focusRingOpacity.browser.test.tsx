@@ -30,14 +30,15 @@ afterEach(() => {
   document.documentElement.classList.remove('dark')
 })
 
-/** A scale's step 9 at 30% alpha where the element sits, as the browser serialises it. */
-function step9At30(scale: string, beside: Element) {
+/** The ring's mix where the element sits, as the browser serialises it: step 9 at 30%, or step 11 at 50% in dark mode. */
+function ringMix(scale: string, beside: Element) {
+  const dark = document.documentElement.classList.contains('dark')
   const probe = document.createElement('span')
-  probe.style.color = `var(--color-${scale}-9)`
+  probe.style.color = `var(--color-${scale}-${dark ? 11 : 9})`
   beside.parentElement!.append(probe)
   const { color } = getComputedStyle(probe)
   probe.remove()
-  return color.replace(/\)$/, ' / 0.3)')
+  return color.replace(/\)$/, dark ? ' / 0.5)' : ' / 0.3)')
 }
 
 /** A ring token as an outline colour, resolved where the element sits. */
@@ -404,13 +405,13 @@ describe.each([
     const inContext = (ui: ReactElement) => render(wrap(ui))
 
     it.each(CONTROLS)(
-      'colours the %s’s ring %s at 30% of step 9',
+      'colours the %s’s ring %s from the ring’s step and opacity',
       (_name, scale, control, target) => {
         document.documentElement.classList.toggle('dark', dark)
         inContext(control)
 
         const color = getComputedStyle(target()).outlineColor
-        expect(color).toBe(step9At30(scale, target()))
+        expect(color).toBe(ringMix(scale, target()))
         expect(color).toBe(token(RING_TOKEN[scale], target()))
       }
     )
@@ -434,7 +435,7 @@ describe.each([
           style: 'solid',
           width: '4px',
           offset,
-          color: step9At30(scale, element)
+          color: ringMix(scale, element)
         })
         expect(style.outlineColor).toBe(token(RING_TOKEN[scale], element))
       }
