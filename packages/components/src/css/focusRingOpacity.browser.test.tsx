@@ -2,6 +2,7 @@ import type { ReactElement } from 'react'
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 
 import { STILL, useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 
@@ -15,14 +16,13 @@ import { Steps } from '../components/Steps'
 import { Switch } from '../components/Switch'
 import { focusAfterKey } from './testUtils'
 
+const OVERLAY =
+  '.overlay::after { content: ""; position: absolute; inset: 0; pointer-events: none }'
+
 let removeStylesheets = () => {}
 beforeAll(() => {
-  const removeRoadie = useStylesheet(roadieCss)
-  const removeStill = useStylesheet(STILL)
-  removeStylesheets = () => {
-    removeRoadie()
-    removeStill()
-  }
+  const removers = [roadieCss, STILL, OVERLAY].map(useStylesheet)
+  removeStylesheets = () => removers.forEach((remove) => remove())
 })
 afterAll(() => removeStylesheets())
 afterEach(() => {
@@ -40,12 +40,40 @@ function step9At30(scale: string) {
   return color.replace(/\)$/, ' / 0.3)')
 }
 
+/** A ring token as an outline colour, resolved where the element sits. */
+function token(name: string, beside: Element) {
+  const probe = document.createElement('span')
+  probe.style.outlineColor = `var(${name})`
+  beside.parentElement!.append(probe)
+  const color = getComputedStyle(probe).outlineColor
+  probe.remove()
+  return color
+}
+
 const slot = (name: string) =>
   document.querySelector<HTMLElement>(`[data-slot="${name}"]`)!
 
+const step = (
+  <Steps key='steps' count={1}>
+    <Steps.List>
+      <Steps.Item index={0}>
+        <Steps.Trigger>
+          <Steps.Indicator>1</Steps.Indicator>
+          Tickets
+        </Steps.Trigger>
+      </Steps.Item>
+    </Steps.List>
+  </Steps>
+)
+
 // Each control sets its ring colour at rest and widens it on focus, so the
 // colour reads without focus, which Firefox doesn't always give a test frame.
-const CONTROLS: [string, string, ReactElement, () => HTMLElement][] = [
+const CONTROLS: [
+  string,
+  'accent' | 'danger',
+  ReactElement,
+  () => HTMLElement
+][] = [
   [
     'field',
     'accent',
@@ -68,15 +96,18 @@ const CONTROLS: [string, string, ReactElement, () => HTMLElement][] = [
     'field group',
     'accent',
     <NumberField key='group' aria-label='Tickets' defaultValue={2} />,
-    () =>
-      screen
-        .getByRole('textbox')
-        .closest<HTMLElement>('[data-slot="number-field-group"]')!
+    () => slot('number-field-group')
   ],
   [
     'checkbox',
     'accent',
     <Checkbox key='checkbox' label='Presale alerts' />,
+    () => screen.getByRole('checkbox')
+  ],
+  [
+    'invalid checkbox',
+    'danger',
+    <Checkbox key='checkbox' invalid label='Presale alerts' />,
     () => screen.getByRole('checkbox')
   ],
   [
@@ -88,9 +119,23 @@ const CONTROLS: [string, string, ReactElement, () => HTMLElement][] = [
     () => screen.getByRole('radio')
   ],
   [
+    'invalid radio',
+    'danger',
+    <RadioGroup key='radio' invalid defaultValue='floor'>
+      <RadioGroup.Item value='floor' label='Floor' />
+    </RadioGroup>,
+    () => screen.getByRole('radio')
+  ],
+  [
     'switch',
     'accent',
     <Switch key='switch' aria-label='Presale alerts' />,
+    () => screen.getByRole('switch')
+  ],
+  [
+    'invalid switch',
+    'danger',
+    <Switch key='switch' invalid aria-label='Presale alerts' />,
     () => screen.getByRole('switch')
   ],
   [
@@ -100,131 +145,292 @@ const CONTROLS: [string, string, ReactElement, () => HTMLElement][] = [
     () => slot('slider-thumb')
   ],
   [
-    'invalid checkbox',
-    'danger',
-    <Checkbox key='checkbox' invalid label='Presale alerts' />,
-    () => screen.getByRole('checkbox')
-  ],
-  [
-    'invalid radio',
-    'danger',
-    <RadioGroup key='radio' invalid defaultValue='floor'>
-      <RadioGroup.Item value='floor' label='Floor' />
-    </RadioGroup>,
-    () => screen.getByRole('radio')
-  ],
-  [
-    'invalid switch',
-    'danger',
-    <Switch key='switch' invalid aria-label='Presale alerts' />,
-    () => screen.getByRole('switch')
-  ],
-  [
     'invalid slider',
     'danger',
     <Slider key='slider' invalid aria-label='Price' defaultValue={40} />,
     () => slot('slider-thumb')
   ],
+  ['step indicator', 'accent', step, () => slot('steps-indicator')]
+]
+
+type Focused = {
+  /** The element to focus. */
+  focus: () => HTMLElement
+  /** The element, or pseudo-element, that draws the ring. */
+  ring?: (focused: HTMLElement) => [Element, string?]
+  offset?: string
+}
+
+// Keyboard focus on each utility and control, with the ring it draws.
+const FOCUSED: [string, 'accent' | 'danger', ReactElement, Focused][] = [
   [
-    'step indicator',
+    'plain button',
     'accent',
-    <Steps key='steps' count={1}>
-      <Steps.List>
-        <Steps.Item index={0}>
-          <Steps.Trigger>
-            <Steps.Indicator>1</Steps.Indicator>
-            Tickets
-          </Steps.Trigger>
-        </Steps.Item>
-      </Steps.List>
-    </Steps>,
-    () => slot('steps-indicator')
+    <button key='plain' type='button'>
+      Buy tickets
+    </button>,
+    { focus: () => screen.getByRole('button') }
+  ],
+  ...(
+    [
+      ['is-focusable', ''],
+      ['invalid is-focusable', 'invalid'],
+      ['is-interactive', 'interactive'],
+      ['invalid is-interactive', 'interactive invalid']
+    ] as const
+  ).map(
+    ([name, kind]): [string, 'accent' | 'danger', ReactElement, Focused] => [
+      name,
+      kind.includes('invalid') ? 'danger' : 'accent',
+      <div
+        key={name}
+        role='region'
+        aria-label='Program'
+        tabIndex={0}
+        data-invalid={kind.includes('invalid') || undefined}
+        className={
+          kind.includes('interactive')
+            ? 'is-interactive emphasis-strong'
+            : 'is-focusable'
+        }
+      >
+        Program
+      </div>,
+      { focus: () => screen.getByRole('region') }
+    ]
+  ),
+  ...[false, true].flatMap(
+    (invalid): [string, 'accent' | 'danger', ReactElement, Focused][] => [
+      [
+        `${invalid ? 'invalid ' : ''}is-focusable-overlay`,
+        invalid ? 'danger' : 'accent',
+        <div key='overlay' className='relative p-4'>
+          <a
+            className='overlay is-focusable-overlay'
+            href='#sunset-sessions'
+            data-invalid={invalid || undefined}
+          >
+            Sunset Sessions
+          </a>
+        </div>,
+        {
+          focus: () => screen.getByRole('link'),
+          ring: (link) => [link, '::after'],
+          offset: '-4px'
+        }
+      ],
+      [
+        `${invalid ? 'invalid ' : ''}is-interactive-within surface`,
+        invalid ? 'danger' : 'accent',
+        <div
+          key='within'
+          className='is-interactive-within grid p-4'
+          data-invalid={invalid || undefined}
+        >
+          <a data-interactive-target href='#gates'>
+            Gates
+          </a>
+        </div>,
+        {
+          focus: () => screen.getByRole('link'),
+          ring: (link) => [link.parentElement!]
+        }
+      ]
+    ]
+  ),
+  ...(
+    [
+      ['checkbox', 'accent', <Checkbox key='c' label='Presale alerts' />],
+      [
+        'invalid checkbox',
+        'danger',
+        <Checkbox key='c' invalid label='Presale alerts' />
+      ],
+      ['switch', 'accent', <Switch key='s' aria-label='Presale alerts' />],
+      [
+        'invalid switch',
+        'danger',
+        <Switch key='s' invalid aria-label='Presale alerts' />
+      ],
+      [
+        'radio',
+        'accent',
+        <RadioGroup key='r' defaultValue='floor'>
+          <RadioGroup.Item value='floor' label='Floor' />
+        </RadioGroup>
+      ]
+    ] as const
+  ).map(
+    ([name, scale, control]): [
+      string,
+      'accent' | 'danger',
+      ReactElement,
+      Focused
+    ] => [
+      name,
+      scale,
+      control,
+      {
+        focus: () =>
+          screen.getByRole(name.replace('invalid ', '') as 'checkbox')
+      }
+    ]
+  ),
+  ...(
+    [
+      ['slider', 'accent', false],
+      ['invalid slider', 'danger', true]
+    ] as const
+  ).map(
+    ([name, scale, invalid]): [
+      string,
+      'accent' | 'danger',
+      ReactElement,
+      Focused
+    ] => [
+      name,
+      scale,
+      <Slider
+        key='slider'
+        invalid={invalid}
+        aria-label='Price'
+        defaultValue={40}
+      />,
+      {
+        focus: () => screen.getByRole('slider'),
+        ring: () => [slot('slider-thumb')]
+      }
+    ]
+  ),
+  // A card row rings the whole row while its control has keyboard focus.
+  ...(
+    [
+      [
+        'checkbox card',
+        'accent',
+        <Checkbox key='c' emphasis='normal' label='Presale alerts' />,
+        'checkbox'
+      ],
+      [
+        'invalid checkbox card',
+        'danger',
+        <Checkbox key='c' emphasis='normal' invalid label='Presale alerts' />,
+        'checkbox'
+      ],
+      [
+        'radio card',
+        'accent',
+        <RadioGroup key='r' emphasis='normal' defaultValue='floor'>
+          <RadioGroup.Item value='floor' label='Floor' />
+        </RadioGroup>,
+        'radio'
+      ],
+      [
+        'invalid radio card',
+        'danger',
+        <RadioGroup key='r' emphasis='normal' invalid defaultValue='floor'>
+          <RadioGroup.Item value='floor' label='Floor' />
+        </RadioGroup>,
+        'radio'
+      ]
+    ] as const
+  ).map(
+    ([name, scale, card, role]): [
+      string,
+      'accent' | 'danger',
+      ReactElement,
+      Focused
+    ] => [
+      name,
+      scale,
+      card,
+      {
+        focus: () => screen.getByRole(role),
+        ring: (control) => [control.closest('label')!]
+      }
+    ]
+  ),
+  [
+    'buttons-only stepper',
+    'accent',
+    <NumberField
+      key='stepper'
+      aria-label='Tickets'
+      defaultValue={2}
+      emphasis='subtler'
+      editable={false}
+    />,
+    {
+      focus: () => screen.getByRole('textbox'),
+      ring: () => [slot('number-field-group')]
+    }
   ]
 ]
 
-// A card row rings the whole row while its control has keyboard focus.
-const CARDS: [string, ReactElement, string][] = [
-  [
-    'checkbox',
-    <Checkbox key='checkbox' emphasis='normal' label='Presale alerts' />,
-    'checkbox'
-  ],
-  [
-    'radio',
-    <RadioGroup key='radio' emphasis='normal' defaultValue='floor'>
-      <RadioGroup.Item value='floor' label='Floor' />
-    </RadioGroup>,
-    'radio'
-  ]
-]
+const RING_TOKEN = {
+  accent: '--focus-ring-color',
+  danger: '--focus-ring-color-danger'
+}
 
 describe.each([
   ['light', false],
   ['dark', true]
-])('focus ring opacity in %s mode', (_mode, dark) => {
-  it.each(CONTROLS)(
-    'rings a %s at 30% of %s step 9',
-    (_name, scale, control, target) => {
-      document.documentElement.classList.toggle('dark', dark)
-      render(control)
+])('focus ring colour in %s mode', (_mode, dark) => {
+  // Brand is the visible change: every ring was the intent's before.
+  describe.each([
+    ['no intent', undefined],
+    ['a brand intent', 'intent-brand']
+  ])('inside %s', (_context, intent) => {
+    const inContext = (ui: ReactElement) =>
+      render(intent ? <div className={intent}>{ui}</div> : ui)
 
-      expect(getComputedStyle(target()).outlineColor).toBe(step9At30(scale))
-    }
-  )
+    it.each(CONTROLS)(
+      'colours the %s’s ring %s at 30% of step 9',
+      (_name, scale, control, target) => {
+        document.documentElement.classList.toggle('dark', dark)
+        inContext(control)
 
-  it.each(CARDS)(
-    'rings a focused %s card at 30% of accent step 9',
-    async (_name, card, role) => {
-      document.documentElement.classList.toggle('dark', dark)
-      render(card)
+        const color = getComputedStyle(target()).outlineColor
+        expect(color).toBe(step9At30(scale))
+        expect(color).toBe(token(RING_TOKEN[scale], target()))
+      }
+    )
 
-      const control = await focusAfterKey(screen.getByRole(role))
-      const row = control.closest('label')!
+    it.each(FOCUSED)(
+      'rings the focused %s %s at the ring width',
+      async (_name, scale, ui, { focus, ring, offset = '0px' }) => {
+        document.documentElement.classList.toggle('dark', dark)
+        inContext(ui)
 
-      expect(getComputedStyle(row).outlineColor).toBe(step9At30('accent'))
-    }
-  )
+        const focused = await focusAfterKey(focus())
+        const [element, pseudo] = ring?.(focused) ?? [focused]
+        const style = getComputedStyle(element, pseudo)
 
-  it('rings a plain button at 30% of neutral step 9', async () => {
-    document.documentElement.classList.toggle('dark', dark)
-    render(<button type='button'>Buy tickets</button>)
-
-    const button = await focusAfterKey(screen.getByRole('button'))
-
-    expect(getComputedStyle(button).outlineColor).toBe(step9At30('neutral'))
+        expect({
+          style: style.outlineStyle,
+          width: style.outlineWidth,
+          offset: style.outlineOffset,
+          color: style.outlineColor
+        }).toEqual({
+          style: 'solid',
+          width: '4px',
+          offset,
+          color: step9At30(scale)
+        })
+        expect(style.outlineColor).toBe(token(RING_TOKEN[scale], element))
+      }
+    )
   })
+})
 
-  it('rings a buttons-only stepper at 30% of accent step 9', async () => {
-    document.documentElement.classList.toggle('dark', dark)
-    render(
-      <NumberField
-        aria-label='Tickets'
-        defaultValue={2}
-        emphasis='subtler'
-        editable={false}
-      />
-    )
+describe('Steps', () => {
+  it('rings an indicator while its trigger is hovered, not before', async () => {
+    render(step)
+    const indicator = slot('steps-indicator')
+    expect(getComputedStyle(indicator).outlineWidth).toBe('0px')
 
-    const input = await focusAfterKey(screen.getByRole('textbox'))
-    const group = input.closest('[data-slot="number-field-group"]')!
+    await userEvent.hover(screen.getByText('Tickets'))
 
-    expect(getComputedStyle(group).outlineColor).toBe(step9At30('accent'))
-  })
-
-  it('rings an is-interactive-within surface at 30% of neutral step 9', async () => {
-    document.documentElement.classList.toggle('dark', dark)
-    render(
-      <div data-testid='surface' className='is-interactive-within grid p-4'>
-        <a data-interactive-target href='#gates'>
-          Gates
-        </a>
-      </div>
-    )
-
-    await focusAfterKey(screen.getByRole('link'))
-
-    expect(getComputedStyle(screen.getByTestId('surface')).outlineColor).toBe(
-      step9At30('neutral')
-    )
+    expect(getComputedStyle(indicator).outlineWidth).toBe('4px')
   })
 })

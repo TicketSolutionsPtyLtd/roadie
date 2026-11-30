@@ -42,7 +42,7 @@ buttons to see transitions, active press, and focus rings.
 | Cursor       | `cursor: pointer`                                               |
 | Transitions  | Colour, shadow, outline, and transform, from the motion tokens  |
 | Active press | `scale(0.99)`                                                   |
-| Focus ring   | `:focus-visible` outline, intent-coloured with transparency     |
+| Focus ring   | `:focus-visible` outline in accent, or danger when invalid      |
 | Disabled     | `opacity: 0.5`, `pointer-events: none`, and `grayscale(0.3)`    |
 
 `--interactive-transition` sets each property that animates, with its
@@ -50,12 +50,13 @@ duration and its easing token.
 
 <TransitionList />
 
-Roadie has one focus ring shape. It's 4px wide and sits flush against the
-element with no gap. The base styles draw it on a focused element without a
-Roadie class, such as a link in CMS content or a plain button, and
-`is-interactive` and `is-focusable` draw the same ring and animate it in. Its
-colour follows the nearest `intent-*` ancestor. Tab through these to see the
-ring change.
+Roadie has one focus ring. It's 4px wide and sits flush against the element
+with no gap. The base styles draw it on a focused element without a Roadie
+class, such as a link in CMS content or a plain button, and `is-interactive`
+and `is-focusable` draw the same ring and animate it in. It's accent whatever
+the intent around it, so it always reads as focus, never as a status. On an
+invalid control, one with `aria-invalid='true'` or `data-invalid`, it's
+danger. Tab through these to see the ring stay accent.
 
 ```tsx-live layout=row
 {/* Neutral */}
@@ -70,11 +71,12 @@ ring change.
 <a href='#is-interactive'>Plain link</a>
 ```
 
-Fields use the same ring in accent, or danger when invalid.
+Fields and controls use the same ring.
 
-The ring's width, and its opacity in light and dark mode, come from the focus
-ring tokens. A control that widens its own outline, such as a checkbox's box,
-colours it with `outline-focus`, or `outline-focus-danger` when invalid.
+The ring's width, its opacity in light and dark mode, and its two colours
+come from the focus ring tokens. Every interaction utility reads
+`--focus-ring-color` and `--focus-ring-color-danger`, so a theme changes every
+ring in one place.
 
 <FocusRingList />
 
@@ -177,6 +179,29 @@ around its row.
     { id: 'marzipan-thunderclap', show: 'Marzipan Thunderclap', gross: 23100 }
   ]}
 />
+```
+
+### `is-focus-ring`
+
+For a control that draws its own ring, such as a checkbox's box, a switch's
+track, or a custom swatch. It's the same ring, hidden at rest so it animates
+in, and drawn on keyboard focus. It turns danger when the control has
+`aria-invalid='true'` or `data-invalid`. `Checkbox`, `RadioGroup`, `Switch`,
+`Slider`, and `Steps` use it. Use `is-interactive` instead for anything
+clicked that has an emphasis, which brings the ring with it.
+
+`is-focus-ring-within` draws the ring on an ancestor while something inside
+it has keyboard focus, such as a checkbox card's row or a slider's thumb
+around its hidden input. An `is-focus-ring` inside it doesn't ring as well,
+so the ring never shows twice. Tab through these to see each ring.
+
+```tsx-live layout=row
+{/* is-focus-ring */}
+<button type='button' aria-label='Sunset orange' className='is-focus-ring size-8 rounded-full emphasis-strong intent-brand-secondary' />
+{/* Invalid */}
+<button type='button' aria-label='Sunset orange, unavailable' data-invalid className='is-focus-ring size-8 rounded-full emphasis-strong intent-brand-secondary' />
+{/* is-focus-ring-within */}
+<Checkbox emphasis='normal' label='Presale alerts' />
 ```
 
 ### `is-interactive-field`
@@ -606,4 +631,5 @@ when building custom interactive UI.
 | Clickable card | `is-interactive`       | raised                            | Add `rounded-xl`               |
 | Toggle or radio | `is-interactive`      | subtler or normal                 | None                           |
 | Scroll region  | `is-focusable`         | Any                               | Add `tabIndex={0}`, a `region` role, and a name |
+| Custom control | `is-focus-ring`        | Any                               | `is-focus-ring-within` to ring an ancestor instead |
 | Link           | `is-focusable`, through `link-*` | None                     | Use [`Link`](/components/link), or `link-normal`, `link-strong`, or `link-subtle`, which bring the focus ring and hover motion |

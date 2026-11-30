@@ -56,9 +56,7 @@ export function RadioGroupItem({
       className={mergeClassName(
         [
           sizes.circle,
-          'flex shrink-0 items-center justify-center rounded-full border border-subtle emphasis-sunken outline-0 outline-offset-0 outline-focus transition-[background-color,border-color,outline-width,outline-color] duration-moderate data-[invalid]:data-[unchecked]:border-[var(--intent-9)] data-[invalid]:data-[unchecked]:bg-[var(--intent-2)] data-[invalid]:outline-focus-danger data-[invalid]:intent-danger data-[checked]:border-[var(--intent-bg-strong)] data-[checked]:bg-[var(--intent-bg-strong)] data-[checked]:shadow-none data-[checked]:intent-accent data-[invalid]:data-[checked]:intent-danger',
-          emphasis !== 'normal' &&
-            'focus-visible:outline-[length:var(--focus-ring-width)]'
+          'flex shrink-0 items-center justify-center rounded-full border border-subtle emphasis-sunken is-focus-ring data-[invalid]:data-[unchecked]:border-[var(--intent-9)] data-[invalid]:data-[unchecked]:bg-[var(--intent-2)] data-[invalid]:intent-danger data-[checked]:border-[var(--intent-bg-strong)] data-[checked]:bg-[var(--intent-bg-strong)] data-[checked]:shadow-none data-[checked]:intent-accent data-[invalid]:data-[checked]:intent-danger'
         ],
         controlClassName
       )}
@@ -111,6 +109,7 @@ export function RadioGroupItem({
   return (
     <label
       data-slot='radio-group-item'
+      data-invalid={invalid || undefined}
       className={cn(
         radioGroupItemVariants({ emphasis, size, className: rowClassName }),
         direction === 'horizontal' && emphasis === 'normal' && 'flex-1'

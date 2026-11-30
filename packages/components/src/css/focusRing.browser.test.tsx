@@ -48,7 +48,7 @@ describe('base focus ring', () => {
     ['light', false, '--focus-ring-opacity'],
     ['dark', true, '--focus-ring-opacity']
   ])(
-    'shows a plain link a 4px neutral ring with no gap in %s mode',
+    'shows a plain link a 4px accent ring with no gap in %s mode',
     async (_mode, dark, opacity) => {
       document.documentElement.classList.toggle('dark', dark)
 
@@ -57,24 +57,34 @@ describe('base focus ring', () => {
       expect(ring).toEqual({
         style: 'solid',
         width: '4px',
-        color: step9At('neutral', opacityToken(opacity)),
+        color: step9At('accent', opacityToken(opacity)),
         offset: '0px'
       })
     }
   )
 
-  it.each(['danger', 'success', 'accent'])(
-    'colours a plain link’s ring from its %s intent parent',
+  it.each(['danger', 'success', 'brand'])(
+    'keeps a plain link’s ring accent inside a %s intent',
     async (intent) => {
       const parent = element(`<div class="intent-${intent}"></div>`)
 
       const ring = await plainLinkRing(parent)
 
       expect(ring.color).toBe(
-        step9At(intent, opacityToken('--focus-ring-opacity'))
+        step9At('accent', opacityToken('--focus-ring-opacity'))
       )
     }
   )
+
+  it('colours an invalid control’s ring danger', async () => {
+    const input = await focusAfterKey(
+      element('<input aria-invalid="true" aria-label="Email" />')
+    )
+
+    expect(focusRing(input).color).toBe(
+      step9At('danger', opacityToken('--focus-ring-opacity'))
+    )
+  })
 
   it('gives a plain button the same ring as a plain link', async () => {
     const expected = await plainLinkRing()

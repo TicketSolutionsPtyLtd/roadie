@@ -38,19 +38,6 @@
   --border-color-normal: var(--intent-border-normal);
   --border-color-strong: var(--intent-border-strong);
   --border-color-inverted: var(--intent-border-inverted);
-
-  /* Focus rings: outline-focus, and outline-focus-danger when invalid. A
-     control sets the width itself, as it widens on its own focus state. */
-  --outline-color-focus: color-mix(
-    in oklch,
-    var(--color-accent-9) var(--focus-ring-opacity),
-    transparent
-  );
-  --outline-color-focus-danger: color-mix(
-    in oklch,
-    var(--color-danger-9) var(--focus-ring-opacity),
-    transparent
-  );
 }
 
 /* --- Extended radius scale ---
@@ -248,7 +235,9 @@
   /* ═══ Container / max-width ═══ */
   --container-8xl: 90rem; /* 1440px */
 
-  /* ═══ Focus ring ═══ */
+  /* ═══ Focus ring ═══
+     --focus-ring-color and --focus-ring-color-danger are declared per mode,
+     below. */
   --focus-ring-width: 4px;
   --focus-ring-opacity: 30%;
 }
@@ -683,8 +672,8 @@
 
 /* ═══════════════════════════════════════════════════════════
    Focus ring per mode
-   Every ring reads --focus-ring-opacity (set in @theme above), so dark
-   mode sets it here and no ring keeps a dark twin. Plain blocks, so the
+   Every ring's colour mixes --focus-ring-opacity (set in @theme above),
+   so dark mode sets it here and no ring keeps a dark twin. Plain blocks, so the
    alias ships though nothing in Roadie reads it. After the colour scales,
    which the theme parity test reads up to the first .dark rule.
    ═══════════════════════════════════════════════════════════ */
@@ -696,4 +685,24 @@
 .dark {
   /* Use --focus-ring-opacity, which dark mode sets too. Remove in v3. */
   --focus-ring-opacity-dark: var(--focus-ring-opacity); /* @deprecated */
+}
+
+/* Every focus ring's colour: accent, or danger on an invalid control,
+   whatever the intent around it. A custom property resolves its var()s where
+   it is declared, so each block that sets the accent scale or the opacity
+   declares the pair again. */
+:root,
+.dark,
+[data-accent-scope],
+.dark [data-accent-scope] {
+  --focus-ring-color: color-mix(
+    in oklch,
+    var(--color-accent-9) var(--focus-ring-opacity),
+    transparent
+  );
+  --focus-ring-color-danger: color-mix(
+    in oklch,
+    var(--color-danger-9) var(--focus-ring-opacity),
+    transparent
+  );
 }

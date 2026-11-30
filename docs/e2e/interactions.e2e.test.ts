@@ -54,8 +54,8 @@ const TRANSITIONED = [
 const FOCUS_RING = [
   '--focus-ring-width',
   '--focus-ring-opacity',
-  '--outline-color-focus',
-  '--outline-color-focus-danger'
+  '--focus-ring-color',
+  '--focus-ring-color-danger'
 ]
 
 /** A live example's element, once its fence has rendered. */
@@ -179,6 +179,17 @@ describe('Interactions foundation', () => {
           button.evaluate((element) => getComputedStyle(element).outlineColor)
         )
         .toSatisfy((colour: string) => Math.abs(alpha(colour) - opacity) < 0.01)
+      // Accent, though the button is danger: a ring never takes the intent.
+      expect(
+        await button.evaluate((element) => {
+          const probe = document.createElement('span')
+          probe.style.outlineColor = 'var(--focus-ring-color)'
+          element.after(probe)
+          const accent = getComputedStyle(probe).outlineColor
+          probe.remove()
+          return getComputedStyle(element).outlineColor === accent
+        })
+      ).toBe(true)
     }, 60_000)
 
     it(`colours a field as the state table says, in ${mode} mode`, async () => {
