@@ -31,6 +31,7 @@ export function Shows({
   loading,
   getRowHref,
   rowActions,
+  header = false,
   save = (_, status) => status ?? ''
 }: {
   onMove?: Move
@@ -45,6 +46,8 @@ export function Shows({
   loading?: boolean
   getRowHref?: (show: TestShow) => string
   rowActions?: (show: TestShow) => ReactNode
+  /** Show `Records.Header`, for its Configure button. */
+  header?: boolean
   /** The status the app stores once a move resolves, or undefined to leave its data as it was. Other changed fields are stored as given. */
   save?: (show: TestShow, status: string | null) => string | undefined
 }) {
@@ -88,6 +91,7 @@ export function Shows({
   return (
     <div style={{ width }}>
       <Records records={records} layouts={layouts} caption='Shows'>
+        {header && <Records.Header />}
         <Records.Content />
       </Records>
     </div>
