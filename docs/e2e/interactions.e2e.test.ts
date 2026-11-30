@@ -180,16 +180,18 @@ describe('Interactions foundation', () => {
         )
         .toSatisfy((colour: string) => Math.abs(alpha(colour) - opacity) < 0.01)
       // Accent, though the button is danger: a ring never takes the intent.
-      expect(
-        await button.evaluate((element) => {
-          const probe = document.createElement('span')
-          probe.style.outlineColor = 'var(--focus-ring-color)'
-          element.after(probe)
-          const accent = getComputedStyle(probe).outlineColor
-          probe.remove()
-          return getComputedStyle(element).outlineColor === accent
-        })
-      ).toBe(true)
+      await expect
+        .poll(() =>
+          button.evaluate((element) => {
+            const probe = document.createElement('span')
+            probe.style.outlineColor = 'var(--focus-ring-color)'
+            element.after(probe)
+            const accent = getComputedStyle(probe).outlineColor
+            probe.remove()
+            return [getComputedStyle(element).outlineColor, accent]
+          })
+        )
+        .toSatisfy(([ring, accent]: string[]) => ring === accent)
     }, 60_000)
 
     it(`colours a field as the state table says, in ${mode} mode`, async () => {
