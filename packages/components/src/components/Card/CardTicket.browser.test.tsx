@@ -297,6 +297,59 @@ describe.each(['raised', 'normal', 'subtle', 'subtler'] as const)(
   }
 )
 
+// The casters split at the line above the footer, which the footer's place
+// among the parts sets: a header and a body above it is the common ticket.
+describe('Card ticket, vertical, with several parts above the footer', () => {
+  it.each([2, 3, 4, 5])(
+    'casts no shadow across the mouth of either notch with %i parts above',
+    async (count) => {
+      const removeStill = useStylesheet(STILL)
+      onTestFinished(removeStill)
+      const { container } = render(
+        <div
+          data-testid='host'
+          className='dark'
+          style={{ padding: 24, width: 360, background: `rgb(${BACKDROP})` }}
+        >
+          <Card variant='ticket' emphasis='raised' onClick={() => {}}>
+            {Array.from({ length: count }, (_, index) => (
+              <Card.Content key={index}>
+                <p>Part {index + 1}</p>
+              </Card.Content>
+            ))}
+            <Card.Footer>
+              <p>Sam Okafor</p>
+            </Card.Footer>
+          </Card>
+        </div>
+      )
+      const host = container.querySelector<HTMLElement>('[data-testid=host]')!
+      const card = host.querySelector<HTMLElement>('[data-slot=card]')!
+      const footer = card.querySelector<HTMLElement>('[data-slot=card-footer]')!
+      // Hover casts the deepest shadow.
+      await userEvent.hover(card)
+      const sample = await capture(host)
+      const { left, right, bottom } = card.getBoundingClientRect()
+      const join = footer.getBoundingClientRect().top
+      const outside = (x: number) =>
+        Math.max(
+          ...[-6, 0, 6].map((offset) =>
+            distance(sample(x, join + offset), BACKDROP)
+          )
+        )
+
+      for (const depth of [1, 2, 3]) {
+        expect(outside(left - depth)).toBeLessThan(2)
+        expect(outside(right - 1 + depth)).toBeLessThan(2)
+      }
+      // The shadow still falls under the card.
+      expect(
+        distance(sample((left + right) / 2, bottom + 4), BACKDROP)
+      ).toBeGreaterThan(2)
+    }
+  )
+})
+
 describe('Card ticket without a footer', () => {
   it('paints the fill on the root', async () => {
     const { container } = render(
