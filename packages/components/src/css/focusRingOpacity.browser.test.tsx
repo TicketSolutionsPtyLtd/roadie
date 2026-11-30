@@ -442,6 +442,30 @@ describe.each([
   })
 })
 
+describe('card rows', () => {
+  it.each([
+    ['checkbox', <Checkbox key='c' emphasis='normal' label='Presale alerts' />],
+    [
+      'radio',
+      <RadioGroup key='r' emphasis='normal' defaultValue='floor'>
+        <RadioGroup.Item value='floor' label='Floor' />
+      </RadioGroup>
+    ]
+  ] as const)(
+    'rings a %s card’s row, not its control as well',
+    async (role, card) => {
+      render(card)
+
+      const control = await focusAfterKey(screen.getByRole(role))
+
+      expect(getComputedStyle(control.closest('label')!).outlineWidth).toBe(
+        '4px'
+      )
+      expect(getComputedStyle(control).outlineWidth).toBe('0px')
+    }
+  )
+})
+
 describe('Steps', () => {
   it('rings an indicator while its trigger is hovered, not before', async () => {
     render(step)
