@@ -169,7 +169,7 @@ export const rhythmTable = (tokens: TokenEntry[]): TwinTable => ({
 
 const FOCUS_RING_LABELS: Record<string, string> = {
   '--focus-ring-width': 'Width',
-  '--focus-ring-opacity': 'Opacity in light and dark mode',
+  '--focus-ring-opacity': 'Opacity',
   '--focus-ring-color': 'Colour',
   '--focus-ring-color-danger': 'Colour when invalid'
 }
@@ -189,12 +189,20 @@ export function focusRing(tokens: TokenEntry[]) {
   const rank = (name: string) => order.indexOf(name) >>> 0
   return [...ring]
     .sort((a, b) => rank(a.name) - rank(b.name))
-    .map(({ name, value }) => ({
-      name,
-      label: FOCUS_RING_LABELS[name] ?? name,
+    .map(({ name, value }) => {
       // A colour's color-mix() is too long to read; the step it mixes says it.
-      value: /var\(--color-([\w-]+)\)/.exec(value!.light!)?.[1] ?? value!.light!
-    }))
+      const read = (raw: string) =>
+        /var\(--color-([\w-]+)\)/.exec(raw)?.[1] ?? raw
+      const light = read(value!.light!)
+      const dark = read(value!.dark ?? value!.light!)
+      return {
+        name,
+        label: FOCUS_RING_LABELS[name] ?? name,
+        light,
+        dark,
+        value: light === dark ? light : `${light}, ${dark} in dark mode`
+      }
+    })
 }
 
 export const focusRingTable = (tokens: TokenEntry[]): TwinTable => ({

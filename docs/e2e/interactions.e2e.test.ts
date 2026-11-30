@@ -150,11 +150,15 @@ describe('Interactions foundation', () => {
       const values = Object.fromEntries(
         await list
           .locator('[data-slot=focus-ring-row]')
-          .evaluateAll((rows) =>
-            rows.map((row) => [
-              row.getAttribute('data-token')!,
-              row.querySelector('[data-slot=focus-ring-value]')!.textContent!
-            ])
+          .evaluateAll(
+            (rows, attribute) =>
+              rows.map((row) => [
+                row.getAttribute('data-token')!,
+                row
+                  .querySelector('[data-slot=focus-ring-value]')!
+                  .getAttribute(attribute)!
+              ]),
+            dark ? 'data-dark' : 'data-light'
           )
       )
       expect(Object.keys(values)).toEqual(FOCUS_RING)
