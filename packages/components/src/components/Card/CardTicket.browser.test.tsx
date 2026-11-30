@@ -8,7 +8,7 @@ import {
   it,
   onTestFinished
 } from 'vitest'
-import { page } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import { STILL, useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 
@@ -115,13 +115,13 @@ const CORNERS = [
 describe.each(['raised', 'normal', 'subtle', 'subtler'] as const)(
   'Card ticket, %s emphasis',
   (emphasis) => {
-    function renderTicket() {
+    function renderTicket(onClick?: () => void) {
       const { container } = render(
         <div
           data-testid='host'
           style={{ padding: 24, width: 360, background: `rgb(${BACKDROP})` }}
         >
-          <Card variant='ticket' emphasis={emphasis}>
+          <Card variant='ticket' emphasis={emphasis} onClick={onClick}>
             <Card.Content>
               <p>General admission</p>
             </Card.Content>
@@ -223,11 +223,43 @@ describe.each(['raised', 'normal', 'subtle', 'subtler'] as const)(
         const { left, right } = card.getBoundingClientRect()
         const join = footer.getBoundingClientRect().top
         // An edge across the mouth measured 24 on raised and 62 on normal.
-        // Raised casts a faint shadow past the side, so it gets some room.
-        const open = emphasis === 'normal' ? 2 : 16
+        expect(distance(sample(left - 1, join), BACKDROP)).toBeLessThan(2)
+        expect(distance(sample(right, join), BACKDROP)).toBeLessThan(2)
+      }
+    )
 
-        expect(distance(sample(left - 1, join), BACKDROP)).toBeLessThan(open)
-        expect(distance(sample(right, join), BACKDROP)).toBeLessThan(open)
+    // A shadow cast by the whole card ran straight down each side, drawing a
+    // line across the mouth of both notches. Normal casts one only on hover,
+    // and dark mode's shadow is the darkest.
+    it.runIf(emphasis === 'raised' || emphasis === 'normal').each([
+      ['at rest', 'light'],
+      ['at rest', 'dark'],
+      ['on hover', 'light'],
+      ['on hover', 'dark']
+    ] as const)(
+      'casts no shadow across the mouth of either notch %s, in %s',
+      async (state, theme) => {
+        const removeStill = useStylesheet(STILL)
+        onTestFinished(removeStill)
+        const { host, card, footer } = renderTicket(() => {})
+        host.classList.toggle('dark', theme === 'dark')
+        // The pointer stays where the last hover left it, over this card.
+        if (state === 'on hover') await userEvent.hover(card)
+        else await userEvent.unhover(card)
+        const sample = await capture(host)
+        const { left, right } = card.getBoundingClientRect()
+        const join = footer.getBoundingClientRect().top
+        const outside = (x: number) =>
+          Math.max(
+            ...[-6, 0, 6].map((offset) =>
+              distance(sample(x, join + offset), BACKDROP)
+            )
+          )
+
+        for (const depth of [1, 2, 3]) {
+          expect(outside(left - depth)).toBeLessThan(2)
+          expect(outside(right - 1 + depth)).toBeLessThan(2)
+        }
       }
     )
 

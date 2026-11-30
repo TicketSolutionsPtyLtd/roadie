@@ -1,12 +1,13 @@
 /* Card variant='ticket'. The body and footer each paint the fill and are cut
    at the join: with corner-shape: scoop where supported, and with a
    half-notch mask on each part elsewhere. The shadow is a box-shadow on
-   the root or, on a split ticket, on a caster under each column. The edge
+   the root or, on a ticket with a footer, on a caster under each side of
+   the join. The edge
    is drawn by the parts, inside their own boxes, so it stops at the
    notches: inset shadows along their outer sides, with their
    outer corners taking the card's radius, and a ring around each notch in
-   their background. A box-shadow edge on the root would run straight across
-   each notch's mouth. Never a filter: a filtered card is redrawn on every
+   their background. A box-shadow edge or shadow on the root would run
+   straight across each notch's mouth. Never a filter: a filtered card is redrawn on every
    frame it moves, so a carousel of them ran at 20fps
    (docs/solutions/best-practices/filters-redraw-every-frame.md).
 
@@ -59,6 +60,9 @@
     --ticket-part-edge: 0px;
     --ticket-root-shadow: var(--ticket-shadow);
     --ticket-caster: initial;
+    --ticket-caster-columns: initial;
+    --ticket-caster-trim: initial;
+    --ticket-join-line: initial;
     --card-part-overflow: initial;
     --ticket-overlay-radius: initial;
 
@@ -68,23 +72,58 @@
       --card-part-fill: var(--card-fill);
       --card-part-transition: background-color var(--duration-moderate)
         var(--ease-standard);
+    }
 
-      /* A shadow on the root runs straight under the notches at the ends of
-         a side join, and the bottom one casts it down across the notch's
-         mouth. So a split ticket's shadow comes from the casters below, one
-         per column, and the root stops clipping so they show; each part
-         clips its own content instead. A stacked join's notches are on the
-         sides, where the shadow is a faint blur, so the root keeps it. */
-      &:is([data-direction='horizontal'], [data-direction='auto']) {
-        --ticket-root-shadow: 0 0 #0000;
-        --ticket-caster: block;
-        --card-part-overflow: clip;
-        --ticket-overlay-radius: var(--radius-4xl, 2rem);
+    /* A shadow on the root runs straight past the notches: down the sides of
+       a stacked join, and under the ends of a side join, where the bottom one
+       casts it down across the notch's mouth. So the shadow comes from the
+       casters below, one each side of the join, and the root stops clipping
+       so they show; each part clips its own content instead. A stacked join
+       splits the casters by row, at the line above the footer, which only
+       the footer's place among the parts gives: past the sixth part, the
+       root keeps the shadow. */
+    &:has(> [data-slot='card-footer']):is(
+        [data-direction='horizontal'],
+        [data-direction='auto']
+      ),
+    &[data-direction='vertical']:has(
+        > [data-slot='card-footer']:nth-child(n + 2):nth-child(-n + 6)
+      ) {
+      --ticket-root-shadow: 0 0 #0000;
+      --ticket-caster: block;
+      --card-part-overflow: clip;
+      --ticket-overlay-radius: var(--radius-4xl, 2rem);
 
-        position: relative;
-        isolation: isolate;
-        overflow: visible;
-      }
+      position: relative;
+      isolation: isolate;
+      overflow: visible;
+    }
+
+    /* The shadow falls, so the caster above a stacked join stops a notch
+       short of it, or a lifted card casts down into the top of each notch. */
+    &[data-direction='vertical'] {
+      --ticket-caster-columns: auto;
+      --ticket-caster-trim: var(--card-notch);
+    }
+
+    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(2)) {
+      --ticket-join-line: 2;
+    }
+
+    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(3)) {
+      --ticket-join-line: 3;
+    }
+
+    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(4)) {
+      --ticket-join-line: 4;
+    }
+
+    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(5)) {
+      --ticket-join-line: 5;
+    }
+
+    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(6)) {
+      --ticket-join-line: 6;
     }
 
     & > * {
@@ -93,9 +132,10 @@
       overflow: var(--card-part-overflow, revert-layer);
     }
 
-    /* The shadow casters, behind the parts: one per column, each with the
-       card's radius on every corner, so the shadow thins out toward the join
-       and nothing casts under a notch's mouth. Stacked on auto, the second
+    /* The shadow casters, behind the parts: one each side of the join, each
+       with the card's radius on every corner, so the shadow thins out toward
+       the join and nothing casts across a notch's mouth. A stacked join
+       splits them by row, a side join by column. Stacked on auto, the second
        column is empty: the first caster covers the card, as the root's
        shadow would, and the second has no area to cast from. Not a container
        query: Firefox can miss one on a pseudo-element of the container
@@ -120,11 +160,14 @@
     }
 
     &::before {
-      grid-column: 1 / 2;
+      grid-column: var(--ticket-caster-columns, 1 / 2);
+      grid-row: auto / var(--ticket-join-line, auto);
+      inset-block-end: var(--ticket-caster-trim, 0);
     }
 
     &::after {
-      grid-column: 2 / -1;
+      grid-column: var(--ticket-caster-columns, 2 / -1);
+      grid-row: var(--ticket-join-line, auto) / auto;
     }
 
     & > [data-slot='card-footer'] {
