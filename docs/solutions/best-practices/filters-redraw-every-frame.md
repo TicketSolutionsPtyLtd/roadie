@@ -61,7 +61,7 @@ For the ticket that meant:
   the parts gives, so the root sets it with one `:has()` per place, up to
   the sixth part; past that, the root keeps the shadow. Its upper caster
   stops a notch short of the join, since the shadow falls and a lifted card
-  would cast it into the top of each notch. Stacked on auto, the casters
+  would cast it past the join, across the lower half of each notch's mouth. Stacked on auto, the casters
   stay split by column: the second column is empty, so its caster has no
   area and the first covers the card, shadow across the side notches and
   all. They're placed by grid lines, not by a container query: Firefox can
@@ -89,7 +89,7 @@ along every outer side and corner and around the notch, leaves each notch's
 mouth open, draws the same edge with no footer, and that a ticket nested in
 a notched part takes none of its notches. It checks that no shadow falls
 across the mouth of a vertical ticket's notches, at rest and on hover,
-light and dark. For a split ticket it checks that
+light and dark, with the footer at each place up to the sixth part. For a split ticket it checks that
 no shadow falls under the bottom notch, light and dark, that the shadow
 follows the card's state, that a stacked auto ticket casts the vertical
 one's shadow, and that a link takes no clicks outside the corners.

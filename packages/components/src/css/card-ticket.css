@@ -1,14 +1,13 @@
 /* Card variant='ticket'. The body and footer each paint the fill and are cut
    at the join: with corner-shape: scoop where supported, and with a
-   half-notch mask on each part elsewhere. The shadow is a box-shadow on
-   the root or, on a ticket with a footer, on a caster under each side of
-   the join. The edge
-   is drawn by the parts, inside their own boxes, so it stops at the
-   notches: inset shadows along their outer sides, with their
-   outer corners taking the card's radius, and a ring around each notch in
-   their background. A box-shadow edge or shadow on the root would run
-   straight across each notch's mouth. Never a filter: a filtered card is redrawn on every
-   frame it moves, so a carousel of them ran at 20fps
+   half-notch mask on each part elsewhere. The shadow is a box-shadow on the
+   root or, on a ticket with a footer, on a caster each side of the join.
+   The edge is drawn by the parts, inside their own boxes, so it stops at the
+   notches: inset shadows along their outer sides, with their outer corners
+   taking the card's radius, and a ring around each notch in their
+   background. A box-shadow edge or shadow on the root would run straight
+   across each notch's mouth. Never a filter: a filtered card is redrawn on
+   every frame it moves, so a carousel of them ran at 20fps
    (docs/solutions/best-practices/filters-redraw-every-frame.md).
 
    The join follows the card's `direction` (see card-direction.css), so every
@@ -100,7 +99,8 @@
     }
 
     /* The shadow falls, so the caster above a stacked join stops a notch
-       short of it, or a lifted card casts down into the top of each notch. */
+       short of it, or a lifted card casts it down past the join, across the
+       lower half of each notch's mouth. */
     &[data-direction='vertical'] {
       --ticket-caster-columns: auto;
       --ticket-caster-trim: var(--card-notch);
