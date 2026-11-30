@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react'
+import type { CSSProperties, ReactElement } from 'react'
 
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -30,11 +30,11 @@ afterEach(() => {
   document.documentElement.classList.remove('dark')
 })
 
-/** A scale's step 9 at 30% alpha, as the browser serialises it. */
-function step9At30(scale: string) {
+/** A scale's step 9 at 30% alpha where the element sits, as the browser serialises it. */
+function step9At30(scale: string, beside: Element) {
   const probe = document.createElement('span')
   probe.style.color = `var(--color-${scale}-9)`
-  document.body.append(probe)
+  beside.parentElement!.append(probe)
   const { color } = getComputedStyle(probe)
   probe.remove()
   return color.replace(/\)$/, ' / 0.3)')
@@ -376,13 +376,32 @@ describe.each([
   ['light', false],
   ['dark', true]
 ])('focus ring colour in %s mode', (_mode, dark) => {
-  // Brand is the visible change: every ring was the intent's before.
+  // Before, the base ring and the interaction utilities took the intent's
+  // step 9. Brand matches accent at the default accent hue, so a scope with
+  // another hue tells them apart.
   describe.each([
-    ['no intent', undefined],
-    ['a brand intent', 'intent-brand']
-  ])('inside %s', (_context, intent) => {
-    const inContext = (ui: ReactElement) =>
-      render(intent ? <div className={intent}>{ui}</div> : ui)
+    ['no intent', (ui: ReactElement) => ui],
+    [
+      'a brand intent',
+      (ui: ReactElement) => <div className='intent-brand'>{ui}</div>
+    ],
+    [
+      'a secondary brand intent',
+      (ui: ReactElement) => <div className='intent-brand-secondary'>{ui}</div>
+    ],
+    [
+      'a brand intent under another accent',
+      (ui: ReactElement) => (
+        <div
+          data-accent-scope
+          style={{ '--accent-hue': '150' } as CSSProperties}
+        >
+          <div className='intent-brand'>{ui}</div>
+        </div>
+      )
+    ]
+  ])('inside %s', (_context, wrap) => {
+    const inContext = (ui: ReactElement) => render(wrap(ui))
 
     it.each(CONTROLS)(
       'colours the %s’s ring %s at 30% of step 9',
@@ -391,7 +410,7 @@ describe.each([
         inContext(control)
 
         const color = getComputedStyle(target()).outlineColor
-        expect(color).toBe(step9At30(scale))
+        expect(color).toBe(step9At30(scale, target()))
         expect(color).toBe(token(RING_TOKEN[scale], target()))
       }
     )
@@ -415,7 +434,7 @@ describe.each([
           style: 'solid',
           width: '4px',
           offset,
-          color: step9At30(scale)
+          color: step9At30(scale, element)
         })
         expect(style.outlineColor).toBe(token(RING_TOKEN[scale], element))
       }
