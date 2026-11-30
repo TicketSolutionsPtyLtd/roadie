@@ -188,6 +188,31 @@ describe('RecordBoard settings in a browser', { timeout: 30_000 }, () => {
     })
   })
 
+  it('names a view’s third level once when it moves up to the lanes', async () => {
+    const user = userEvent.setup()
+    const onViewChange = vi.fn()
+    render(
+      <Shows
+        header
+        shows={shows}
+        fields={groupedShowFields}
+        defaultView={{
+          layout: { type: 'board', groupBy: ['status', 'city', 'show'] }
+        }}
+        onViewChange={onViewChange}
+      />
+    )
+    const panel = await configure(user)
+    await pickOption(user, {
+      from: await combobox(panel, 'Lanes'),
+      option: 'Show'
+    })
+    expect(lastLayout(onViewChange)).toEqual({
+      type: 'board',
+      groupBy: ['status', 'show']
+    })
+  })
+
   it('drops the lanes when their field becomes the columns', async () => {
     const user = userEvent.setup()
     const onViewChange = vi.fn()
