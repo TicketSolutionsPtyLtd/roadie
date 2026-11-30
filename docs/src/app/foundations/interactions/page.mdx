@@ -76,9 +76,8 @@ Fields and controls use the same ring.
 The ring's width, its opacity in light and dark mode, and its two colours
 come from the focus ring tokens. Every interaction utility reads
 `--focus-ring-color` and `--focus-ring-color-danger`, so a theme changes every
-ring in one place. Dark mode mixes the brighter step 11, and each nested
-`ThemeProvider` mixes them again for its own accent, so an override sets them
-on `:root`, `.dark`, and `[data-accent-scope]`.
+ring in one place. Each nested `ThemeProvider` mixes them again for its own
+accent, so an override sets them on `:root` and `[data-accent-scope]`.
 
 <FocusRingList />
 

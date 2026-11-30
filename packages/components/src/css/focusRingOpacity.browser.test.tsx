@@ -30,15 +30,15 @@ afterEach(() => {
   document.documentElement.classList.remove('dark')
 })
 
-/** The ring's mix where the element sits, as the browser serialises it: step 9 at 30%, or step 11 at 50% in dark mode. */
+/** The ring's mix where the element sits, as the browser serialises it: step 9 at 30%, or 70% in dark mode. */
 function ringMix(scale: string, beside: Element) {
   const dark = document.documentElement.classList.contains('dark')
   const probe = document.createElement('span')
-  probe.style.color = `var(--color-${scale}-${dark ? 11 : 9})`
+  probe.style.color = `var(--color-${scale}-9)`
   beside.parentElement!.append(probe)
   const { color } = getComputedStyle(probe)
   probe.remove()
-  return color.replace(/\)$/, dark ? ' / 0.5)' : ' / 0.3)')
+  return color.replace(/\)$/, dark ? ' / 0.7)' : ' / 0.3)')
 }
 
 /** A ring token as an outline colour, resolved where the element sits. */

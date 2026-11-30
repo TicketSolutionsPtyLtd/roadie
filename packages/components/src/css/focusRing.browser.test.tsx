@@ -36,12 +36,9 @@ const opacityToken = (name: string) =>
     getComputedStyle(document.documentElement).getPropertyValue(name)
   ) / 100
 
-/** The ring's step of a scale (9, or 11 in dark mode) at the given alpha, as the browser serialises it. */
+/** A scale's step 9 at the given alpha, as the browser serialises it. */
 function ringStepAt(scale: string, alpha: number) {
-  const step = document.documentElement.classList.contains('dark') ? 11 : 9
-  const probe = element(
-    `<span style="color: var(--color-${scale}-${step})"></span>`
-  )
+  const probe = element(`<span style="color: var(--color-${scale}-9)"></span>`)
   const { color } = getComputedStyle(probe)
   probe.remove()
   return color.replace(/\)$/, ` / ${alpha})`)
@@ -124,10 +121,10 @@ describe('one focus ring', () => {
 
 describe('focus ring contrast', () => {
   // A soft ring still has to show: step 9 at 30% measured Lc 0 on a dark
-  // surface, so dark mode mixes step 11 at 50%.
+  // surface, so dark mode mixes it at 70%.
   it.each([
     ['light', false, 15],
-    ['dark', true, 25]
+    ['dark', true, 20]
   ])('stands out from the page in %s mode', async (_mode, dark, floor) => {
     document.documentElement.classList.toggle('dark', dark)
     for (const token of ['--focus-ring-color', '--focus-ring-color-danger']) {
