@@ -76,7 +76,8 @@ Fields and controls use the same ring.
 The ring's width, its opacity in light and dark mode, and its two colours
 come from the focus ring tokens. Every interaction utility reads
 `--focus-ring-color` and `--focus-ring-color-danger`, so a theme changes every
-ring in one place.
+ring in one place. Each nested `ThemeProvider` mixes them again for its own
+accent, so an override sets them on `:root` and `[data-accent-scope]`.
 
 <FocusRingList />
 
@@ -197,9 +198,9 @@ so the ring never shows twice. Tab through these to see each ring.
 
 ```tsx-live layout=row
 {/* is-focus-ring */}
-<button type='button' aria-label='Sunset orange' className='is-focus-ring size-8 rounded-full emphasis-strong intent-brand-secondary' />
+<button type='button' aria-label='Sunset orange' className='is-focus-ring size-8 rounded-full bg-strong intent-brand-secondary' />
 {/* Invalid */}
-<button type='button' aria-label='Sunset orange, unavailable' data-invalid className='is-focus-ring size-8 rounded-full emphasis-strong intent-brand-secondary' />
+<button type='button' aria-label='Sunset orange, unavailable' data-invalid className='is-focus-ring size-8 rounded-full bg-strong intent-brand-secondary' />
 {/* is-focus-ring-within */}
 <Checkbox emphasis='normal' label='Presale alerts' />
 ```
