@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
+import { apcaLc, flatten, over } from '@oztix/roadie-browser-testing/contrast'
 import { useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 
 import roadieCss from '../../vitest.browser.css?inline'
@@ -36,7 +37,7 @@ const opacityToken = (name: string) =>
   ) / 100
 
 /** A scale's step 9 at the given alpha, as the browser serialises it. */
-function step9At(scale: string, alpha: number) {
+function ringStepAt(scale: string, alpha: number) {
   const probe = element(`<span style="color: var(--color-${scale}-9)"></span>`)
   const { color } = getComputedStyle(probe)
   probe.remove()
@@ -48,7 +49,7 @@ describe('base focus ring', () => {
     ['light', false, '--focus-ring-opacity'],
     ['dark', true, '--focus-ring-opacity']
   ])(
-    'shows a plain link a 4px neutral ring with no gap in %s mode',
+    'shows a plain link a 4px accent ring with no gap in %s mode',
     async (_mode, dark, opacity) => {
       document.documentElement.classList.toggle('dark', dark)
 
@@ -57,24 +58,34 @@ describe('base focus ring', () => {
       expect(ring).toEqual({
         style: 'solid',
         width: '4px',
-        color: step9At('neutral', opacityToken(opacity)),
+        color: ringStepAt('accent', opacityToken(opacity)),
         offset: '0px'
       })
     }
   )
 
-  it.each(['danger', 'success', 'accent'])(
-    'colours a plain link’s ring from its %s intent parent',
+  it.each(['danger', 'success', 'brand'])(
+    'keeps a plain link’s ring accent inside a %s intent',
     async (intent) => {
       const parent = element(`<div class="intent-${intent}"></div>`)
 
       const ring = await plainLinkRing(parent)
 
       expect(ring.color).toBe(
-        step9At(intent, opacityToken('--focus-ring-opacity'))
+        ringStepAt('accent', opacityToken('--focus-ring-opacity'))
       )
     }
   )
+
+  it('colours an invalid control’s ring danger', async () => {
+    const input = await focusAfterKey(
+      element('<input aria-invalid="true" aria-label="Email" />')
+    )
+
+    expect(focusRing(input).color).toBe(
+      ringStepAt('danger', opacityToken('--focus-ring-opacity'))
+    )
+  })
 
   it('gives a plain button the same ring as a plain link', async () => {
     const expected = await plainLinkRing()
@@ -106,4 +117,31 @@ describe('one focus ring', () => {
       }
     }
   )
+})
+
+describe('focus ring contrast', () => {
+  // A soft ring still has to show: step 9 at 30% measured Lc 0 on a dark
+  // surface, so dark mode mixes it at 70%.
+  it.each([
+    ['light', false, 15],
+    ['dark', true, 20]
+  ])('stands out from the page in %s mode', async (_mode, dark, floor) => {
+    document.documentElement.classList.toggle('dark', dark)
+    for (const token of ['--focus-ring-color', '--focus-ring-color-danger']) {
+      const surface = element('<div class="bg-normal"></div>')
+      const page = flatten(
+        '#fff',
+        getComputedStyle(document.body).backgroundColor,
+        getComputedStyle(surface).backgroundColor
+      )
+      const probe = element(
+        `<span style="color: var(${token})"></span>`,
+        surface
+      )
+      const ring = over(page, getComputedStyle(probe).color)
+      surface.remove()
+
+      expect(Math.abs(apcaLc(ring, page)), token).toBeGreaterThanOrEqual(floor)
+    }
+  })
 })

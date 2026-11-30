@@ -9,12 +9,7 @@
   [data-slot='number-field-group'][data-emphasis='subtler'][data-editable='false']:has(
       [data-slot='number-field-input']:focus-visible:not([data-pointer-focus])
     ) {
-    outline: var(--focus-ring-width) solid
-      color-mix(
-        in oklch,
-        var(--color-accent-9) var(--focus-ring-opacity),
-        transparent
-      );
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: 0;
   }
 }

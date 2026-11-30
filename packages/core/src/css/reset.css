@@ -22,14 +22,15 @@
     font-style: normal;
   }
 
+  /* Accent whatever the intent around it, as every ring is, and danger on an
+     invalid control. */
   :focus-visible {
-    outline: var(--focus-ring-width) solid
-      color-mix(
-        in oklch,
-        var(--intent-9) var(--focus-ring-opacity),
-        transparent
-      );
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: 0;
+  }
+
+  :where([aria-invalid='true'], [data-invalid]):focus-visible {
+    outline-color: var(--focus-ring-color-danger);
   }
 
   ::selection {

@@ -51,7 +51,12 @@ const TRANSITIONED = [
   'outline-color',
   'transform'
 ]
-const FOCUS_RING = ['--focus-ring-width', '--focus-ring-opacity']
+const FOCUS_RING = [
+  '--focus-ring-width',
+  '--focus-ring-opacity',
+  '--focus-ring-color',
+  '--focus-ring-color-danger'
+]
 
 /** A live example's element, once its fence has rendered. */
 async function example(page: Page, heading: string, element: Locator) {
@@ -145,11 +150,15 @@ describe('Interactions foundation', () => {
       const values = Object.fromEntries(
         await list
           .locator('[data-slot=focus-ring-row]')
-          .evaluateAll((rows) =>
-            rows.map((row) => [
-              row.getAttribute('data-token')!,
-              row.querySelector('[data-slot=focus-ring-value]')!.textContent!
-            ])
+          .evaluateAll(
+            (rows, attribute) =>
+              rows.map((row) => [
+                row.getAttribute('data-token')!,
+                row
+                  .querySelector('[data-slot=focus-ring-value]')!
+                  .getAttribute(attribute)!
+              ]),
+            dark ? 'data-dark' : 'data-light'
           )
       )
       expect(Object.keys(values)).toEqual(FOCUS_RING)
@@ -174,6 +183,19 @@ describe('Interactions foundation', () => {
           button.evaluate((element) => getComputedStyle(element).outlineColor)
         )
         .toSatisfy((colour: string) => Math.abs(alpha(colour) - opacity) < 0.01)
+      // Accent, though the button is danger: a ring never takes the intent.
+      await expect
+        .poll(() =>
+          button.evaluate((element) => {
+            const probe = document.createElement('span')
+            probe.style.outlineColor = 'var(--focus-ring-color)'
+            element.after(probe)
+            const accent = getComputedStyle(probe).outlineColor
+            probe.remove()
+            return [getComputedStyle(element).outlineColor, accent]
+          })
+        )
+        .toSatisfy(([ring, accent]: string[]) => ring === accent)
     }, 60_000)
 
     it(`colours a field as the state table says, in ${mode} mode`, async () => {
