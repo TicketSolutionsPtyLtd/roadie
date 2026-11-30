@@ -167,9 +167,17 @@ describe('RecordBoard settings in a browser', { timeout: 30_000 }, () => {
     )
     const panel = await configure(user)
     // The board draws two levels, so it offers two.
+    await combobox(panel, 'Columns')
     expect(
-      within(panel).queryByRole('combobox', { name: 'And then by' })
-    ).toBeNull()
+      within(panel)
+        .getAllByRole('combobox')
+        .filter((box) => box.closest('section'))
+        .map(
+          (box) =>
+            box.closest('[data-slot="field"]')?.querySelector('label')
+              ?.textContent
+        )
+    ).toEqual(['Columns', 'Lanes'])
     await pickOption(user, {
       from: await combobox(panel, 'Columns'),
       option: 'Tier'

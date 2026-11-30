@@ -14,7 +14,8 @@ export function RecordBoardSettings({ config }: { config: BoardLayoutConfig }) {
   const { fields, view, setLayout } = useRecordsData()
   // What the board draws: the view's levels, else the definition's, leaving out a field that can't group.
   const { column, lane } = boardGroupFields(fields, view.layout, config.groupBy)
-  const levels = [column, lane].flatMap((field) => (field ? [field.key] : []))
+  // Lanes follow columns, so with no columns there are none to show.
+  const levels = column ? [column.key, ...(lane ? [lane.key] : [])] : []
   return (
     <RecordsGroupSettings
       levels={levels}
