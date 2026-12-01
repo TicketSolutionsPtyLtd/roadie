@@ -7,6 +7,7 @@ import type {
   StoredEmailContent
 } from '../schema'
 import { defaultEmailTheme, renderEmail } from './index'
+import { STRONG_BUTTON_CLASS } from './strongButton'
 
 const text = (value: string, marks?: JSONContent['marks']): JSONContent => ({
   type: 'text',
@@ -139,12 +140,13 @@ describe('renderEmail', () => {
           }
         )
       )
-      // Each block's cell opens with its alignment, then its padding.
+      // Each block's cell opens with its alignment, a strong button's class, then
+      // its padding.
       const cellOf = (label: string) =>
         html.slice(0, html.indexOf(label)).split('style="font-size:0px;').at(-2)
-      expect(cellOf('Centred')).toMatch(/align="center" $/)
-      expect(cellOf('Right')).toMatch(/align="right" $/)
-      expect(cellOf('Full')).toMatch(/align="left" $/)
+      expect(cellOf('Centred')).toMatch(/align="center" (class="[\w-]+" )?$/)
+      expect(cellOf('Right')).toMatch(/align="right" (class="[\w-]+" )?$/)
+      expect(cellOf('Full')).toMatch(/align="left" (class="[\w-]+" )?$/)
       expect(
         html.slice(html.lastIndexOf('<table', html.indexOf('Full')))
       ).toMatch(/^<table[^>]*width:100%/)
@@ -197,6 +199,25 @@ describe('renderEmail', () => {
       expect(link).toContain('line-height:24px')
       expect(link).toContain('padding:12px 24px')
       expect(link).toContain('font-weight:700')
+    })
+
+    it('marks a strong button, so a simulated dark mode can keep its colours', async () => {
+      const look = (emphasis: string | undefined, label: string) => ({
+        ...button(tickets, label),
+        attrs: { href: tickets, ...(emphasis && { emphasis }) }
+      })
+      const { html } = await renderEmail(
+        email(look(undefined, 'Strong'), look('normal', 'Normal'))
+      )
+      const cell = (label: string) =>
+        html.slice(
+          html.lastIndexOf('<td', html.indexOf(label) - 600),
+          html.indexOf(label)
+        )
+      expect(html.slice(0, html.indexOf('Strong'))).toContain(
+        `class="${STRONG_BUTTON_CLASS}"`
+      )
+      expect(cell('Normal')).not.toContain(STRONG_BUTTON_CLASS)
     })
 
     it('rounds buttons to the theme’s radius', async () => {

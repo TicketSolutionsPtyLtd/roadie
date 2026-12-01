@@ -34,7 +34,7 @@ exports[`renderEmail > each node > renders a button as a link in the theme’s c
           
               <tr>
                 <td
-                   align="left" style="font-size:0px;padding:8px 24px;word-break:break-word;"
+                   align="left" class="roadie-button-strong" style="font-size:0px;padding:8px 24px;word-break:break-word;"
                 >
                   
       <table
@@ -1064,7 +1064,7 @@ exports[`renderEmail > renders a whole template as an HTML page and its plain te
             
               <tr>
                 <td
-                   align="left" style="font-size:0px;padding:8px 12px;word-break:break-word;"
+                   align="left" class="roadie-button-strong" style="font-size:0px;padding:8px 12px;word-break:break-word;"
                 >
                   
       <table

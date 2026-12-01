@@ -14,6 +14,7 @@ import { preheaderOf } from '../schema/preheader'
 import type { ShowWhen } from '../schema/showWhen'
 import type { ShowsWhen } from './conditions'
 import { untokenedText } from './mergeTags'
+import { STRONG_BUTTON_CLASS } from './strongButton'
 import {
   type TextContext,
   emailHref,
@@ -92,6 +93,7 @@ function buttonLayout(
 ) {
   const { align, emphasis, fullWidth } = buttonLook(attrs)
   return {
+    ...(!emphasis && { 'css-class': STRONG_BUTTON_CLASS }),
     ...(filled &&
       !emphasis && {
         'background-color': theme.button,
