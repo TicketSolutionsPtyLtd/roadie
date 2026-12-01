@@ -10,9 +10,9 @@ states, and drifted with them (INNO-1683, INNO-1674).
 
 ## Decision
 
-Emphasis state is values, not selectors. Each preset declares its rest,
-hover, and active values for fill, lift, and shadow, and one shared rule on
-`is-interactive` and `is-interactive-within` swaps them in. The state
+Emphasis state is values, not selectors. Each preset declares its fill and
+shadow at rest, on hover, and when pressed, and its lift on hover. One shared
+rule on `is-interactive` and `is-interactive-within` swaps them in. The state
 variables don't inherit and only that rule sets them, so a preset applied
 through a variant, such as `not-data-[pressed]:emphasis-normal`, keeps its
 hover. A fill, border, or shadow class a caller adds wins in every state.
@@ -29,7 +29,8 @@ November 2026. The rule itself is on the
 
 A checked Checkbox or RadioGroup card keeps its accent fill on hover, and an
 open subtler Select keeps its open fill. A new preset declares its values and
-gets every state for free; a new state is one edit to the shared rule.
+gets every state for free; a new state is an edit to the shared rule, not
+to every preset.
 
 Revisit if an app needs a ticket-like surface and asks for the state
 variables as API (INNO-1684).
