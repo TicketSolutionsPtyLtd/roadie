@@ -3,7 +3,7 @@ import { cva } from 'class-variance-authority'
 import { intentVariants } from '../../variants'
 
 export const comboboxInputGroupVariants = cva(
-  'inline-flex w-full items-center rounded-lg font-sans',
+  'inline-flex w-full min-w-0 items-center rounded-lg font-sans',
   {
     variants: {
       intent: intentVariants,
