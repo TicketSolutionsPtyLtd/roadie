@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import {
   ArrowDownIcon,
@@ -24,11 +24,16 @@ import {
   canRemoveColumn,
   deleteColumn,
   duplicateColumn,
-  moveColumn
+  moveColumn,
+  moveColumnTo
 } from './blockActions'
 import { focusEditor } from './focusEditor'
 
 const HANDLE_SIZE = 24
+// How far a press moves before it's a drag rather than a click.
+const DRAG_START = 4
+// Room kept between the grip and the section's toolbar.
+const CLEAR = 4
 
 type Flow = 'row' | 'stacked' | 'stacked-reversed'
 
@@ -69,9 +74,100 @@ type EditorColumnHandleProps = {
   onMenuAtChange: (pos: number | null) => void
 }
 
+const overlaps = (a: DOMRect, b: DOMRect) =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
 /**
- * A grip above the column holding the hovered or caret's block, whose menu
- * moves, copies or deletes the whole column.
+ * Where the grip goes so the toolbar on its section's top edge doesn't cover
+ * it: centred on the column's edge, else before the toolbar, else at the
+ * column's start, else just under the toolbar, where a long rule's badge
+ * spans the column.
+ */
+function clearOfSection(column: HTMLElement, grip: DOMRect, box: DOMRect) {
+  const pill = column
+    .closest('[data-type="section"]')
+    ?.querySelector(':scope > [data-slot="editor-section-toolbar"] > *')
+  const taken = pill?.getBoundingClientRect()
+  if (!taken || taken.width === 0 || !overlaps(taken, grip)) return grip
+  const at = (left: number, top = grip.top) =>
+    new DOMRect(left, top, HANDLE_SIZE, HANDLE_SIZE)
+  return (
+    [at(taken.left - CLEAR - HANDLE_SIZE), at(box.left)].find(
+      (place) => place.left >= box.left && !overlaps(taken, place)
+    ) ?? at(grip.left, taken.bottom + CLEAR)
+  )
+}
+
+/** The row's other columns, in order, with their boxes. */
+function othersOf(column: HTMLElement) {
+  return Array.from(column.parentElement?.children ?? []).filter(
+    (child): child is HTMLElement =>
+      child !== column && child instanceof HTMLElement
+  )
+}
+
+/**
+ * Where the column lands among the others for a pointer at (x, y): how many
+ * of them come before it, along the way the row runs on screen.
+ */
+function landingIndex(column: HTMLElement, flow: Flow, x: number, y: number) {
+  const across = flow === 'row'
+  const middle = (element: Element) => {
+    const box = element.getBoundingClientRect()
+    return across ? box.left + box.width / 2 : box.top + box.height / 2
+  }
+  const all = Array.from(column.parentElement?.children ?? [])
+  // Which way the document runs on screen: right to left in RTL, up the
+  // screen when a phone stacks the last column first.
+  const forward = Math.sign(middle(all.at(-1)!) - middle(all[0]!)) || 1
+  const pointer = across ? x : y
+  return othersOf(column).filter(
+    (other) => (middle(other) - pointer) * forward < 0
+  ).length
+}
+
+/** The drop line: in the gap before the column it lands ahead of. */
+function dropLine(
+  column: HTMLElement,
+  flow: Flow,
+  index: number,
+  frame: DOMRect
+) {
+  const others = othersOf(column)
+  const all = Array.from(column.parentElement?.children ?? [])
+  const target = others[Math.min(index, others.length - 1)]!
+  const box = target.getBoundingClientRect()
+  const first = all[0]!.getBoundingClientRect()
+  const last = all.at(-1)!.getBoundingClientRect()
+  const afterLast = index >= others.length
+  if (flow === 'row') {
+    const leftToRight = last.left >= first.left
+    const atStart = afterLast !== leftToRight
+    const x = (atStart ? box.left : box.right) + (atStart ? -6 : 4)
+    return {
+      top: box.top - frame.top,
+      left: x - frame.left,
+      width: 2,
+      height: box.height
+    }
+  }
+  const downward = last.top >= first.top
+  const above = afterLast !== downward
+  const y = (above ? box.top : box.bottom) + (above ? -6 : 4)
+  return {
+    top: y - frame.top,
+    left: box.left - frame.left,
+    width: box.width,
+    height: 2
+  }
+}
+
+type DropLine = ReturnType<typeof dropLine>
+
+/**
+ * A grip on the top edge of the column holding the hovered or caret's
+ * block. Dragging it moves the column along its row; clicking it opens a menu
+ * that moves, copies or deletes the whole column.
  */
 export function EditorColumnHandle({
   editor,
@@ -85,6 +181,9 @@ export function EditorColumnHandle({
     left: number
     flow: Flow
   } | null>(null)
+  const [line, setLine] = useState<DropLine | null>(null)
+  // The click a drag ends with isn't one that opens the menu.
+  const dragged = useRef(false)
   const shown = menuAt ?? column
 
   useLayoutEffect(() => {
@@ -95,8 +194,18 @@ export function EditorColumnHandle({
     }
     const box = dom.getBoundingClientRect()
     const frame = wrapper.getBoundingClientRect()
-    const top = box.top - frame.top - HANDLE_SIZE
-    const left = box.left - frame.left + (box.width - HANDLE_SIZE) / 2
+    // Across the column's outline, so it reads as the column's own.
+    const edge =
+      box.top - (parseFloat(getComputedStyle(dom).outlineOffset) || 0)
+    const grip = new DOMRect(
+      box.left + (box.width - HANDLE_SIZE) / 2,
+      edge - HANDLE_SIZE / 2,
+      HANDLE_SIZE,
+      HANDLE_SIZE
+    )
+    const clear = clearOfSection(dom, grip, box)
+    const top = clear.top - frame.top
+    const left = clear.left - frame.left
     const flow = flowOf(dom)
     // After every render, as an edit anywhere above can move the column.
     setPlace((last) =>
@@ -126,69 +235,134 @@ export function EditorColumnHandle({
     }
   }
 
+  const columnDom = () => {
+    const dom = editor.view.nodeDOM(shown)
+    return dom instanceof HTMLElement ? dom : null
+  }
+
+  // Followed on the window from the press, so a drag that leaves the grip
+  // still lands, and the grip needs no pointer capture.
+  const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || !editor.isEditable) return
+    dragged.current = false
+    const { pointerId, clientX: startX, clientY: startY } = event
+    const { flow } = place
+    let index: number | undefined
+    const follow = (moved: PointerEvent) => {
+      if (moved.pointerId !== pointerId) return
+      const far =
+        index !== undefined ||
+        Math.hypot(moved.clientX - startX, moved.clientY - startY) >= DRAG_START
+      const dom = columnDom()
+      if (!far || !dom || othersOf(dom).length === 0) return
+      index = landingIndex(dom, flow, moved.clientX, moved.clientY)
+      setLine(dropLine(dom, flow, index, wrapper.getBoundingClientRect()))
+    }
+    const stop = () => {
+      window.removeEventListener('pointermove', follow)
+      window.removeEventListener('pointerup', drop)
+      window.removeEventListener('pointercancel', stop)
+      setLine(null)
+    }
+    const drop = (released: PointerEvent) => {
+      if (released.pointerId !== pointerId) return
+      stop()
+      if (index === undefined) return
+      dragged.current = true
+      const dom = columnDom()
+      const to = dom
+        ? landingIndex(dom, flow, released.clientX, released.clientY)
+        : index
+      run(() => moveColumnTo(editor.state, shown, to))
+      focusEditor(editor)
+    }
+    window.addEventListener('pointermove', follow)
+    window.addEventListener('pointerup', drop)
+    window.addEventListener('pointercancel', stop)
+  }
+
   return (
-    <Menu
-      open={menuAt !== null}
-      onOpenChange={(open) => {
-        if (!open) setMenuAt(null)
-      }}
-    >
-      <Menu.Trigger
-        render={
-          <IconButton
-            size='xs'
-            emphasis='subtler'
-            aria-label='Column actions'
-            // As the block grip: shown only by its column, so no Tab stop.
-            tabIndex={-1}
-            data-slot='editor-column-handle'
-            className='absolute text-subtle'
-            style={{ top: place.top, left: place.left }}
-            onClick={() => setMenuAt(shown)}
-          >
-            <DotsSixIcon weight='bold' className='size-4' aria-hidden />
-          </IconButton>
-        }
-      />
-      <Menu.Content
-        side='top'
-        align='center'
-        finalFocus={() => {
-          focusEditor(editor)
-          return false
+    <>
+      {line ? (
+        <div
+          aria-hidden
+          data-slot='editor-column-drop'
+          className='pointer-events-none absolute z-2 rounded-full bg-strong forced-color-adjust-none intent-accent forced-colors:bg-[Highlight]'
+          style={line}
+        />
+      ) : null}
+      <Menu
+        open={menuAt !== null}
+        onOpenChange={(open) => {
+          if (!open) setMenuAt(null)
         }}
       >
-        <Menu.Group>
-          <Menu.GroupLabel>Column</Menu.GroupLabel>
-          {MOVES[place.flow].map(({ label, icon: Icon, step }) => (
-            <Menu.Item
-              key={label}
-              icon={<Icon weight='bold' />}
-              disabled={!canMoveColumn(doc, shown, step)}
-              closeOnClick={false}
-              onClick={() => move(step)}
+        <Menu.Trigger
+          render={
+            <IconButton
+              size='xs'
+              emphasis='subtler'
+              aria-label='Column actions'
+              // As the block grip: shown only by its column, so no Tab stop.
+              tabIndex={-1}
+              data-slot='editor-column-handle'
+              // Over the section's toolbar where they meet, so it's always
+              // the grip a press lands on.
+              className='absolute z-2 cursor-grab touch-none text-subtle active:cursor-grabbing'
+              style={{ top: place.top, left: place.left }}
+              onPointerDown={onPointerDown}
+              onClick={() => {
+                if (dragged.current) {
+                  dragged.current = false
+                  return
+                }
+                setMenuAt(shown)
+              }}
             >
-              {label}
+              <DotsSixIcon weight='bold' className='size-4' aria-hidden />
+            </IconButton>
+          }
+        />
+        <Menu.Content
+          side='top'
+          align='center'
+          finalFocus={() => {
+            focusEditor(editor)
+            return false
+          }}
+        >
+          <Menu.Group>
+            <Menu.GroupLabel>Column</Menu.GroupLabel>
+            {MOVES[place.flow].map(({ label, icon: Icon, step }) => (
+              <Menu.Item
+                key={label}
+                icon={<Icon weight='bold' />}
+                disabled={!canMoveColumn(doc, shown, step)}
+                closeOnClick={false}
+                onClick={() => move(step)}
+              >
+                {label}
+              </Menu.Item>
+            ))}
+            <Menu.Item
+              icon={<CopySimpleIcon weight='bold' />}
+              disabled={!canAddColumn(doc, shown)}
+              onClick={() => run(() => duplicateColumn(editor.state, shown))}
+            >
+              Duplicate
             </Menu.Item>
-          ))}
-          <Menu.Item
-            icon={<CopySimpleIcon weight='bold' />}
-            disabled={!canAddColumn(doc, shown)}
-            onClick={() => run(() => duplicateColumn(editor.state, shown))}
-          >
-            Duplicate
-          </Menu.Item>
-          <Menu.Separator />
-          <Menu.Item
-            icon={<TrashIcon weight='bold' />}
-            intent='danger'
-            disabled={!canRemoveColumn(doc, shown)}
-            onClick={() => run(() => deleteColumn(editor.state, shown))}
-          >
-            Delete
-          </Menu.Item>
-        </Menu.Group>
-      </Menu.Content>
-    </Menu>
+            <Menu.Separator />
+            <Menu.Item
+              icon={<TrashIcon weight='bold' />}
+              intent='danger'
+              disabled={!canRemoveColumn(doc, shown)}
+              onClick={() => run(() => deleteColumn(editor.state, shown))}
+            >
+              Delete
+            </Menu.Item>
+          </Menu.Group>
+        </Menu.Content>
+      </Menu>
+    </>
   )
 }

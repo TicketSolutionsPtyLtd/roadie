@@ -56,6 +56,13 @@ function renderEmail(...content: JSONContent[]) {
   render(
     <Editor
       aria-label={LABEL}
+      variables={[
+        {
+          key: 'tickets_left',
+          label: 'Tickets left',
+          tokens: { liquid: '{{ tickets_left }}' }
+        }
+      ]}
       defaultValue={{
         version: 1,
         preset: 'email',
@@ -76,6 +83,13 @@ const texts = (node: JSONContent) =>
 async function clickText(text: string) {
   await screen.findByRole('textbox', { name: LABEL })
   await userEvent.click(await screen.findByText(text))
+}
+
+/** Selects the row of columns holding `text`, climbing from its block. */
+async function selectRow(text: string) {
+  await clickText(text)
+  await userEvent.keyboard('{Escape}{Escape}')
+  await screen.findByRole('toolbar', { name: 'Columns actions' })
 }
 
 describe('Editor email columns', () => {
@@ -186,7 +200,7 @@ describe('Editor email columns', () => {
 
   it('sets the columns’ layout and their order on a phone from their toolbar', async () => {
     const onValueChange = renderEmail(row('Lineup', 'Tickets'))
-    await clickText('Lineup')
+    await selectRow('Lineup')
 
     await userEvent.click(
       await screen.findByRole('button', { name: 'Layout: Equal' })
@@ -222,7 +236,7 @@ describe('Editor email columns', () => {
 
   it('heads each of the columns’ toolbar menus with what it sets', async () => {
     renderEmail(row('Lineup', 'Tickets'))
-    await clickText('Lineup')
+    await selectRow('Lineup')
 
     for (const [trigger, heading] of [
       ['Columns: 2 columns', 'Columns'],
@@ -288,7 +302,7 @@ describe('Editor email columns', () => {
     await page.viewport(390, 700)
     onTestFinished(() => page.viewport(1280, 800))
     const onValueChange = renderEmail(row('Lineup', 'Tickets'))
-    await clickText('Lineup')
+    await selectRow('Lineup')
 
     const toolbar = await screen.findByRole('toolbar', {
       name: 'Columns actions'
@@ -339,5 +353,182 @@ describe('Editor email columns', () => {
     await waitFor(() =>
       expect(lastDoc(onValueChange)[0]!.attrs).toBe(undefined)
     )
+  })
+})
+
+describe('Editor email column chrome', () => {
+  const section = (
+    content: JSONContent[],
+    attrs?: Record<string, unknown>
+  ): JSONContent => ({ type: 'section', ...(attrs && { attrs }), content })
+  const ruled = { showWhen: { key: 'tickets_left', op: 'exists' } }
+
+  const columnOf = (text: string) =>
+    screen.getByText(text).closest<HTMLElement>('[data-type="column"]')!
+  const outlined = (element: Element) =>
+    getComputedStyle(element).outlineColor !== 'rgba(0, 0, 0, 0)'
+  const centre = (element: Element) => {
+    const box = element.getBoundingClientRect()
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+  }
+  const overlaps = (a: DOMRect, b: DOMRect) =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+  /** Presses the grip, moves to (x, y) in steps, and lets go there. */
+  function drag(grip: Element, x: number, y: number) {
+    const from = centre(grip)
+    const fire = (type: string, at: { x: number; y: number }) =>
+      grip.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          composed: true,
+          pointerId: 1,
+          pointerType: 'mouse',
+          isPrimary: true,
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: at.x,
+          clientY: at.y
+        })
+      )
+    fire('pointerdown', from)
+    for (let step = 1; step <= 8; step++) {
+      fire('pointermove', {
+        x: from.x + ((x - from.x) * step) / 8,
+        y: from.y + ((y - from.y) * step) / 8
+      })
+    }
+    fire('pointerup', { x, y })
+    // A browser clicks the grip it was pressed and let go on.
+    grip.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, clientX: x, clientY: y })
+    )
+  }
+
+  it('outlines only the column holding the caret, not its section or a hovered column', async () => {
+    renderEmail(section([p('The lineup'), row('Lineup', 'Tickets')]))
+    await clickText('Lineup')
+    await userEvent.hover(screen.getByText('Tickets'))
+
+    const textbox = screen.getByRole('textbox', { name: LABEL })
+    await waitFor(() => {
+      expect(outlined(columnOf('Lineup'))).toBe(true)
+      // Once their outlines have faded.
+      expect(outlined(columnOf('Tickets'))).toBe(false)
+      expect(outlined(textbox.querySelector('[data-type="section"]')!)).toBe(
+        false
+      )
+    })
+  })
+
+  it('puts the column grip on its column’s top edge, clear of the section’s toolbar', async () => {
+    renderEmail(section([row('Lineup', 'Tickets')], ruled))
+    const textbox = await screen.findByRole('textbox', { name: LABEL })
+    // Its badge renders apart from the editor, once it has mounted.
+    await waitFor(() =>
+      expect(
+        textbox.querySelector(
+          '[data-slot="editor-section-toolbar"] [data-slot="badge"]'
+        )
+      ).not.toBe(null)
+    )
+    await clickText('Tickets')
+
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    const column = columnOf('Tickets').getBoundingClientRect()
+    await waitFor(() => {
+      const box = grip.getBoundingClientRect()
+      // Across the outline, which sits 4px out from the column.
+      expect(box.top).toBeLessThan(column.top - 4)
+      expect(box.bottom).toBeGreaterThan(column.top - 4)
+    })
+    const toolbar = textbox.querySelector(
+      '[data-slot="editor-section-toolbar"]'
+    )!
+    for (const part of toolbar.querySelectorAll('*')) {
+      const box = part.getBoundingClientRect()
+      if (box.width === 0 || !part.checkVisibility()) continue
+      expect(overlaps(box, grip.getBoundingClientRect())).toBe(false)
+    }
+    const { x, y } = centre(grip)
+    expect(document.elementFromPoint(x, y)?.closest('button')).toBe(grip)
+  })
+
+  it('hides the section’s Settings while the caret is in one of its columns', async () => {
+    renderEmail(section([p('The lineup'), row('Lineup', 'Tickets')]))
+    await clickText('The lineup')
+    const settings = await screen.findByRole('button', {
+      name: 'Section settings'
+    })
+    await waitFor(() => expect(settings).toBeVisible())
+
+    await userEvent.click(screen.getByText('Lineup'))
+
+    await waitFor(() => expect(settings).not.toBeVisible())
+  })
+
+  it('drags a column by its grip to a new place in its row', async () => {
+    const onValueChange = renderEmail(row('Lineup', 'Tickets', 'Doors'))
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    await waitFor(() => expect(grip).toBeVisible())
+
+    const doors = columnOf('Doors').getBoundingClientRect()
+    drag(grip, doors.right - 4, doors.top + doors.height / 2)
+
+    await waitFor(() =>
+      expect(texts(lastDoc(onValueChange)[0]!)).toEqual([
+        'Tickets',
+        'Doors',
+        'Lineup'
+      ])
+    )
+    // A drag isn't a click, so its menu stays shut.
+    expect(screen.queryByRole('menu')).toBe(null)
+  })
+
+  it('drags a stacked column up its row on a phone', async () => {
+    await page.viewport(390, 700)
+    document.body.style.paddingInline = '0'
+    onTestFinished(() => {
+      document.body.style.paddingInline = ''
+      return page.viewport(1280, 800)
+    })
+    const onValueChange = renderEmail(row('Lineup', 'Tickets', 'Doors'))
+    await clickText('Doors')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    await waitFor(() => expect(grip).toBeVisible())
+
+    const lineup = columnOf('Lineup').getBoundingClientRect()
+    drag(grip, lineup.left + lineup.width / 2, lineup.top + 2)
+
+    await waitFor(() =>
+      expect(texts(lastDoc(onValueChange)[0]!)).toEqual([
+        'Doors',
+        'Lineup',
+        'Tickets'
+      ])
+    )
+  })
+
+  it('shows the columns’ toolbar once the row is selected, not while typing in it', async () => {
+    renderEmail(section([p('The lineup'), row('Lineup', 'Tickets')]))
+    await clickText('Lineup')
+    // Once the caret's chrome has caught up with the click.
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Column actions' })
+      ).toBeVisible()
+    )
+    expect(screen.queryByRole('toolbar', { name: 'Columns actions' })).toBe(
+      null
+    )
+
+    // From the block to the row.
+    await userEvent.keyboard('{Escape}{Escape}')
+
+    await screen.findByRole('toolbar', { name: 'Columns actions' })
+    expect(screen.getByRole('button', { name: 'Layout: Equal' })).toBeVisible()
   })
 })

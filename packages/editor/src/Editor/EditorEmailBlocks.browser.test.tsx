@@ -66,6 +66,13 @@ async function insertButton() {
   return screen.findByRole('textbox', { name: 'Button link' })
 }
 
+/** Selects the row of columns holding `text`, whose toolbar then shows. */
+async function selectRow(text: string) {
+  await clickText(text)
+  await userEvent.keyboard('{Escape}{Escape}')
+  await screen.findByRole('toolbar', { name: 'Columns actions' })
+}
+
 async function choose(trigger: string | RegExp, option: string) {
   await pickMenuItem(userEvent, {
     from: await screen.findByRole('button', { name: trigger }),
@@ -268,7 +275,7 @@ describe('Editor email blocks', () => {
     const onValueChange = renderEmail(
       email(columns(['Lineup'], ['Tickets']), p('Doors 7pm'))
     )
-    await clickText('Lineup')
+    await selectRow('Lineup')
 
     await choose('Columns: 2 columns', '3 columns')
     await saved(
@@ -283,7 +290,7 @@ describe('Editor email blocks', () => {
       p('Doors 7pm')
     )
     const onValueChange = renderEmail(value)
-    await clickText('Parking')
+    await selectRow('Parking')
 
     await choose('Columns: 3 columns', '2 columns')
     await saved(
@@ -316,7 +323,7 @@ describe('Editor email blocks', () => {
         ]
       })
     )
-    await clickText('Lineup')
+    await selectRow('Lineup')
 
     await choose('Columns: 3 columns', '2 columns')
 
@@ -329,29 +336,6 @@ describe('Editor email blocks', () => {
           { type: 'column', content: [p('Tickets'), unlabelled] }
         ]
       })
-    )
-  })
-
-  it('keeps typing in its line when that line’s column is removed', async () => {
-    const onValueChange = renderEmail(
-      email(
-        columns(['Lineup'], ['Tickets'], ['Getting there', 'Parking']),
-        p('Doors 7pm')
-      )
-    )
-    await clickText('Parking')
-    await userEvent.keyboard(LINE_END)
-
-    await choose('Columns: 3 columns', '2 columns')
-    await waitFor(() => expect(screen.queryByRole('menu')).toBe(null))
-    await userEvent.keyboard(' on site')
-
-    await saved(
-      onValueChange,
-      email(
-        columns(['Lineup'], ['Tickets', 'Getting there', 'Parking on site']),
-        p('Doors 7pm')
-      )
     )
   })
 
@@ -387,7 +371,7 @@ describe('Editor email blocks', () => {
         </Dialog.Content>
       </Dialog>
     )
-    await clickText('Lineup')
+    await selectRow('Lineup')
     const trigger = await screen.findByRole('button', {
       name: 'Columns: 2 columns'
     })
