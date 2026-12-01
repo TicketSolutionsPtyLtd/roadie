@@ -561,6 +561,23 @@ describe('Calendar layout', () => {
     }
   )
 
+  // December 2026 fills five weeks, so its sixth holds only outside days.
+  it.each(['w-97.5', 'w-200'])(
+    'holds six weeks without outside days in a five-week month at %s',
+    (width) => {
+      const frame = serverHeight(width, <Calendar fixedWeeks />)
+      render(
+        <div className={width}>
+          <Calendar fixedWeeks today='2026-12-01' />
+        </div>
+      )
+      const height = document
+        .querySelector('[data-slot="calendar"]')!
+        .getBoundingClientRect().height
+      expect(Math.abs(height - frame)).toBeLessThan(1)
+    }
+  )
+
   it('puts months side by side where they fit', () => {
     render(
       <div className='w-200'>
