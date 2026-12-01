@@ -217,8 +217,9 @@ values it's given, on your server, since MJML needs Node, and resolve to its
 - **Preview as**, with `previewRecipients`, fills the merge tags with a
   recipient's values and shows only the sections their conditions allow. It
   starts on the first. Without recipients, merge tags show their fallbacks.
-  On a phone, the bar keeps to one row: its labels give way to icons, and
-  Preview as becomes an icon that opens a menu of the recipients.
+  As the editor narrows, the bar's labels give way to icons, and Preview as
+  becomes an icon that opens a menu of the recipients. The bar wraps to a
+  second row rather than overflow.
 - **Send test**, with `onSendTest`, asks for an address and calls it with
   the value, the address, and the recipient's values. Until the address is
   whole, it says what Send needs. A rejection's message shows under the

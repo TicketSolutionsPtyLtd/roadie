@@ -226,7 +226,7 @@ describe('Editor preview', () => {
   })
 
   describe('on a phone', () => {
-    function renderNarrow(props: Partial<EditorProps> = {}) {
+    function renderNarrow(props: Partial<EditorProps> = {}, width = 390) {
       const onRenderPreview = vi.fn(
         async (
           _value: EditorValue,
@@ -234,7 +234,7 @@ describe('Editor preview', () => {
         ) => rendered(values)
       )
       render(
-        <div style={{ width: 390 }} data-testid='phone'>
+        <div style={{ width }} data-testid='phone'>
           <Editor
             aria-label={LABEL}
             defaultValue={VALUE}
@@ -293,6 +293,51 @@ describe('Editor preview', () => {
       expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4)
       expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth)
     })
+
+    // A docs column or a phone's card leaves less room than the phone itself.
+    it.each([300, 560, 720])(
+      'keeps its bar and frame inside a %ipx editor',
+      async (width) => {
+        renderNarrow(
+          {
+            sender: 'Ochre Kite Weekender',
+            subject: 'Two weeks until the gates open'
+          },
+          width
+        )
+        await screen.findByRole('textbox', { name: LABEL })
+        // A narrow bar keeps Preview in its More menu.
+        const preview = screen.queryByRole('button', { name: 'Preview' })
+        if (preview?.checkVisibility()) await userEvent.click(preview)
+        else {
+          await pickMenuItem(userEvent, {
+            from: screen.getByRole('button', { name: 'More' }),
+            item: 'Preview'
+          })
+        }
+        await screen.findByTitle('Email preview')
+        const editor = screen
+          .getByTitle('Email preview')
+          .closest<HTMLElement>('[data-slot=editor]')!
+        const room = editor.getBoundingClientRect()
+        const parts = [
+          ...screen
+            .getByRole('group', { name: 'Preview' })
+            .querySelectorAll('button'),
+          screen.getByRole('group', { name: 'In the inbox' }),
+          screen.getByTitle('Email preview')
+        ]
+
+        await waitFor(() => {
+          for (const part of parts) {
+            const box = part.getBoundingClientRect()
+            expect(box.left).toBeGreaterThanOrEqual(room.left)
+            expect(box.right).toBeLessThanOrEqual(room.right)
+          }
+        })
+        expect(editor.scrollWidth).toBeLessThanOrEqual(editor.clientWidth)
+      }
+    )
 
     it('previews as a recipient from its icon’s menu', async () => {
       const onRenderPreview = renderNarrow()

@@ -1027,8 +1027,9 @@ export function EditorEngine({
         preview,
         preheader:
           preset === 'email' && editor ? (
-            // Inset as the canvas's text is, so the two start together.
-            <EditorPreheader editor={editor} className='px-6 pt-3' />
+            // Inset as the canvas's text is, so the two start together, and
+            // as far above the canvas as the canvas is from the frame's foot.
+            <EditorPreheader editor={editor} className='px-6 py-3' />
           ) : null,
         hasSettings: hasAnySettings,
         editSettingsAt,
