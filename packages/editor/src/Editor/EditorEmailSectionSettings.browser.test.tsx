@@ -323,6 +323,28 @@ describe('Editor email section settings', () => {
     ).not.toBeVisible()
   })
 
+  it('fits a ruled section’s toolbar to its badge while Settings hides', async () => {
+    renderEmail(
+      email(section({ showWhen: { key: 'tickets_left', op: 'exists' } }), {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'Doors 7pm' }]
+      })
+    )
+    const textbox = await screen.findByRole('textbox', { name: LABEL })
+    await clickIntoEditor(within(textbox).getByText('Doors 7pm'))
+    await userEvent.hover(document.body, { position: { x: 1, y: 1 } })
+
+    const pill = textbox.querySelector<HTMLElement>(
+      '[data-slot="editor-section-toolbar"] > *'
+    )!
+    const badge = within(pill).getByText(/Tickets left/)
+    await waitFor(() =>
+      expect(
+        pill.getBoundingClientRect().width - badge.getBoundingClientRect().width
+      ).toBeLessThanOrEqual(8)
+    )
+  })
+
   it('reads its toolbar in the dark', async () => {
     document.documentElement.classList.add('dark')
     onTestFinished(() => document.documentElement.classList.remove('dark'))

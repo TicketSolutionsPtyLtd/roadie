@@ -66,24 +66,28 @@ function SectionToolbar({ rule, label, open }: Shown) {
             : showWhenLabel(rule, label)}
         </Badge>
       ) : null}
-      {/* Named, so it's plain which box the Settings are for. */}
-      <span
-        data-slot={rule ? 'editor-section-settings' : undefined}
-        className='flex items-center gap-1'
-      >
-        <span className='ps-2 text-xs font-medium text-subtle'>Section</span>
-        <Button
-          size='xs'
-          emphasis='subtler'
-          aria-label='Section settings'
-          tabIndex={-1}
-          // A press would otherwise move the caret before the click.
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={open}
-        >
-          <SlidersHorizontalIcon weight='bold' className='size-4' aria-hidden />
-          Settings
-        </Button>
+      {/* Named, so it's plain which box the Settings are for. Beside a
+          badge, its unstyled wrapper is what hides, taking no room. */}
+      <span data-slot={rule ? 'editor-section-settings' : undefined}>
+        <span className='flex items-center gap-1'>
+          <span className='ps-2 text-xs font-medium text-subtle'>Section</span>
+          <Button
+            size='xs'
+            emphasis='subtler'
+            aria-label='Section settings'
+            tabIndex={-1}
+            // A press would otherwise move the caret before the click.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={open}
+          >
+            <SlidersHorizontalIcon
+              weight='bold'
+              className='size-4'
+              aria-hidden
+            />
+            Settings
+          </Button>
+        </span>
       </span>
     </div>
   )
