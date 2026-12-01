@@ -392,6 +392,30 @@ describe('List', () => {
     warn.mockRestore()
   })
 
+  it('warns that current needs href or onClick, and drops aria-current', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(
+      <List>
+        <List.Item title='Doors' current='page' />
+      </List>
+    )
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`current`'))
+    expect(item('Doors')).not.toHaveAttribute('aria-current')
+    warn.mockRestore()
+  })
+
+  it('stays quiet for a row with an action', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(
+      <List>
+        <List.Item title='Doors' chevron current onClick={() => {}} />
+        <List.Item title='Support' chevron current href='/support' />
+      </List>
+    )
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+
   it('routes an internal href through the provider', () => {
     render(
       <List>
