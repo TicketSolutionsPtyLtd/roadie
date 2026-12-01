@@ -61,17 +61,16 @@ For the ticket that meant:
   the parts gives, so the root sets it with one `:has()` per place, up to
   the sixth part; past that, the root keeps the shadow. Its upper caster
   stops a notch short of the join, since the shadow falls and a lifted card
-  would cast it past the join, across the lower half of each notch's mouth. Stacked on auto, the casters
-  stay split by column: the second column is empty, so its caster has no
-  area and the first covers the card, shadow across the side notches and
-  all. They're placed by grid lines, not by a container query: Firefox can
-  miss a container query on a pseudo-element of the container itself until
-  the card is resized. Without the root's clip, a `Card.Link` overlay is
+  would cast it past the join, across the lower half of each notch's mouth.
+  Stacked on auto, a container query on the casters themselves splits them
+  by row the same way, since the card can't query its own width. Firefox
+  can miss a container query on a pseudo-element of the container itself
+  until the card is resized; then the casters stay split by column, the
+  second column is empty, and the first covers the card, shadow across the
+  side notches and all. Without the root's clip, a `Card.Link` overlay is
   rounded to the card's radius, so its square corners don't take clicks.
 
-What's lost: the faint shadow the filters cast into each notch, and on a
-ticket stacked on auto the faint blur of the root's shadow at each side
-notch's mouth. A raised ticket's outline is also darker: the filters drew it
+What's lost: the faint shadow the filters cast into each notch. A raised ticket's outline is also darker: the filters drew it
 lighter along the sides than around the notch, where they piled up, and the
 parts draw it at the notch's 20% all the way round, as does the ring on a
 ticket with no footer.
@@ -88,8 +87,9 @@ checks, in every engine, that the ticket has no `filter`, draws its edge
 along every outer side and corner and around the notch, leaves each notch's
 mouth open, draws the same edge with no footer, and that a ticket nested in
 a notched part takes none of its notches. It checks that no shadow falls
-across the mouth of a vertical ticket's notches, at rest and on hover,
-light and dark, with the footer at each place up to the sixth part. For a split ticket it checks that
+across the mouth of a vertical ticket's notches, or a stacked auto one's,
+at rest and on hover, light and dark, with the footer at each place up to
+the sixth part, and after an auto ticket narrows until it stacks. For a split ticket it checks that
 no shadow falls under the bottom notch, light and dark, that the shadow
 follows the card's state, that a stacked auto ticket casts the vertical
 one's shadow, and that a link takes no clicks outside the corners.

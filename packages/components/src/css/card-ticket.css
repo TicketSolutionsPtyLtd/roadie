@@ -62,6 +62,7 @@
     --ticket-caster-columns: initial;
     --ticket-caster-trim: initial;
     --ticket-join-line: initial;
+    --ticket-stacked-line: initial;
     --card-part-overflow: initial;
     --ticket-overlay-radius: initial;
 
@@ -100,30 +101,42 @@
 
     /* The shadow falls, so the caster above a stacked join stops a notch
        short of it, or a lifted card casts it down past the join, across the
-       lower half of each notch's mouth. */
+       lower half of each notch's mouth. Auto stacks the same way below the
+       query at the end of this sheet. */
     &[data-direction='vertical'] {
       --ticket-caster-columns: auto;
       --ticket-caster-trim: var(--card-notch);
+      --ticket-join-line: var(--ticket-stacked-line);
     }
 
-    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(2)) {
-      --ticket-join-line: 2;
+    &:not([data-direction='horizontal']):has(
+        > [data-slot='card-footer']:nth-child(2)
+      ) {
+      --ticket-stacked-line: 2;
     }
 
-    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(3)) {
-      --ticket-join-line: 3;
+    &:not([data-direction='horizontal']):has(
+        > [data-slot='card-footer']:nth-child(3)
+      ) {
+      --ticket-stacked-line: 3;
     }
 
-    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(4)) {
-      --ticket-join-line: 4;
+    &:not([data-direction='horizontal']):has(
+        > [data-slot='card-footer']:nth-child(4)
+      ) {
+      --ticket-stacked-line: 4;
     }
 
-    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(5)) {
-      --ticket-join-line: 5;
+    &:not([data-direction='horizontal']):has(
+        > [data-slot='card-footer']:nth-child(5)
+      ) {
+      --ticket-stacked-line: 5;
     }
 
-    &[data-direction='vertical']:has(> [data-slot='card-footer']:nth-child(6)) {
-      --ticket-join-line: 6;
+    &:not([data-direction='horizontal']):has(
+        > [data-slot='card-footer']:nth-child(6)
+      ) {
+      --ticket-stacked-line: 6;
     }
 
     & > * {
@@ -135,11 +148,7 @@
     /* The shadow casters, behind the parts: one each side of the join, each
        with the card's radius on every corner, so the shadow thins out toward
        the join and nothing casts across a notch's mouth. A stacked join
-       splits them by row, a side join by column. Stacked on auto, the second
-       column is empty: the first caster covers the card, as the root's
-       shadow would, and the second has no area to cast from. Not a container
-       query: Firefox can miss one on a pseudo-element of the container
-       itself until the card is resized. */
+       splits them by row, a side join by column. */
     &::before,
     &::after {
       content: '';
@@ -427,6 +436,23 @@
         border-bottom-right-radius: inherit;
         border-bottom-left-radius: var(--ticket-cut-b);
         padding-inline-start: 1.5rem;
+      }
+    }
+  }
+
+  /* Stacked on auto, the casters split by row as on a vertical ticket. A
+     card can't query its own width, but its casters can. Firefox can miss
+     this query on a pseudo-element of the container itself until the card is
+     resized, and then casts as a split card does: the second column is
+     empty, so the first caster covers the card, shadow across each side
+     notch's mouth and all. */
+  @container card (width < 30rem) {
+    [data-slot='card'][data-variant='ticket'][data-direction='auto'] {
+      &::before,
+      &::after {
+        --ticket-caster-columns: auto;
+        --ticket-caster-trim: var(--card-notch);
+        --ticket-join-line: var(--ticket-stacked-line);
       }
     }
   }

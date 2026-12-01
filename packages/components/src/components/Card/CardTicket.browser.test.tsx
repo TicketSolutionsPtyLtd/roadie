@@ -115,13 +115,21 @@ const CORNERS = [
 describe.each(['raised', 'normal', 'subtle', 'subtler'] as const)(
   'Card ticket, %s emphasis',
   (emphasis) => {
-    function renderTicket(onClick?: () => void) {
+    function renderTicket(
+      onClick?: () => void,
+      direction: 'vertical' | 'auto' = 'vertical'
+    ) {
       const { container } = render(
         <div
           data-testid='host'
           style={{ padding: 24, width: 360, background: `rgb(${BACKDROP})` }}
         >
-          <Card variant='ticket' emphasis={emphasis} onClick={onClick}>
+          <Card
+            variant='ticket'
+            emphasis={emphasis}
+            direction={direction}
+            onClick={onClick}
+          >
             <Card.Content>
               <p>General admission</p>
             </Card.Content>
@@ -230,18 +238,23 @@ describe.each(['raised', 'normal', 'subtle', 'subtler'] as const)(
 
     // A shadow cast by the whole card ran straight down each side, drawing a
     // line across the mouth of both notches. Normal casts one only on hover,
-    // and dark mode's shadow is the darkest.
-    it.runIf(emphasis === 'raised' || emphasis === 'normal').each([
-      ['at rest', 'light'],
-      ['at rest', 'dark'],
-      ['on hover', 'light'],
-      ['on hover', 'dark']
-    ] as const)(
-      'casts no shadow across the mouth of either notch %s, in %s',
-      async (state, theme) => {
+    // and dark mode's shadow is the darkest. A 312px card on auto is stacked.
+    it
+      .runIf(emphasis === 'raised' || emphasis === 'normal')
+      .each(
+        (['vertical', 'auto'] as const).flatMap((direction) =>
+          (['at rest', 'on hover'] as const).flatMap((state) =>
+            (['light', 'dark'] as const).map(
+              (theme) => [direction, state, theme] as const
+            )
+          )
+        )
+      )(
+      'casts no shadow across the mouth of either notch %s, %s, in %s',
+      async (direction, state, theme) => {
         const removeStill = useStylesheet(STILL)
         onTestFinished(removeStill)
-        const { host, card, footer } = renderTicket(() => {})
+        const { host, card, footer } = renderTicket(() => {}, direction)
         host.classList.toggle('dark', theme === 'dark')
         // The pointer stays where the last hover left it, over this card.
         if (state === 'on hover') await userEvent.hover(card)
@@ -348,6 +361,55 @@ describe('Card ticket, vertical, with several parts above the footer', () => {
       ).toBeGreaterThan(2)
     }
   )
+})
+
+// A card on auto stacks when its container narrows, and its casters follow.
+describe('Card ticket on auto, narrowed until it stacks', () => {
+  it('casts no shadow across the mouth of either notch', async () => {
+    const removeStill = useStylesheet(STILL)
+    onTestFinished(removeStill)
+    const { container } = render(
+      <div
+        data-testid='host'
+        className='dark'
+        style={{ padding: 24, width: 720, background: `rgb(${BACKDROP})` }}
+      >
+        <Card variant='ticket' emphasis='raised' direction='auto'>
+          <Card.Content>
+            <p>General admission</p>
+          </Card.Content>
+          <Card.Footer>
+            <p>Sam Okafor</p>
+          </Card.Footer>
+        </Card>
+      </div>
+    )
+    const host = container.querySelector<HTMLElement>('[data-testid=host]')!
+    const card = host.querySelector<HTMLElement>('[data-slot=card]')!
+    const footer = card.querySelector<HTMLElement>('[data-slot=card-footer]')!
+    // Split first, so the casters have been laid out by column.
+    await capture(host)
+    host.style.width = '360px'
+    await new Promise(requestAnimationFrame)
+    const sample = await capture(host)
+    const { left, right, bottom } = card.getBoundingClientRect()
+    const join = footer.getBoundingClientRect().top
+    const outside = (x: number) =>
+      Math.max(
+        ...[-6, 0, 6].map((offset) =>
+          distance(sample(x, join + offset), BACKDROP)
+        )
+      )
+
+    expect(footer.getBoundingClientRect().left).toBeCloseTo(left, 1)
+    for (const depth of [1, 2, 3]) {
+      expect(outside(left - depth)).toBeLessThan(2)
+      expect(outside(right - 1 + depth)).toBeLessThan(2)
+    }
+    expect(
+      distance(sample((left + right) / 2, bottom + 2), BACKDROP)
+    ).toBeGreaterThan(2)
+  })
 })
 
 describe('Card ticket without a footer', () => {
