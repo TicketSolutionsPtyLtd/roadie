@@ -239,6 +239,7 @@ describe.each(['raised', 'normal', 'subtle', 'subtler'] as const)(
     // A shadow cast by the whole card ran straight down each side, drawing a
     // line across the mouth of both notches. Normal casts one only on hover,
     // and dark mode's shadow is the darkest. A 312px card on auto is stacked.
+    // The line read 23 in dark mode; CI's Chromium leaves a trace of 2 there.
     it
       .runIf(emphasis === 'raised' || emphasis === 'normal')
       .each(
@@ -270,8 +271,8 @@ describe.each(['raised', 'normal', 'subtle', 'subtler'] as const)(
           )
 
         for (const depth of [1, 2, 3]) {
-          expect(outside(left - depth)).toBeLessThan(2)
-          expect(outside(right - 1 + depth)).toBeLessThan(2)
+          expect(outside(left - depth)).toBeLessThan(3)
+          expect(outside(right - 1 + depth)).toBeLessThan(3)
         }
       }
     )
@@ -352,8 +353,8 @@ describe('Card ticket, vertical, with several parts above the footer', () => {
         )
 
       for (const depth of [1, 2, 3]) {
-        expect(outside(left - depth)).toBeLessThan(2)
-        expect(outside(right - 1 + depth)).toBeLessThan(2)
+        expect(outside(left - depth)).toBeLessThan(3)
+        expect(outside(right - 1 + depth)).toBeLessThan(3)
       }
       // The shadow still falls under the card.
       expect(
@@ -403,8 +404,8 @@ describe('Card ticket on auto, narrowed until it stacks', () => {
 
     expect(footer.getBoundingClientRect().left).toBeCloseTo(left, 1)
     for (const depth of [1, 2, 3]) {
-      expect(outside(left - depth)).toBeLessThan(2)
-      expect(outside(right - 1 + depth)).toBeLessThan(2)
+      expect(outside(left - depth)).toBeLessThan(3)
+      expect(outside(right - 1 + depth)).toBeLessThan(3)
     }
     expect(
       distance(sample((left + right) / 2, bottom + 2), BACKDROP)
