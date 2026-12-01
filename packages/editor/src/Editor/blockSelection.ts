@@ -4,6 +4,7 @@ import type { Node, ResolvedPos } from '@tiptap/pm/model'
 import {
   AllSelection,
   type EditorState,
+  NodeSelection,
   Plugin,
   PluginKey,
   Selection,
@@ -295,6 +296,54 @@ function replacesAcrossIsolating(
   return true
 }
 
+const selectBlock = (state: EditorState, pos: number) =>
+  BlockSelection.create(state.doc, pos, pos + state.doc.nodeAt(pos)!.nodeSize)
+
+/**
+ * The block holding the one block a selection is, such as the section around
+ * a selected image, or null at the top or with several blocks selected.
+ */
+function parentOfSelected(state: EditorState, containers: BlockContainers) {
+  const { selection, doc } = state
+  if (
+    !(selection instanceof BlockSelection) &&
+    !(selection instanceof NodeSelection)
+  ) {
+    return null
+  }
+  const node = doc.nodeAt(selection.from)
+  if (!node || selection.from + node.nodeSize !== selection.to) return null
+  const parent = parentBlock(state, selection.from, containers)
+  return parent === null ? null : selectBlock(state, parent)
+}
+
+/**
+ * The block a press at `target` selects whole: a block that holds others,
+ * such as a section or columns, pressed on its own padding or gap rather than
+ * on anything inside it.
+ */
+function containerPressed(
+  view: EditorView,
+  target: EventTarget | null,
+  containers: BlockContainers
+) {
+  if (!(target instanceof HTMLElement) || !view.dom.contains(target)) {
+    return null
+  }
+  if (target === view.dom) return null
+  let pos: number
+  try {
+    pos = view.posAtDOM(target, 0) - 1
+  } catch {
+    return null
+  }
+  if (pos < 0 || view.nodeDOM(pos) !== target) return null
+  const node = view.state.doc.nodeAt(pos)
+  if (!node || node.isTextblock || node.isAtom || node.isLeaf) return null
+  if (blockAt(view.state, pos, containers) !== pos) return null
+  return selectBlock(view.state, pos)
+}
+
 function blockSelectionOf(state: EditorState, containers: BlockContainers) {
   const pos = blockAt(state, state.selection.from, containers)
   if (pos === null) return null
@@ -384,6 +433,14 @@ export const BlockKeys = Extension.create<BlockKeysOptions>({
               }
             }
             if (event.key !== 'Escape') return false
+            // A block selected whole climbs to the one holding it, such as
+            // an image to its columns, then their section.
+            const parent = parentOfSelected(state, containers)
+            if (parent) {
+              event.stopPropagation()
+              view.dispatch(state.tr.setSelection(parent).scrollIntoView())
+              return true
+            }
             if (state.selection instanceof BlockSelection) return false
             const selected = blockSelectionOf(state, containers)
             if (!selected) return false
@@ -391,6 +448,21 @@ export const BlockKeys = Extension.create<BlockKeysOptions>({
             event.stopPropagation()
             view.dispatch(state.tr.setSelection(selected))
             return true
+          },
+          handleDOMEvents: {
+            // A press on a section's own padding, or between its columns,
+            // would put the caret in the nearest text; it selects the
+            // section, or the columns, whole instead.
+            mousedown(view, event) {
+              if (!view.editable || event.button !== 0) return false
+              if (event.shiftKey || event.metaKey || event.ctrlKey) return false
+              const selected = containerPressed(view, event.target, containers)
+              if (!selected) return false
+              event.preventDefault()
+              view.focus()
+              view.dispatch(view.state.tr.setSelection(selected))
+              return true
+            }
           },
           handleTextInput(view, from, to, text) {
             const { state } = view

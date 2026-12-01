@@ -412,3 +412,94 @@ describe.skipIf(server.browser === 'webkit')('Editor block drop', () => {
     )
   })
 })
+
+describe('Editor email containers', () => {
+  const p = (text: string) => ({
+    type: 'paragraph',
+    content: [{ type: 'text', text }]
+  })
+  const newsletter: EditorValue = {
+    version: 1,
+    preset: 'email',
+    doc: {
+      type: 'doc',
+      content: [
+        {
+          type: 'section',
+          content: [
+            p('The lineup'),
+            {
+              type: 'columns',
+              content: [
+                { type: 'column', content: [p('Velvet Kookaburra')] },
+                { type: 'column', content: [p('Marri Lane')] }
+              ]
+            }
+          ]
+        },
+        p('See you there')
+      ]
+    }
+  }
+
+  async function renderNewsletter() {
+    render(
+      <div style={{ width: 760 }}>
+        <Editor aria-label={LABEL} defaultValue={newsletter} />
+      </div>
+    )
+    return screen.findByRole('textbox', { name: LABEL })
+  }
+
+  const selectedTypes = (textbox: HTMLElement) =>
+    Array.from(
+      textbox.querySelectorAll('[data-selected-block]'),
+      (element) => element.getAttribute('data-type') ?? element.tagName
+    )
+
+  it('selects a section from a click in its own padding', async () => {
+    const textbox = await renderNewsletter()
+    const section = textbox.querySelector<HTMLElement>('[data-type=section]')!
+    const box = section.getBoundingClientRect()
+
+    // Its top padding, above its first line.
+    await userEvent.click(section, {
+      position: { x: box.width / 2, y: 4 }
+    })
+
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['section']))
+    expect(
+      within(section).getByRole('button', { name: 'Section settings' })
+    ).toBeVisible()
+  })
+
+  it('still puts the caret in a section’s text from a click on it', async () => {
+    const textbox = await renderNewsletter()
+
+    await clickIntoEditor(within(textbox).getByText('The lineup'))
+
+    await userEvent.keyboard('!')
+    expect(within(textbox).getByText('The lineup!')).toBeVisible()
+    expect(selectedTypes(textbox)).toEqual([])
+  })
+
+  it('climbs from a block to its columns, then its section, on Escape', async () => {
+    const textbox = await renderNewsletter()
+    await clickIntoEditor(within(textbox).getByText('Marri Lane'))
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['P']))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['columns']))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['section']))
+    // Its Settings shows while it's selected, not only under the pointer.
+    await userEvent.hover(within(textbox).getByText('See you there'))
+    expect(
+      screen.getByRole('button', { name: 'Section settings' })
+    ).toBeVisible()
+    // The top: it stays, and the Escape goes on to whatever's around it.
+    await userEvent.keyboard('{Escape}')
+    expect(selectedTypes(textbox)).toEqual(['section'])
+  })
+})

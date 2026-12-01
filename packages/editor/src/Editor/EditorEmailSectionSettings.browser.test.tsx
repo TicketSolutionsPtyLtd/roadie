@@ -240,6 +240,21 @@ describe('Editor email section settings', () => {
     ).toBeVisible()
   })
 
+  it('names the section on its toolbar, beside a labelled Settings', async () => {
+    renderEmail(email(section()))
+    const textbox = await screen.findByRole('textbox', { name: LABEL })
+    await clickIntoEditor(within(textbox).getByText('Gates 6pm'))
+
+    const settings = await screen.findByRole('button', {
+      name: 'Section settings'
+    })
+
+    expect(settings).toHaveTextContent('Settings')
+    expect(
+      settings.closest('[data-slot=editor-section-toolbar]')?.textContent
+    ).toBe('SectionSettings')
+  })
+
   it('warns of a rule naming a merge tag the email doesn’t list', async () => {
     renderEmail(email(section({ showWhen: { key: 'vip', op: 'exists' } })))
 

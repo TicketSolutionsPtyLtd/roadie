@@ -560,9 +560,13 @@ shows an error and adds nothing.
 ### Section settings
 
 A section has a small toolbar on its top edge, on its own floating surface so
-it reads in either scheme. Its Settings button shows while the editor has
-focus and the section holds the caret, or while the section is under the
-pointer, and its menu leads with Settings too. Settings opens from the side,
+it reads in either scheme. It names the section beside a labelled Settings
+button, which shows while the editor has focus and the section holds the
+caret or is selected, or while the section is under the pointer, and its
+menu leads with Settings too. A click on a section's own padding, or between
+its columns, selects the section or the columns whole, rather than putting
+the caret in the nearest text, and Escape on a selected block selects the
+one holding it, up to the section. Settings opens from the side,
 shifting the email over so nothing's covered, or as a sheet under half a
 phone's screen, with the section scrolled above it. Each change shows as
 it's made, and the drawer says so. Done, Escape, or a click or tap away
@@ -992,6 +996,7 @@ const preview = await renderEmail({ kind: 'design', value: nearlySoldOut }, {
 | `Alt+F10`, then `Enter` | Open the Blocks drawer from the docked toolbar |
 | `{{` | Open the merge tag list, with `variables` |
 | `Mod+/` | Open the menu for the block with the caret |
+| `Escape` | In the text, select the caret's block; on a selected block, select the one holding it, such as its columns, then its section |
 | `Enter` | In a button, start a new paragraph after it |
 | `Enter` | On a selected merge tag, open its form |
 | `Tab`, `Shift+Tab` | In columns, move to the next column's start or the previous one's end, then out of the row, with Tab opening a line after a row that ends the email; a list item that can indent or outdent does that instead |
