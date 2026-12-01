@@ -504,13 +504,17 @@ describe('Editor email column chrome', () => {
     ).toBe(false)
     const doors = columnOf('Doors').getBoundingClientRect()
     drag(grip, doors.right - 4, doors.top + doors.height / 2, false)
+    // Over another column's text, whose block takes the block grip.
+    await userEvent.hover(screen.getByText('Doors'))
 
     const line = await waitFor(() => {
       const found = document.querySelector('[data-slot="editor-column-drop"]')
       expect(found).not.toBe(null)
       return found!.getBoundingClientRect()
     })
-    expect(line.left).toBeGreaterThanOrEqual(doors.right)
+    expect(line.left).toBeGreaterThan(
+      columnOf('Lineup').getBoundingClientRect().right
+    )
     expect(line.height).toBeGreaterThan(doors.height / 2)
     expect(textbox).toHaveFocus()
     window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 }))

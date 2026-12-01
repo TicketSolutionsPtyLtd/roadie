@@ -72,6 +72,9 @@ type EditorColumnHandleProps = {
   /** The column its menu is open on, kept by the block handle through edits. */
   menuAt: number | null
   onMenuAtChange: (pos: number | null) => void
+  /** The column being dragged, and where its drop line is. */
+  drag: ColumnDrag | null
+  onDragChange: (drag: ColumnDrag | null) => void
 }
 
 const overlaps = (a: DOMRect, b: DOMRect) =>
@@ -164,6 +167,8 @@ function dropLine(
 
 type DropLine = ReturnType<typeof dropLine>
 
+export type ColumnDrag = { at: number; line: DropLine }
+
 /**
  * A grip on the top edge of the column holding the hovered or caret's
  * block. Dragging it moves the column along its row; clicking it opens a menu
@@ -174,17 +179,19 @@ export function EditorColumnHandle({
   wrapper,
   column,
   menuAt,
-  onMenuAtChange: setMenuAt
+  onMenuAtChange: setMenuAt,
+  drag,
+  onDragChange
 }: EditorColumnHandleProps) {
   const [place, setPlace] = useState<{
     top: number
     left: number
     flow: Flow
   } | null>(null)
-  const [line, setLine] = useState<DropLine | null>(null)
   // The click a drag ends with isn't one that opens the menu.
   const dragged = useRef(false)
-  const shown = menuAt ?? column
+  const shown = menuAt ?? drag?.at ?? column
+  const line = drag?.line
 
   useLayoutEffect(() => {
     const dom = shown === null ? null : editor.view.nodeDOM(shown)
@@ -256,13 +263,16 @@ export function EditorColumnHandle({
       const dom = columnDom()
       if (!far || !dom || othersOf(dom).length === 0) return
       index = landingIndex(dom, flow, moved.clientX, moved.clientY)
-      setLine(dropLine(dom, flow, index, wrapper.getBoundingClientRect()))
+      onDragChange({
+        at: shown,
+        line: dropLine(dom, flow, index, wrapper.getBoundingClientRect())
+      })
     }
     const stop = () => {
       window.removeEventListener('pointermove', follow)
       window.removeEventListener('pointerup', drop)
       window.removeEventListener('pointercancel', stop)
-      setLine(null)
+      onDragChange(null)
     }
     const drop = (released: PointerEvent) => {
       if (released.pointerId !== pointerId) return
