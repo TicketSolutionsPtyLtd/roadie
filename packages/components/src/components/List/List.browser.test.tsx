@@ -239,4 +239,25 @@ describe('List.Item with neither href nor onClick', () => {
     await userEvent.click(screen.getByRole('button', { name: /increase/i }))
     expect(input).toHaveValue('3')
   })
+
+  it('keeps the dividers either side when a control inside it has focus', async () => {
+    render(
+      <List>
+        <List.Item title='Shows' />
+        <List.Item
+          title='Booking fee'
+          trailing={
+            <NumberField aria-label='Quantity' defaultValue={2} min={0} />
+          }
+        />
+        <List.Item title='Payouts' />
+      </List>
+    )
+    await userEvent.tab()
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', { name: 'Quantity' })
+    )
+    expect(document.activeElement!.matches(':focus-visible')).toBe(true)
+    expect(dividers(titles)).toEqual([true, true, false])
+  })
 })
