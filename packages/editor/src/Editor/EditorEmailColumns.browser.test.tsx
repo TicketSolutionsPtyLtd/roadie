@@ -375,7 +375,7 @@ describe('Editor email column chrome', () => {
     a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
   /** Presses the grip, moves to (x, y) in steps, and lets go there. */
-  function drag(grip: Element, x: number, y: number) {
+  function drag(grip: Element, x: number, y: number, letGo = true) {
     const from = centre(grip)
     const fire = (type: string, at: { x: number; y: number }) =>
       grip.dispatchEvent(
@@ -399,6 +399,7 @@ describe('Editor email column chrome', () => {
         y: from.y + ((y - from.y) * step) / 8
       })
     }
+    if (!letGo) return
     fire('pointerup', { x, y })
     // A browser clicks the grip it was pressed and let go on.
     grip.dispatchEvent(
@@ -486,6 +487,33 @@ describe('Editor email column chrome', () => {
     )
     // A drag isn't a click, so its menu stays shut.
     expect(screen.queryByRole('menu')).toBe(null)
+  })
+
+  it('keeps the grip, and the editor its focus, and shows where the column lands mid-drag', async () => {
+    renderEmail(row('Lineup', 'Tickets', 'Doors'))
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    await waitFor(() => expect(grip).toBeVisible())
+    const textbox = screen.getByRole('textbox', { name: LABEL })
+
+    // A press would take focus from the editor, and the grip with it.
+    expect(
+      grip.dispatchEvent(
+        new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      )
+    ).toBe(false)
+    const doors = columnOf('Doors').getBoundingClientRect()
+    drag(grip, doors.right - 4, doors.top + doors.height / 2, false)
+
+    const line = await waitFor(() => {
+      const found = document.querySelector('[data-slot="editor-column-drop"]')
+      expect(found).not.toBe(null)
+      return found!.getBoundingClientRect()
+    })
+    expect(line.left).toBeGreaterThanOrEqual(doors.right)
+    expect(line.height).toBeGreaterThan(doors.height / 2)
+    expect(textbox).toHaveFocus()
+    window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 }))
   })
 
   it('drags a stacked column up its row on a phone', async () => {

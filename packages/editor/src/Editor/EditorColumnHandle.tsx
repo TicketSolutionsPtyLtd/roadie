@@ -301,16 +301,21 @@ export function EditorColumnHandle({
           render={
             <IconButton
               size='xs'
-              emphasis='subtler'
+              // A tab on the column's outline, solid so the line doesn't
+              // run through it.
+              emphasis='normal'
               aria-label='Column actions'
               // As the block grip: shown only by its column, so no Tab stop.
               tabIndex={-1}
               data-slot='editor-column-handle'
               // Over the section's toolbar where they meet, so it's always
               // the grip a press lands on.
-              className='absolute z-2 cursor-grab touch-none text-subtle active:cursor-grabbing'
+              className='absolute z-2 cursor-grab touch-none active:cursor-grabbing'
               style={{ top: place.top, left: place.left }}
               onPointerDown={onPointerDown}
+              // Keeps the editor's focus, and with it the grip and its
+              // column, through a drag.
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
                 if (dragged.current) {
                   dragged.current = false
