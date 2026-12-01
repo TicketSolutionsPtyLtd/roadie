@@ -5,6 +5,7 @@ import { cn } from '@oztix/roadie-core/utils'
 import { RoadieRoutedLink } from '../Link/RoadieRoutedLink'
 import { ListItemContent } from './ListItemContent'
 import { ListItemSortable } from './ListItemSortable'
+import { ListItemStatic } from './ListItemStatic'
 import { listItemVariants } from './variants'
 
 export type ListItemProps = {
@@ -16,11 +17,11 @@ export type ListItemProps = {
   leading?: ReactNode
   /** Trailing slot: a count, `Badge`, value, or selected check. */
   trailing?: ReactNode
-  /** Show the drill-in chevron; defaults to whether `href` is set. */
+  /** Show the drill-in chevron; defaults to whether `href` is set. Needs `href` or `onClick`. */
   chevron?: boolean
-  /** Link target, routed like `Card`'s `href`; omit to render a `<button>`. */
+  /** Link target, routed like `Card`'s `href`. With neither `href` nor `onClick`, the row only shows its content. */
   href?: string
-  /** Marks the item as current; `true` or a token sets `aria-current`. */
+  /** Marks the item as current; `true` or a token sets `aria-current`. Needs `href` or `onClick`. */
   current?: ListItemCurrent
   /** Inside a `Sortable`, makes the row reorderable: a drag handle leads, and the row is no longer a link or button. */
   value?: string
@@ -37,7 +38,7 @@ const plainText = (title: ReactNode) =>
 
 export type ListItemCurrent = boolean | 'page' | 'step' | 'location'
 
-/** A row in a `List`: a link when `href` is set, otherwise a `<button>`. */
+/** A row in a `List`: a link with `href`, a `<button>` with `onClick`, and otherwise a plain row that holds controls in its slots. */
 export function ListItem({
   title,
   description,
@@ -71,7 +72,32 @@ export function ListItem({
   )
   const ariaCurrent = current === false ? undefined : current
 
-  const row = (
+  const actionable = href !== undefined || onClick !== undefined
+
+  if (
+    !actionable &&
+    value === undefined &&
+    (chevron || current !== false) &&
+    typeof process !== 'undefined' &&
+    process.env.NODE_ENV !== 'production'
+  ) {
+    console.warn(
+      'List.Item: `chevron` and `current` need `href` or `onClick`; a row with neither is static and shows neither.'
+    )
+  }
+
+  const row = !actionable ? (
+    // `data-static` keeps the list's hover and focus rules off this row.
+    <li data-static=''>
+      <ListItemStatic
+        title={title}
+        description={description}
+        leading={leading}
+        trailing={trailing}
+        className={className}
+      />
+    </li>
+  ) : (
     <li>
       {href !== undefined ? (
         <RoadieRoutedLink
@@ -109,7 +135,7 @@ export function ListItem({
       leading={leading}
       trailing={trailing}
       className={className}
-      actionable={href !== undefined || onClick !== undefined}
+      actionable={actionable}
       fallback={row}
     />
   )

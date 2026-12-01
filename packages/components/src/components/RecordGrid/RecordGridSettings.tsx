@@ -7,7 +7,6 @@ import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react'
 import type { RecordField } from '@oztix/roadie-core/records'
 
 import { List } from '../List'
-import { ListItemStatic } from '../List/ListItemStatic'
 import { RecordsLayoutGroupSettings } from '../Records/RecordsGroupSettings'
 import { useRecordsData } from '../Records/context'
 import { Sortable } from '../Sortable'
@@ -154,15 +153,14 @@ function DetailsSettings({ config, type = 'grid' }: SettingsProps) {
             className='[&_[data-slot=list-item-title]]:text-subtle'
           >
             {hidden.map((field) => (
-              // A static row: List.Item would be a button around the toggle.
-              <li key={field.key}>
-                <ListItemStatic
-                  // The width of a shown row's handle, so titles line up.
-                  leading={<span aria-hidden className='size-6' />}
-                  title={field.label}
-                  trailing={toggle(field, false)}
-                />
-              </li>
+              // No href or onClick, so a static row: a button would wrap the toggle.
+              <List.Item
+                key={field.key}
+                // The width of a shown row's handle, so titles line up.
+                leading={<span aria-hidden className='size-6' />}
+                title={field.label}
+                trailing={toggle(field, false)}
+              />
             ))}
           </List>
         </div>
