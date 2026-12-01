@@ -317,7 +317,7 @@ function rows(nodes: JSONContent[], text: TreeContext): MjmlNode[] {
 }
 
 function head(
-  { text, fontFamily, button, buttonText, divider }: EmailTheme,
+  { text, fontFamily, button, buttonText, buttonRadius, divider }: EmailTheme,
   preheader: string | undefined
 ) {
   return mj('mj-head', {}, [
@@ -338,7 +338,9 @@ function head(
         color: buttonText,
         'font-size': '16px',
         'font-weight': '700',
-        'border-radius': '8px',
+        // 48px tall, as Roadie draws a large button.
+        'line-height': '24px',
+        'border-radius': buttonRadius,
         'inner-padding': '12px 24px',
         align: 'left'
       }),

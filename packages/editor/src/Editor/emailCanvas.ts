@@ -12,7 +12,8 @@ const CSS_NAMES: Record<keyof EmailTheme, string> = {
   border: '--email-theme-border',
   tint: '--email-theme-tint',
   divider: '--email-theme-divider',
-  fontFamily: '--email-theme-font-family'
+  fontFamily: '--email-theme-font-family',
+  buttonRadius: '--email-theme-button-radius'
 }
 
 // These follow a ThemeProvider's accent unless the theme sets them.

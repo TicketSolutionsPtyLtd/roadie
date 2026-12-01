@@ -188,6 +188,27 @@ describe('renderEmail', () => {
       expect(subtle).not.toContain('border:1px')
     })
 
+    it('renders every button as a pill 48px tall, as Roadie draws a large button', async () => {
+      const { html } = await renderEmail(email(button(tickets)))
+      const link = html.slice(
+        html.lastIndexOf('<a', html.indexOf('Get tickets'))
+      )
+      expect(link).toContain('border-radius:9999px')
+      expect(link).toContain('line-height:24px')
+      expect(link).toContain('padding:12px 24px')
+      expect(link).toContain('font-weight:700')
+    })
+
+    it('rounds buttons to the theme’s radius', async () => {
+      const { html } = await renderEmail(email(button(tickets)), {
+        theme: { buttonRadius: '6px' }
+      })
+      const link = html.slice(
+        html.lastIndexOf('<a', html.indexOf('Get tickets'))
+      )
+      expect(link).toContain('border-radius:6px')
+    })
+
     it('renders an image at its width, or filling its column', async () => {
       const { html, text: plain } = await renderEmail(
         email(image(poster, 280), image(`${poster}?full`))
