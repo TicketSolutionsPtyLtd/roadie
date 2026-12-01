@@ -82,7 +82,7 @@ export function ListItem({
     process.env.NODE_ENV !== 'production'
   ) {
     console.warn(
-      'List.Item: `chevron` and `current` need `href` or `onClick`; a row with neither is static and shows neither.'
+      'Roadie: List.Item `chevron` and `current` need `href` or `onClick`; a row with neither is static and shows neither.'
     )
   }
 
