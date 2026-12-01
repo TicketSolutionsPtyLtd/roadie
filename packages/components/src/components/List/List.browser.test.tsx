@@ -182,6 +182,28 @@ describe('List width', () => {
 })
 
 describe('List.Item with neither href nor onClick', () => {
+  it.each([
+    ['subtler', false],
+    ['subtle', false],
+    ['normal', false],
+    ['subtler', true],
+    ['subtle', true],
+    ['normal', true]
+  ] as const)(
+    'rests like an actionable row on %s (contained: %s)',
+    (emphasis, contained) => {
+      render(
+        <List emphasis={emphasis} contained={contained}>
+          <List.Item title='Shows' onClick={() => {}} />
+          <List.Item title='Booking fee' />
+        </List>
+      )
+      expect(getComputedStyle(row('Booking fee')).backgroundColor).toBe(
+        getComputedStyle(row('Shows')).backgroundColor
+      )
+    }
+  )
+
   const titles = ['Shows', 'Booking fee', 'Payouts']
 
   it('is not a button or link and takes no focus', async () => {
