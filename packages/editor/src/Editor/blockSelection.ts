@@ -340,6 +340,12 @@ function containerPressed(
   if (pos < 0 || view.nodeDOM(pos) !== target) return null
   const node = view.state.doc.nodeAt(pos)
   if (!node || node.isTextblock || node.isAtom || node.isLeaf) return null
+  // Only a container, or one holding them, such as a section or columns: a
+  // quote's or a list's gutter still puts the caret in its text.
+  const container =
+    containers.has(node.type.name) ||
+    Boolean(node.firstChild && containers.has(node.firstChild.type.name))
+  if (!container) return null
   if (blockAt(view.state, pos, containers) !== pos) return null
   return selectBlock(view.state, pos)
 }
