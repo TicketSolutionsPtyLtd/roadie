@@ -17,6 +17,7 @@ import type { Editor as TiptapEditor } from '@tiptap/react'
 
 import { IconButton } from '@oztix/roadie-components/button'
 import { Menu } from '@oztix/roadie-components/menu'
+import { cn } from '@oztix/roadie-core/utils'
 
 import {
   canAddColumn,
@@ -344,7 +345,13 @@ export function EditorColumnHandle({
               data-slot='editor-column-handle'
               // Over the section's toolbar where they meet, so it's always
               // the grip a press lands on.
-              className='absolute z-2 cursor-grab touch-none active:cursor-grabbing'
+              // A thumb's 44px target, as the block grip has, where a phone
+              // has no hover to find it.
+              className={cn(
+                'absolute z-2 cursor-grab touch-none active:cursor-grabbing',
+                'max-sm:before:absolute max-sm:before:top-1/2 max-sm:before:left-1/2 max-sm:before:size-11 max-sm:before:-translate-1/2',
+                'pointer-coarse:before:absolute pointer-coarse:before:top-1/2 pointer-coarse:before:left-1/2 pointer-coarse:before:size-11 pointer-coarse:before:-translate-1/2'
+              )}
               style={{ top: place.top, left: place.left }}
               onPointerDown={onPointerDown}
               // Keeps the editor's focus, and with it the grip and its
