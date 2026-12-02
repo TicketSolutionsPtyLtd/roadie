@@ -106,9 +106,9 @@ const COUNTRY_LOCALE = 'en-001'
 
 /**
  * An amount as the house writes it: $344.90 by default, or A$344.90 with
- * `showCountry`. Any other currency names itself (NZD 50.00), or its country
- * (NZ$50.00) with `showCountry`. An amount that isn't a finite number reads
- * "Not available".
+ * `showCountry`. Any other currency names itself (NZD 50.00), or with
+ * `showCountry` reads as International English writes it: NZ$50.00, £12.00,
+ * SGD 50.00. An amount that isn't a finite number reads "Not available".
  */
 export function formatCurrency(
   amount: number,
