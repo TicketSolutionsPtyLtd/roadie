@@ -886,7 +886,18 @@ export function Calendar(props: CalendarProps) {
     idSuffix = ''
   ) {
     const day = days.day(date, month, column)
-    if (!day) return <td key={date} role='gridcell' className='p-0' />
+    const shape = weekView ? 'week' : tiles ? 'tile' : 'circle'
+    // An outside day keeps its room, so fixedWeeks' last week of them holds
+    // its height whichever month the server and client show.
+    if (!day)
+      return (
+        <td key={date} role='gridcell' className='p-0'>
+          <div
+            aria-hidden='true'
+            className={cn(dayVariants({ shape }), 'invisible')}
+          />
+        </td>
+      )
     const { outside, selected, rangeStart, rangeEnd, previewBand } = day
     const content = getDayContent?.(date)
     const hasContent = content != null && content !== false && content !== ''
@@ -952,7 +963,7 @@ export function Calendar(props: CalendarProps) {
           tabIndex={isFocusTarget ? 0 : -1}
           className={cn(
             dayVariants({
-              shape: weekView ? 'week' : tiles ? 'tile' : 'circle',
+              shape,
               look,
               outside
             }),
