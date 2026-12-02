@@ -1,5 +1,7 @@
-import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+
+import type { RecordsRangeRequest } from '@oztix/roadie-core/records'
 
 import { type TestShow, showFields, testShows } from './testUtils'
 import { type UseRecordsOptions, useRecordsState } from './useRecords'
@@ -129,5 +131,34 @@ describe('useRecords Chosen view', () => {
     await act(() => result.current.toggleRow('show-0'))
     await act(() => result.current.setShowChosen(true))
     expect(result.current.request.ids).toEqual(['show-0'])
+  })
+
+  it('loads only the picked ids from a range server, and every record after', async () => {
+    const loadRange = vi.fn(async (request: RecordsRangeRequest) => {
+      const kept = shows.filter(
+        (show) => !request.ids || request.ids.includes(show.id)
+      )
+      return {
+        rows: kept.slice(request.start, request.end),
+        rowCount: kept.length
+      }
+    })
+    const { result } = setup({ loadRange })
+    const show = () => act(async () => result.current.range!.show(0, 20))
+    const loaded = () =>
+      Array.from({ length: 20 }, (_, index) =>
+        result.current.range!.rowAt(index)
+      ).flatMap((one) => (one ? [one.id] : []))
+    await show()
+    await act(() => result.current.toggleRow('show-5'))
+    await act(() => result.current.setShowChosen(true))
+    await show()
+    await waitFor(() => expect(loaded()).toEqual(['show-5']))
+    expect(loadRange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ ids: ['show-5'] })
+    )
+    await act(() => result.current.setShowChosen(false))
+    await show()
+    await waitFor(() => expect(loaded()).toContain('show-0'))
   })
 })
