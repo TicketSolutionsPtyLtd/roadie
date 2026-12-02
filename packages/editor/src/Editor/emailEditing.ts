@@ -246,7 +246,6 @@ function leaveButton({ tr, dispatch }: CommandProps) {
 
 const isColumns = (node: PMNode) => node.type.name === 'columns'
 
-/** The columns holding the selection. */
 /** The row of columns selected whole, or holding the selection. */
 export function selectedColumns({ selection }: { selection: Selection }) {
   const { $from, from, to } = selection
