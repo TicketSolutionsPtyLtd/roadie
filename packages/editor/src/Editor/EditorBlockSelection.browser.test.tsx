@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { server, userEvent } from 'vitest/browser'
 
 import { pickMenuItem } from '@oztix/roadie-browser-testing'
+import { Dialog } from '@oztix/roadie-components/dialog'
 
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
@@ -557,5 +558,34 @@ describe('Editor email containers', () => {
     // The top: it stays, and the Escape goes on to whatever's around it.
     await userEvent.keyboard('{Escape}')
     expect(selectedTypes(textbox)).toEqual(['section'])
+  })
+
+  it('keeps a dialog around it open while Escape climbs, closing it at the top', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <Dialog defaultOpen onOpenChange={onOpenChange}>
+        <Dialog.Content>
+          <Dialog.Title>Compose</Dialog.Title>
+          <div style={{ width: 760 }}>
+            <Editor aria-label={LABEL} defaultValue={newsletter} />
+          </div>
+        </Dialog.Content>
+      </Dialog>
+    )
+    const textbox = await screen.findByRole('textbox', { name: LABEL })
+    await clickIntoEditor(within(textbox).getByText('Marri Lane'))
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['P']))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['columns']))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['section']))
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
+    )
   })
 })
