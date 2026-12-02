@@ -70,17 +70,17 @@ describe('Records.Status', () => {
   it('announces picks against the limit, and to remove one at it', () => {
     render(<Shows selectable='pick' selectionLimit={2} />)
     act(() => holder.records!.toggleRow('show-3'))
-    expect(status()).toHaveTextContent(/^1 of 2 chosen$/)
+    expect(status().textContent).toBe('1 of 2 chosen')
     act(() => holder.records!.toggleRow('show-4'))
-    expect(status()).toHaveTextContent(
-      /^2 of 2 chosen, remove one to choose another$/
+    expect(status().textContent).toBe(
+      '2 of 2 chosen, remove one to choose another'
     )
   })
 
   it('announces a single choice without asking to remove one', () => {
     render(<Shows selectable='pick' selectionLimit={1} />)
     act(() => holder.records!.toggleRow('show-3'))
-    expect(status()).toHaveTextContent(/^1 of 1 chosen$/)
+    expect(status().textContent).toBe('1 of 1 chosen')
   })
 
   // RecordsSelectMode.test.tsx covers the announcement where Select mode shows.
