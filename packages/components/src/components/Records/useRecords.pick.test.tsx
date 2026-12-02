@@ -126,6 +126,23 @@ describe('useRecords Chosen view', () => {
     expect(result.current.view.query.search).toBe('Perth')
   })
 
+  it('closes when the view is replaced, and keeps the new view', async () => {
+    const { result } = setup()
+    await act(() => result.current.toggleRow('show-0'))
+    await act(() => result.current.setSearch('Perth'))
+    await act(() => result.current.setShowChosen(true))
+    const replaced = {
+      ...result.current.view,
+      query: { ...result.current.view.query, search: 'Hobart' }
+    }
+    await act(() => result.current.setView(replaced))
+    expect(result.current.showChosen).toBe(false)
+    expect(result.current.view.query.search).toBe('Hobart')
+    expect(result.current.request.ids).toBeUndefined()
+    await act(() => result.current.setShowChosen(false))
+    expect(result.current.view.query.search).toBe('Hobart')
+  })
+
   it('asks a server for the picked ids', async () => {
     const { result } = setup({ rowCount: 120 })
     await act(() => result.current.toggleRow('show-0'))

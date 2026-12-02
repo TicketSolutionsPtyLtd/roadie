@@ -980,13 +980,17 @@ export function useRecordsState<Row extends object>({
     position,
     pageCount,
     setView: (next) => {
+      // A new view replaces the Chosen view's, with nothing to bring back.
+      setChosen(null)
       replaceDraft(next.query.search)
       setView(next)
     },
     baseline: baseline ?? undefined,
     modified: baseline != null && !equalRecordViews(view, baseline),
     resetView: () => {
-      if (baseline) resetTo(baseline)
+      if (!baseline) return
+      setChosen(null)
+      resetTo(baseline)
     },
     skippedFilters: applied.skippedFilters,
     scope,

@@ -69,6 +69,8 @@ describe('Records.Status', () => {
 
   it('announces picks against the limit, and to remove one at it', () => {
     render(<Shows selectable='pick' selectionLimit={2} />)
+    // Nothing to say before the first pick.
+    expect(status().textContent).toBe('')
     act(() => holder.records!.toggleRow('show-3'))
     expect(status().textContent).toBe('1 of 2 chosen')
     act(() => holder.records!.toggleRow('show-4'))

@@ -36,14 +36,17 @@ export function RecordsStatus() {
     records.loading || Boolean(range?.loading)
   )
   const limit = records.selectionLimit
+  // Picking says nothing until the first pick, as a live region's first text goes unheard.
   const selection = records.picking
-    ? [
-        `${formatCount(selected, true)}${limit === undefined ? '' : ` of ${limit}`} chosen`,
-        records.atLimit && limit !== 1 && 'remove one to choose another',
-        results
-      ]
-        .filter(Boolean)
-        .join(', ')
+    ? selected === 0 && !records.showChosen
+      ? results
+      : [
+          `${formatCount(selected, true)}${limit === undefined ? '' : ` of ${limit}`} chosen`,
+          records.atLimit && limit !== 1 && 'remove one to choose another',
+          results
+        ]
+          .filter(Boolean)
+          .join(', ')
     : selected || isSelecting(records, selectMode)
       ? [
           // Entering says so; once records are picked the count is enough.
