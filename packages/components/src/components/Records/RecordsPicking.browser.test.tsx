@@ -1,0 +1,151 @@
+import { cleanup, render, screen, within } from '@testing-library/react'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi
+} from 'vitest'
+import { userEvent } from 'vitest/browser'
+
+import {
+  loadBrandFont,
+  useStylesheet
+} from '@oztix/roadie-browser-testing/stylesheet'
+
+import roadieCss from '../../../vitest.browser.css?inline'
+import { boardLayout } from '../RecordBoard'
+import { gridLayout } from '../RecordGrid'
+import { listLayout } from '../RecordList'
+import { tableLayout } from '../RecordTable'
+import { ALL, wideColumns } from '../RecordTable/testUtils'
+import { Records } from './index'
+import type { AnyRecordLayout } from './layouts'
+import { ShowRecords, testShows } from './testUtils'
+
+let removeStylesheet = () => {}
+beforeAll(async () => {
+  removeStylesheet = useStylesheet(roadieCss)
+  await loadBrandFont()
+})
+afterAll(() => removeStylesheet())
+afterEach(() => cleanup())
+
+const narrowColumns = [
+  { ...wideColumns[0]!, narrow: 'title' as const },
+  { ...wideColumns[1]!, narrow: 'description' as const },
+  ...wideColumns.slice(2)
+]
+const card = { title: 'show', description: 'city' } as const
+
+// Each layout that selects, and the width it shows at.
+const LAYOUTS: [string, AnyRecordLayout, number][] = [
+  ['RecordList', listLayout(card), 720],
+  ['RecordGrid', gridLayout(card), 720],
+  ['RecordTable wide', tableLayout(wideColumns), 720],
+  ['RecordTable narrow', tableLayout(narrowColumns), 360],
+  ['RecordBoard', boardLayout({ ...card, groupBy: 'status' }), 1100]
+]
+
+const shows = testShows(9)
+
+function Picker({
+  layout,
+  width,
+  limit
+}: {
+  layout: AnyRecordLayout
+  width: number
+  limit?: number
+}) {
+  return (
+    <div style={{ width }}>
+      <ShowRecords
+        data={shows}
+        getRowId={(row) => row.id}
+        getRowHref={(row) => `#${row.id}`}
+        selectable='pick'
+        selectionLimit={limit}
+        defaultPosition={ALL}
+        layouts={[layout]}
+        caption='Shows'
+      >
+        <Records.Header />
+        <Records.Content />
+        <Records.BulkActions
+          actions={[{ label: 'Export', onAction: vi.fn() }]}
+        />
+        <Records.Status />
+      </ShowRecords>
+    </div>
+  )
+}
+
+const pick = (show: string) =>
+  screen.getByRole('checkbox', { name: `Select ${show}` })
+const chosenToggle = () => screen.getByRole('button', { name: /chosen$/ })
+
+describe.each(LAYOUTS)(
+  '%s picking',
+  { timeout: 30_000 },
+  (_, layout, width) => {
+    it('picks with a tap, with no Select, Select all or bulk bar', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      render(<Picker layout={layout} width={width} />)
+      expect(
+        screen.queryByRole('button', { name: /^Select( all)?$/ })
+      ).toBeNull()
+      expect(
+        screen.queryByRole('checkbox', { name: /^Select (page|loaded rows)$/ })
+      ).toBeNull()
+      await userEvent.click(pick('Ocean Alley 1'))
+      expect(pick('Ocean Alley 1')).toBeChecked()
+      expect(chosenToggle()).toHaveTextContent('1 chosen')
+      expect(screen.queryByRole('group', { name: 'Bulk actions' })).toBeNull()
+      // Escape doesn't leave picking.
+      await userEvent.keyboard('{Escape}')
+      expect(pick('Ocean Alley 1')).toBeChecked()
+    })
+
+    it('marks the records it can’t take at the limit, and takes none of them', async () => {
+      render(<Picker layout={layout} width={width} limit={2} />)
+      await userEvent.click(pick('Ocean Alley 1'))
+      await userEvent.click(pick('Ball Park Music 1'))
+      expect(chosenToggle()).toHaveTextContent('2 of 2 chosen')
+      expect(pick('Julia Jacklin 1')).toHaveAttribute('aria-disabled', 'true')
+      expect(pick('Ocean Alley 1')).not.toHaveAttribute('aria-disabled')
+      await userEvent.click(pick('Julia Jacklin 1'), { force: true })
+      expect(pick('Julia Jacklin 1')).not.toBeChecked()
+    })
+
+    it('shows only the picks under a Chosen chip, and brings the search back', async () => {
+      render(<Picker layout={layout} width={width} />)
+      await userEvent.click(pick('Ocean Alley 1'))
+      const search = screen.getByRole('combobox', { name: 'Search and filter' })
+      await userEvent.type(search, 'Julia')
+      // Closes the suggestions, which hold the page inert while open.
+      await userEvent.keyboard('{Escape}')
+      await userEvent.click(pick('Julia Jacklin 1'))
+      await userEvent.click(chosenToggle())
+      expect(chosenToggle()).toHaveAttribute('aria-pressed', 'true')
+      // A table renders the view's rows a frame later.
+      await expect
+        .poll(() =>
+          screen
+            .getAllByRole('checkbox', { name: /^Select / })
+            .map((box) => box.getAttribute('aria-label'))
+            .sort()
+        )
+        .toEqual(['Select Julia Jacklin 1', 'Select Ocean Alley 1'])
+      const field = search.closest('[data-slot="query-field"]') ?? document.body
+      await userEvent.click(
+        within(field as HTMLElement).getByRole('button', {
+          name: /Remove Chosen/
+        })
+      )
+      expect(search).toHaveValue('Julia')
+    })
+  }
+)

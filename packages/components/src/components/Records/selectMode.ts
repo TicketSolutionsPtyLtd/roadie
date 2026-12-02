@@ -12,6 +12,8 @@ export function useLeaveSelectOnEscape() {
     if (
       event.key !== 'Escape' ||
       event.defaultPrevented ||
+      // Picking never leaves Select mode, so Escape stays with the page.
+      records.picking ||
       !isSelecting(records, selectMode)
     )
       return

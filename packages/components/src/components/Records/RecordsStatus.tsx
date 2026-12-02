@@ -35,8 +35,16 @@ export function RecordsStatus() {
     // A server's count is the last search's until the new one loads.
     records.loading || Boolean(range?.loading)
   )
-  const selection =
-    selected || isSelecting(records, selectMode)
+  const limit = records.selectionLimit
+  const selection = records.picking
+    ? [
+        `${formatCount(selected, true)}${limit === undefined ? '' : ` of ${limit}`} chosen`,
+        records.atLimit && limit !== 1 && 'remove one to choose another',
+        results
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : selected || isSelecting(records, selectMode)
       ? [
           // Entering says so; once records are picked the count is enough.
           !selected && 'Select mode',

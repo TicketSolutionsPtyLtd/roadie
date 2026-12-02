@@ -33,6 +33,8 @@ import { RECORDS_REQUEST_VERSION } from '../versions'
 export type MeilisearchOptions = {
   /** How the index stores instants. Defaults to seconds. */
   epoch?: 'seconds' | 'milliseconds'
+  /** The attribute a request's `ids` match, the index's primary key. @default 'id' */
+  idKey?: string
 }
 
 export type MeilisearchQuery = {
@@ -257,7 +259,8 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
  * `searchableAttributes`, which should list the fields marked `searchable`.
  * The request's dates are already resolved. A page becomes one-based `page`
  * and `hitsPerPage`; a range does too when it is a whole page, as the ranges
- * Records asks for are, and otherwise `offset` and `limit`. Throws on an
+ * Records asks for are, and otherwise `offset` and `limit`. A request's `ids`
+ * become the first filter, on `idKey`. Throws on an
  * unknown request version or field, on an event or access field filtered by
  * date with no `localDateKey`, on text Meilisearch cannot quote, and a
  * RangeError on paging that fetches no rows.
@@ -265,7 +268,7 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
 export function toMeilisearch(
   request: RecordsRequest | RecordsPageRequest | RecordsRangeRequest,
   fields: readonly RecordField[],
-  { epoch = 'seconds' }: MeilisearchOptions = {}
+  { epoch = 'seconds', idKey = 'id' }: MeilisearchOptions = {}
 ): MeilisearchQuery {
   if (request.version !== RECORDS_REQUEST_VERSION) {
     throw new RangeError(
@@ -276,9 +279,12 @@ export function toMeilisearch(
   const byKey = fieldIndex(fields)
   return {
     q: query.search.trim(),
-    filter: query.filters.map((filter) =>
-      filterExpression(filter, knownField(byKey, filter.field), epoch)
-    ),
+    filter: [
+      ...(request.ids ? [`${attribute(idKey)} IN ${list(request.ids)}`] : []),
+      ...query.filters.map((filter) =>
+        filterExpression(filter, knownField(byKey, filter.field), epoch)
+      )
+    ],
     sort: query.sort.map(({ field, direction }) => {
       knownField(byKey, field)
       return `${field}:${direction === 'descending' ? 'desc' : 'asc'}`

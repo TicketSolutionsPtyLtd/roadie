@@ -190,6 +190,88 @@ function Events() {
 render(<Events />)
 ```
 
+### Picking
+
+`selectable: 'pick'` makes the records a picker, for choosing records that become the screen's output, such as the events an email features. It works the same in a list, table, grid, or board. Picking is always in Select mode: a tap picks a record rather than opening it, and there's no Select, Done, Select all, page checkbox, or bulk bar. Escape doesn't leave it. Picks stay when a search, filter, or page hides them, and the count in the header, such as "3 of 6 chosen", counts every one.
+
+`selectionLimit` caps the picks. At the limit, the records not picked fade and their checkboxes are disabled, and `Records.Status` announces to remove one first. A limit of 1 makes it a single choice: a new pick takes the old one's place. In a bulk selection, a limit makes the page checkbox select up to it, and turns Select all off.
+
+Press the count to show only the picks. The Chosen view sets the search and filters aside, shows a Chosen chip in the search, and searches within the picks; a record unpicked there stays until the view closes, so nothing jumps. Remove the chip, or press the count again, and the search and filters come back. With a server, `request.ids` carries the picks while the Chosen view shows, and `toMeilisearch` and `toElasticsearch` keep only those records: by `id` in Meilisearch and the document's `_id` in Elasticsearch, or the field `idKey` names.
+
+```tsx-live-noinline-expand
+const names = ['Marzipan Thunderclap', 'Ochre Kite Weekender', 'Lampshade Disco', 'Raffia Spaceship', 'Nectarine Hoedown', 'Tuxedo Possum Cabaret']
+const venues = ['Kazoo Hollow Room', 'Antler Kettle Hall', 'Echidna Gaslight Theatre', 'Foxglove Tin Pavilion']
+const statuses = ['on-sale', 'selling-fast', 'sold-out']
+const events = Array.from({ length: 2400 }, (_, index) => ({
+  id: `event-${index}`,
+  name: `${names[index % names.length]} ${Math.floor(index / names.length) + 1}`,
+  venue: venues[index % venues.length],
+  status: statuses[index % statuses.length]
+}))
+
+const field = recordFields()
+const fields = [
+  field.text('name', { label: 'Event' }),
+  field.option('venue', { label: 'Venue', options: venues.map((venue) => ({ value: venue, label: venue })) }),
+  field.option('status', {
+    label: 'Status',
+    status: {
+      'on-sale': { intent: 'success', label: 'On sale' },
+      'selling-fast': { intent: 'warning', label: 'Selling fast' },
+      'sold-out': { intent: 'neutral', label: 'Sold out' }
+    }
+  })
+]
+
+function FeaturedEvents() {
+  const [selection, setSelection] = useState({ ids: ['event-0', 'event-7'] })
+  return (
+    <RecordList
+      caption='Events to feature'
+      data={events}
+      fields={fields}
+      getRowId={(row) => row.id}
+      recordName={{ one: 'event', other: 'events' }}
+      selectable='pick'
+      selectionLimit={6}
+      selection={selection}
+      onSelectionChange={setSelection}
+      maxHeight='28rem'
+      row={{ title: 'name', description: 'venue', trailing: 'status' }}
+    />
+  )
+}
+
+render(<FeaturedEvents />)
+```
+
+With a limit of 1, picking another event swaps it in.
+
+```tsx-live-noinline
+const events = [
+  ['Marzipan Thunderclap', 'Kazoo Hollow Room'],
+  ['Ochre Kite Weekender', 'Antler Kettle Hall'],
+  ['Lampshade Disco', 'Echidna Gaslight Theatre'],
+  ['Raffia Spaceship', 'Foxglove Tin Pavilion']
+].map(([name, venue], index) => ({ id: `event-${index}`, name, venue }))
+
+const field = recordFields()
+const fields = [field.text('name', { label: 'Event' }), field.text('venue', { label: 'Venue' })]
+
+render(
+  <RecordList
+    caption='Headline event'
+    data={events}
+    fields={fields}
+    getRowId={(row) => row.id}
+    recordName={{ one: 'event', other: 'events' }}
+    selectable='pick'
+    selectionLimit={1}
+    row={{ title: 'name', description: 'venue' }}
+  />
+)
+```
+
 ### States, selection, and long lists
 
 These work as they do in the grid. `loading` shows placeholder rows, `error` replaces the rows, and the empty state offers to clear the search and filters; see [States](/components/record-grid#states). Rows have no checkboxes, so selectable records in a list offer Select mode, with the bulk actions sticking to the foot of the scrolling box; see [Selection and actions](/components/record-grid#selection-and-actions). Past 100 records on a page the list renders only the rows near the screen, and with a `loadRange` it loads records by range; see [Long lists](/components/record-grid#long-lists).
@@ -229,6 +311,8 @@ These work as they do in the grid. `loading` shows placeholder rows, `error` rep
 - Grouped, the rows are a list named by the caption holding a list per group, each named by its title and count, such as "On sale 4". Titles are `h2` headings, with `h3` and `h4` for the second and third levels, each level's groups a list inside its group. The first two levels are headings, the outer one larger, and outer groups part with a rule, the same however many levels follow; a third level keeps the quieter group title.
 - Each group is an Accordion item, a `details` element whose `summary` holds the group's heading, so the title row opens and closes the group and is announced as expanded or collapsed. Content from `groupHeading` follows the summary and hides with the group, since it can hold links.
 - The Group by selects are labelled "Group by", "Then by", and "And then by". Each appears once the one before it holds a field.
-- `Records.Status` announces Loading, the error, the result count, and the selection.
+- Picking, each record's checkbox is named "Select" and its title, and a tap anywhere on the record toggles it. At the limit, a checkbox not picked is `aria-disabled`: it stays in the tab order so people can still read it. Escape doesn't leave picking.
+- The count, such as "3 of 6 chosen", is a toggle button, pressed while the Chosen view shows. The Chosen chip's remove button is named "Remove Chosen".
+- `Records.Status` announces Loading, the error, the result count, and the selection. Picking, it announces the count chosen, and at the limit, to remove one to choose another.
 
 <PropsDefinitions component='RecordList' />

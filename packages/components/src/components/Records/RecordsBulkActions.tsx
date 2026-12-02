@@ -54,19 +54,22 @@ export function RecordsBulkActions({
     selectMode
   } = useRecordsContext()
   const layout = activeLayout(layouts, records.view)
-  const { selectable } = records
+  const { selectable, picking } = records
   useEffect(() => {
-    if (selectable || warnedUnselectable || !isDev()) return
+    if (warnedUnselectable || !isDev()) return
+    if (selectable && !picking) return
     warnedUnselectable = true
     console.warn(
-      '[Roadie] Records.BulkActions needs records that are selectable: pass selectable to useRecords.'
+      picking
+        ? "[Roadie] Records.BulkActions shows nothing while useRecords picks (selectable: 'pick'): picked records are the list's output, not records to act on."
+        : '[Roadie] Records.BulkActions needs records that are selectable: pass selectable to useRecords.'
     )
-  }, [selectable])
+  }, [selectable, picking])
   useLayoutEffect(() => {
     setBulkMounted(true)
     return () => setBulkMounted(false)
   }, [setBulkMounted])
-  if (!selectable || records.selectedCount === 0) return null
+  if (!selectable || picking || records.selectedCount === 0) return null
   // Decided by the layout up front, so a first render never floats a bar the
   // header takes; a layout showing narrow rows has no header, and floats it,
   // unless its rows re-flow and keep the header's slot.

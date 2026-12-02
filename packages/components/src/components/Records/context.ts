@@ -28,6 +28,8 @@ export type RecordsContextValue = {
   setBulkSlot: (slot: HTMLElement | null) => void
   /** Whether Select mode's own controls are showing, which clear the selection. */
   selectControls: boolean
+  /** Picking is at a limit above 1, so a record not picked can't be. */
+  pickBlocked: boolean
   setSelectControls: (shown: boolean) => void
   /** The running and confirming bulk action, by index, shared so a bar that moves keeps them. */
   bulkRunning: number | null
@@ -67,6 +69,7 @@ export type RecordsLayoutValue = Pick<
   | 'bulkMounted'
   | 'bulkSlot'
   | 'selectControls'
+  | 'pickBlocked'
   | 'bulkRunning'
   | 'bulkConfirming'
 >
@@ -79,7 +82,9 @@ export const SELECTION_KEYS = [
   'toggleRow',
   'selectPage',
   'selecting',
-  'setSelecting'
+  'setSelecting',
+  'atLimit',
+  'canPick'
 ] as const satisfies readonly (keyof RecordsState)[]
 /** The records without their selection, which keep their identity through a tick. */
 export type RecordsData = Omit<RecordsState, (typeof SELECTION_KEYS)[number]>

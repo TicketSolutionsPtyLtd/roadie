@@ -100,6 +100,10 @@ export function RecordsProvider<Row extends object>({
     latestRecords,
     queryRevision
   }
+  const pickBlocked =
+    shared.atLimit &&
+    shared.selectionLimit !== undefined &&
+    shared.selectionLimit > 1
   const layout = {
     layouts,
     caption,
@@ -108,6 +112,7 @@ export function RecordsProvider<Row extends object>({
     bulkMounted,
     bulkSlot,
     selectControls,
+    pickBlocked,
     bulkRunning,
     bulkConfirming
   }
