@@ -5,6 +5,7 @@ import {
   waitFor,
   within
 } from '@testing-library/react'
+import type { Editor as TiptapEditor } from '@tiptap/react'
 import {
   afterAll,
   afterEach,
@@ -330,7 +331,9 @@ describe('Editor email columns', () => {
     )
 
     await waitFor(() =>
-      expect(lastDoc(onValueChange)[0]!.attrs).toEqual({ layout: 'wide-right' })
+      expect(lastDoc(onValueChange)[0]!.attrs).toEqual({
+        layout: 'wide-right'
+      })
     )
   })
 
@@ -518,6 +521,108 @@ describe('Editor email column chrome', () => {
     expect(line.height).toBeGreaterThan(doors.height / 2)
     expect(textbox).toHaveFocus()
     window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 }))
+  })
+
+  const editorOf = () =>
+    (
+      screen.getByRole('textbox', { name: LABEL }) as unknown as {
+        editor: TiptapEditor
+      }
+    ).editor
+  const rowTexts = (editor: TiptapEditor) => {
+    const found: string[] = []
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === 'column') found.push(node.textContent)
+      return true
+    })
+    return found
+  }
+  const letGo = (x: number, y: number) =>
+    window.dispatchEvent(
+      new PointerEvent('pointerup', { pointerId: 1, clientX: x, clientY: y })
+    )
+
+  it('drags the same column on when an edit before it moves it mid-drag', async () => {
+    renderEmail(p('Intro'), row('Lineup', 'Tickets', 'Doors'))
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    await waitFor(() => expect(grip).toBeVisible())
+    const editor = editorOf()
+
+    const doors = columnOf('Doors').getBoundingClientRect()
+    drag(grip, doors.right - 4, doors.top + doors.height / 2, false)
+    editor.view.dispatch(editor.state.tr.insertText('New ', 1))
+    letGo(doors.right - 4, doors.top + doors.height / 2)
+
+    expect(editor.state.doc.firstChild!.textContent).toBe('New Intro')
+    expect(rowTexts(editor)).toEqual(['Tickets', 'Doors', 'Lineup'])
+  })
+
+  it('drops nothing once the editor turns read-only mid-drag', async () => {
+    renderEmail(row('Lineup', 'Tickets', 'Doors'))
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    await waitFor(() => expect(grip).toBeVisible())
+    const editor = editorOf()
+
+    const doors = columnOf('Doors').getBoundingClientRect()
+    drag(grip, doors.right - 4, doors.top + doors.height / 2, false)
+    editor.setEditable(false)
+    letGo(doors.right - 4, doors.top + doors.height / 2)
+
+    expect(rowTexts(editor)).toEqual(['Lineup', 'Tickets', 'Doors'])
+  })
+
+  it('lets go of a drag when the editor unmounts mid-way', async () => {
+    renderEmail(row('Lineup', 'Tickets', 'Doors'))
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    await waitFor(() => expect(grip).toBeVisible())
+    const editor = editorOf()
+    const doors = columnOf('Doors').getBoundingClientRect()
+    drag(grip, doors.right - 4, doors.top + doors.height / 2, false)
+    cleanup()
+    const dispatch = vi.spyOn(editor.view, 'dispatch')
+    letGo(doors.right - 4, doors.top + doors.height / 2)
+
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  it('stops following the pointer once the editor is destroyed mid-drag', async () => {
+    renderEmail(row('Lineup', 'Tickets', 'Doors'))
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    await waitFor(() => expect(grip).toBeVisible())
+    const editor = editorOf()
+    const doors = columnOf('Doors').getBoundingClientRect()
+    drag(grip, doors.right - 4, doors.top + doors.height / 2, false)
+
+    const removed = vi.spyOn(window, 'removeEventListener')
+    onTestFinished(() => removed.mockRestore())
+    cleanup()
+
+    await waitFor(() => expect(editor.isDestroyed).toBe(true))
+    expect(removed).toHaveBeenCalledWith('pointermove', expect.any(Function))
+  })
+
+  it('keeps dragging when another pointer is cancelled', async () => {
+    const onValueChange = renderEmail(row('Lineup', 'Tickets', 'Doors'))
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    await waitFor(() => expect(grip).toBeVisible())
+
+    const doors = columnOf('Doors').getBoundingClientRect()
+    drag(grip, doors.right - 4, doors.top + doors.height / 2, false)
+    window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 2 }))
+    letGo(doors.right - 4, doors.top + doors.height / 2)
+
+    await waitFor(() =>
+      expect(texts(lastDoc(onValueChange)[0]!)).toEqual([
+        'Tickets',
+        'Doors',
+        'Lineup'
+      ])
+    )
   })
 
   it('drags a stacked column up its row on a phone', async () => {

@@ -242,8 +242,8 @@ export function EditorColumnHandle({
     }
   }
 
-  const columnDom = () => {
-    const dom = editor.view.nodeDOM(shown)
+  const columnDom = (at: number) => {
+    const dom = editor.view.nodeDOM(at)
     return dom instanceof HTMLElement ? dom : null
   }
 
@@ -254,41 +254,65 @@ export function EditorColumnHandle({
     dragged.current = false
     const { pointerId, clientX: startX, clientY: startY } = event
     const { flow } = place
+    // The column, followed through edits made while it's dragged.
+    let at = shown
     let index: number | undefined
     const follow = (moved: PointerEvent) => {
       if (moved.pointerId !== pointerId) return
       const far =
         index !== undefined ||
         Math.hypot(moved.clientX - startX, moved.clientY - startY) >= DRAG_START
-      const dom = columnDom()
+      const dom = columnDom(at)
       if (!far || !dom || othersOf(dom).length === 0) return
       index = landingIndex(dom, flow, moved.clientX, moved.clientY)
       onDragChange({
-        at: shown,
+        at,
         line: dropLine(dom, flow, index, wrapper.getBoundingClientRect())
       })
+    }
+    const remap = ({ transaction }: { transaction: Transaction }) => {
+      if (!transaction.docChanged) return
+      const mapped = transaction.mapping.mapResult(at)
+      if (mapped.deleted) stop()
+      else at = mapped.pos
     }
     const stop = () => {
       window.removeEventListener('pointermove', follow)
       window.removeEventListener('pointerup', drop)
-      window.removeEventListener('pointercancel', stop)
+      window.removeEventListener('pointercancel', cancel)
+      editor.off('transaction', remap)
+      editor.off('destroy', stop)
       onDragChange(null)
+    }
+    const cancel = (cancelled: PointerEvent) => {
+      if (cancelled.pointerId === pointerId) stop()
     }
     const drop = (released: PointerEvent) => {
       if (released.pointerId !== pointerId) return
       stop()
-      if (index === undefined) return
+      // A drag the editor turned read-only, or left the page, during lands
+      // nowhere.
+      if (
+        index === undefined ||
+        !editor.isEditable ||
+        !editor.view.dom.isConnected
+      ) {
+        return
+      }
       dragged.current = true
-      const dom = columnDom()
+      const dom = columnDom(at)
       const to = dom
         ? landingIndex(dom, flow, released.clientX, released.clientY)
         : index
-      run(() => moveColumnTo(editor.state, shown, to))
+      run(() => moveColumnTo(editor.state, at, to))
       focusEditor(editor)
     }
     window.addEventListener('pointermove', follow)
     window.addEventListener('pointerup', drop)
-    window.addEventListener('pointercancel', stop)
+    window.addEventListener('pointercancel', cancel)
+    editor.on('transaction', remap)
+    // The editor going takes the drag with it.
+    editor.on('destroy', stop)
   }
 
   return (
