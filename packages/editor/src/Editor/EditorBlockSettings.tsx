@@ -332,8 +332,13 @@ export function EditorBlockSettings({
       </Drawer.Header>
       {/* Kept while a step shows, so the settings come back as they were.
           The body's own class lands inside its scroll area, so a wrapper
-          hides it. */}
-      <div className={view ? 'hidden' : 'contents'}>
+          hides it, at its width, so what's measured there, such as a
+          segmented control's pill, holds. */}
+      <div
+        className={
+          view ? 'invisible absolute inset-x-0 h-0 overflow-hidden' : 'contents'
+        }
+      >
         <Drawer.Body ref={bodyRef} className='pb-6'>
           <SettingsViewContext value={showView}>
             <SettingsForm
