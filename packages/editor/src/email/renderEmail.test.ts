@@ -207,17 +207,21 @@ describe('renderEmail', () => {
         attrs: { href: tickets, ...(emphasis && { emphasis }) }
       })
       const { html } = await renderEmail(
-        email(look(undefined, 'Strong'), look('normal', 'Normal'))
-      )
-      const cell = (label: string) =>
-        html.slice(
-          html.lastIndexOf('<td', html.indexOf(label) - 600),
-          html.indexOf(label)
+        email(
+          look(undefined, 'Strong'),
+          look('normal', 'Normal'),
+          look('subtle', 'Subtle')
         )
-      expect(html.slice(0, html.indexOf('Strong'))).toContain(
-        `class="${STRONG_BUTTON_CLASS}"`
       )
-      expect(cell('Normal')).not.toContain(STRONG_BUTTON_CLASS)
+      // Each block's cell opens with its alignment and class, then its
+      // padding.
+      const cellOf = (label: string) =>
+        html.slice(0, html.indexOf(label)).split('style="font-size:0px;').at(-2)
+      expect(cellOf('Strong')).toMatch(
+        new RegExp(`\\salign="left" class="${STRONG_BUTTON_CLASS}" $`)
+      )
+      expect(cellOf('Normal')).toMatch(/\salign="left" $/)
+      expect(cellOf('Subtle')).toMatch(/\salign="left" $/)
     })
 
     it('rounds buttons to the theme’s radius', async () => {
