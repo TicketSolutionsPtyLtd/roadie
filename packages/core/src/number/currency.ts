@@ -16,7 +16,9 @@ export type CurrencyFormatOptions = {
   compact?: boolean
 }
 
-export type FormatCurrencyOptions = CurrencyFormatOptions & {
+// A finished amount is never compact: Intl's $118.4K isn't the house $118.4k,
+// which formatValue writes.
+export type FormatCurrencyOptions = Omit<CurrencyFormatOptions, 'compact'> & {
   /** Names which dollars: A$344.90, NZ$50.00, US$20.00. For the total of a tax invoice, receipt, or order email, or of a page where the event or the buyer is outside Australia. @default false */
   showCountry?: boolean
 }
@@ -112,17 +114,20 @@ const COUNTRY_LOCALE = 'en-001'
  */
 export function formatCurrency(
   amount: number,
-  { showCountry = false, ...options }: FormatCurrencyOptions = {}
+  {
+    showCountry = false,
+    currency,
+    decimals,
+    trailingZeroDisplay
+  }: FormatCurrencyOptions = {}
 ): string {
   if (!Number.isFinite(amount)) return 'Not available'
   const country = showCountry === true
   return intlFormatter(
     Intl.NumberFormat,
     country ? COUNTRY_LOCALE : HOUSE_LOCALE,
-    moneyOptions(options, country)
-  )
-    .format(amount)
-    .replace(/\u2212/g, '-')
+    moneyOptions({ currency, decimals, trailingZeroDisplay }, country)
+  ).format(amount)
 }
 
 export const isHouseCurrency = (code: string) =>

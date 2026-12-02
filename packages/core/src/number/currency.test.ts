@@ -103,7 +103,6 @@ describe('formatCurrency', () => {
     [{ showCountry: true }, -344.9, '-A$344.90'],
     [{ showCountry: true }, -0.001, 'A$0.00'],
     [{ showCountry: true }, 1_234_567.5, 'A$1,234,567.50'],
-    [{ showCountry: true, compact: true }, 1_234_567, 'A$1.2M'],
     [{ showCountry: true, trailingZeroDisplay: 'stripIfInteger' }, 50, 'A$50'],
     [{ showCountry: true, decimals: 0 }, 19.95, 'A$20'],
     [{ showCountry: true, currency: 'nzd' }, 50, 'NZ$50.00'],
@@ -120,6 +119,11 @@ describe('formatCurrency', () => {
   it('keeps the house symbol when an untyped caller passes a truthy string', () => {
     const untyped = { showCountry: 'yes' } as unknown as FormatCurrencyOptions
     expect(formatCurrency(344.9, untyped)).toBe('$344.90')
+  })
+
+  it('never writes a compact amount', () => {
+    const untyped = { compact: true } as unknown as FormatCurrencyOptions
+    expect(formatCurrency(118_400, untyped)).toBe('$118,400.00')
   })
 
   it('reads an amount that is not a finite number as not available', () => {

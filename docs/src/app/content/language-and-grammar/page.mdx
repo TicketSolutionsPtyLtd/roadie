@@ -658,6 +658,9 @@ does:
   stay `$31.00`, so the country shows once, where the reader checks what they
   paid.
 
+A price in another currency already names itself on every amount, as
+`NZD 31.00`, so an event priced in New Zealand dollars needs nothing more.
+
 In code, `currencyFormat` from `@oztix/roadie-core/number` gives
 `Intl.NumberFormat` and NumberFlow the symbol and the places. It shows cents on
 every amount by default. For copy, pass
