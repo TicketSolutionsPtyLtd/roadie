@@ -70,10 +70,10 @@ For the ticket that meant:
   side notches and all. Without the root's clip, a `Card.Link` overlay is
   rounded to the card's radius, so its square corners don't take clicks.
 
-What's lost: the faint shadow the filters cast into each notch. A raised ticket's outline is also darker: the filters drew it
-lighter along the sides than around the notch, where they piled up, and the
-parts draw it at the notch's 20% all the way round, as does the ring on a
-ticket with no footer.
+What's lost: the faint shadow the filters cast into each notch. A raised
+ticket's outline is also darker: the filters drew it lighter along the sides
+than around the notch, where they piled up, and the parts draw it at the
+notch's 20% all the way round, as does the ring on a ticket with no footer.
 
 ## Guard
 
@@ -89,7 +89,8 @@ mouth open, draws the same edge with no footer, and that a ticket nested in
 a notched part takes none of its notches. It checks that no shadow falls
 across the mouth of a vertical ticket's notches, or a stacked auto one's,
 at rest and on hover, light and dark, with the footer at each place up to
-the sixth part, and after an auto ticket narrows until it stacks. For a split ticket it checks that
-no shadow falls under the bottom notch, light and dark, that the shadow
-follows the card's state, that a stacked auto ticket casts the vertical
-one's shadow, and that a link takes no clicks outside the corners.
+the sixth part, and after an auto ticket narrows until it stacks. For a
+split ticket it checks that no shadow falls under the bottom notch, light
+and dark, that the shadow follows the card's state, that a stacked auto
+ticket casts the vertical one's shadow, and that a link takes no clicks
+outside the corners.
