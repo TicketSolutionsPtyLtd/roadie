@@ -226,7 +226,7 @@ describe('Editor preview', () => {
   })
 
   describe('on a phone', () => {
-    function renderNarrow(props: Partial<EditorProps> = {}) {
+    function renderNarrow(props: Partial<EditorProps> = {}, width = 390) {
       const onRenderPreview = vi.fn(
         async (
           _value: EditorValue,
@@ -234,7 +234,7 @@ describe('Editor preview', () => {
         ) => rendered(values)
       )
       render(
-        <div style={{ width: 390 }} data-testid='phone'>
+        <div style={{ width }} data-testid='phone'>
           <Editor
             aria-label={LABEL}
             defaultValue={VALUE}
@@ -247,6 +247,33 @@ describe('Editor preview', () => {
         </div>
       )
       return onRenderPreview
+    }
+
+    // A narrow toolbar keeps Preview in its More menu.
+    async function openPreviewFromBar() {
+      await screen.findByRole('textbox', { name: LABEL })
+      const preview = screen.queryByRole('button', { name: 'Preview' })
+      if (preview?.checkVisibility()) await userEvent.click(preview)
+      else {
+        await pickMenuItem(userEvent, {
+          from: screen.getByRole('button', { name: 'More' }),
+          item: 'Preview'
+        })
+      }
+      return screen.findByTitle('Email preview')
+    }
+
+    function visibleControls() {
+      const bar = screen.getByRole('group', { name: 'Preview' })
+      return [
+        ...within(bar).getAllByRole('button'),
+        ...within(bar).queryAllByRole('combobox')
+      ].filter((control) => control.checkVisibility())
+    }
+
+    function middle(control: HTMLElement) {
+      const { top, bottom } = control.getBoundingClientRect()
+      return Math.round((top + bottom) / 2)
     }
 
     it('scales the frame to fit, at either width', async () => {
@@ -293,6 +320,82 @@ describe('Editor preview', () => {
       expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4)
       expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth)
     })
+
+    // A docs column or a phone's card leaves less room than the phone itself.
+    it.each([300, 560, 720])(
+      'keeps its bar and frame inside a %ipx editor',
+      async (width) => {
+        renderNarrow(
+          {
+            sender: 'Ochre Kite Weekender',
+            subject: 'Two weeks until the gates open'
+          },
+          width
+        )
+        await openPreviewFromBar()
+        const editor = screen
+          .getByTitle('Email preview')
+          .closest<HTMLElement>('[data-slot=editor]')!
+        const room = editor.getBoundingClientRect()
+        const parts = [
+          ...screen
+            .getByRole('group', { name: 'Preview' })
+            .querySelectorAll('button'),
+          screen.getByRole('group', { name: 'In the inbox' }),
+          screen.getByTitle('Email preview')
+        ]
+
+        await waitFor(() => {
+          for (const part of parts) {
+            const box = part.getBoundingClientRect()
+            expect(box.left).toBeGreaterThanOrEqual(room.left)
+            expect(box.right).toBeLessThanOrEqual(room.right)
+          }
+        })
+        expect(editor.scrollWidth).toBeLessThanOrEqual(editor.clientWidth)
+      }
+    )
+
+    // Without room for every control, the bar takes a second row rather
+    // than squeeze one narrower than it is tall.
+    it('wraps rather than squeeze its controls in a 300px editor', async () => {
+      renderNarrow({}, 300)
+      await openPreviewFromBar()
+      const controls = visibleControls()
+      for (const control of controls) {
+        const { width, height } = control.getBoundingClientRect()
+        expect(width).toBeGreaterThanOrEqual(height)
+      }
+      expect(new Set(controls.map(middle)).size).toBeGreaterThan(1)
+    })
+
+    // The editor's 1px edge and the preview's 12px inset leave 26px less
+    // than the editor for the bar: 44rem is 730px, and 60rem 986px.
+    it.each([
+      { width: 728, labels: false, select: false },
+      { width: 732, labels: true, select: false },
+      { width: 984, labels: true, select: false },
+      { width: 988, labels: true, select: true }
+    ])(
+      'keeps one row in a $width px editor, labelled: $labels, Preview as a select: $select',
+      async ({ width, labels, select }) => {
+        renderNarrow({}, width)
+        await openPreviewFromBar()
+        const bar = screen.getByRole('group', { name: 'Preview' })
+
+        const label = within(bar).getByText('Back to editing')
+        expect(label.getBoundingClientRect().width > 1).toBe(labels)
+        // Whichever isn't shown is display: none, so out of the tree.
+        const picker = within(bar).queryByRole('combobox', {
+          name: 'Preview as'
+        })
+        const menu = within(bar).queryByRole('button', { name: 'Preview as' })
+        expect(picker !== null).toBe(select)
+        expect(menu !== null).toBe(!select)
+        const middles = visibleControls().map(middle)
+        expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(4)
+      }
+    )
 
     it('previews as a recipient from its icon’s menu', async () => {
       const onRenderPreview = renderNarrow()

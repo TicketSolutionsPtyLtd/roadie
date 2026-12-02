@@ -70,6 +70,24 @@ describe('Editor email canvas', () => {
     )
   })
 
+  // The canvas is the email's page, so the frame shows around it, under the
+  // Preview text above it as well as below it.
+  it.each([900, 390])(
+    'leaves the frame showing above and below a %ipx editor’s canvas',
+    async (width) => {
+      const { textbox: canvas } = await columnBoxes(width)
+      const editor = screen
+        .getByRole('textbox', { name: LABEL })
+        .closest('[data-slot="editor"]')!
+        .getBoundingClientRect()
+      const hint = screen
+        .getByText('About 40 to 90 characters show.')
+        .getBoundingClientRect()
+      expect(canvas.top - hint.bottom).toBeGreaterThanOrEqual(12)
+      expect(editor.bottom - canvas.bottom).toBeGreaterThanOrEqual(12)
+    }
+  )
+
   it('puts columns side by side at email width', async () => {
     const { boxes } = await columnBoxes(900)
     expect(boxes[0]!.top).toBe(boxes[1]!.top)
