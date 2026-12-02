@@ -562,19 +562,30 @@ describe('Calendar layout', () => {
   )
 
   // December 2026 fills five weeks, so its sixth holds only outside days.
-  it.each(['w-97.5', 'w-200'])(
-    'holds six weeks without outside days in a five-week month at %s',
-    (width) => {
-      const frame = serverHeight(width, <Calendar fixedWeeks />)
+  it.each([
+    ['days', 'w-97.5', {}],
+    ['days', 'w-200', {}],
+    ['tiles', 'w-97.5', { getDayContent: price }],
+    ['tiles', 'w-200', { getDayContent: price }]
+  ] as const)(
+    'holds six weeks of %s without outside days in a five-week month at %s',
+    (_, width, props) => {
+      const frame = serverHeight(width, <Calendar fixedWeeks {...props} />)
       render(
         <div className={width}>
-          <Calendar fixedWeeks today='2026-12-01' />
+          <Calendar fixedWeeks {...props} today='2026-12-01' />
         </div>
       )
       const height = document
         .querySelector('[data-slot="calendar"]')!
         .getBoundingClientRect().height
       expect(Math.abs(height - frame)).toBeLessThan(1)
+      // The sixth week's cells hold their room but show nothing.
+      const lastWeek = Array.from(screen.getAllByRole('row')).at(-1)!
+      const shown = Array.from(lastWeek.querySelectorAll('td *')).filter(
+        (element) => element.checkVisibility({ visibilityProperty: true })
+      )
+      expect(shown).toEqual([])
     }
   )
 
