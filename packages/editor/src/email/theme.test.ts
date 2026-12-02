@@ -57,4 +57,17 @@ describe('emailTheme', () => {
       emailTheme({ accent: '#5f270f', link: '#123456', button: '#abcdef' })
     ).toMatchObject({ accent: '#5f270f', link: '#123456', button: '#abcdef' })
   })
+
+  it('rounds buttons to a pill, as Roadie does, unless the theme sets a radius in pixels', () => {
+    expect(defaultEmailTheme.buttonRadius).toBe('9999px')
+    expect(emailTheme({ buttonRadius: '6px' }).buttonRadius).toBe('6px')
+    expect(emailTheme({ buttonRadius: '0px' }).buttonRadius).toBe('0px')
+  })
+
+  it.each(['6', '1em', '6px;color:red', ''])(
+    'refuses a button radius of %j',
+    (buttonRadius) => {
+      expect(() => emailTheme({ buttonRadius })).toThrow(TypeError)
+    }
+  )
 })

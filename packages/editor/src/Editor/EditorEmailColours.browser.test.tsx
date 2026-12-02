@@ -192,6 +192,70 @@ describe('Editor email colours', () => {
   })
 })
 
+describe('Editor email buttons', () => {
+  it('draws each button as a pill 48px tall, as Roadie draws a large button', async () => {
+    const { styleOf } = await renderEmail()
+    for (const label of ['Get tickets', 'Lineup', 'Set times']) {
+      const look = styleOf(label)
+      const { height } = screen
+        .getByText(label)
+        .closest('[data-type="button"]')!
+        .getBoundingClientRect()
+      expect([label, height]).toEqual([label, 48])
+      expect(parseFloat(look.borderTopLeftRadius)).toBeGreaterThanOrEqual(24)
+      // A normal button's border is part of its 24px.
+      expect(
+        parseFloat(look.paddingInlineStart) +
+          parseFloat(look.borderInlineStartWidth)
+      ).toBe(24)
+      expect(look.fontSize).toBe('16px')
+      expect(look.fontWeight).toBe('700')
+    }
+  })
+
+  it('rounds each button to the theme’s radius', async () => {
+    const { styleOf } = await renderEmail({ theme: { buttonRadius: '6px' } })
+    for (const label of ['Get tickets', 'Lineup', 'Set times']) {
+      expect(styleOf(label).borderTopLeftRadius).toBe('6px')
+    }
+  })
+
+  it('keeps a strong button’s label in its own colour when it’s selected', async () => {
+    const { styleOf } = await renderEmail()
+    const strong = screen
+      .getByText('Get tickets')
+      .closest<HTMLElement>('[data-type="button"]')!
+    const selection = getComputedStyle(strong, '::selection')
+    expect(selection.color).toBe(styleOf('Get tickets').color)
+    // Its highlight is a step off the fill, so selected text still shows.
+    const probe = document.createElement('span')
+    probe.style.color =
+      'color-mix(in oklch, var(--email-button-text) 30%, var(--email-button))'
+    strong.append(probe)
+    const highlight = getComputedStyle(probe).color
+    probe.remove()
+    expect(selection.backgroundColor).toBe(highlight)
+    expect(selection.backgroundColor).not.toBe(
+      styleOf('Get tickets').backgroundColor
+    )
+  })
+
+  it('leaves the text’s colours alone while a whole block is selected', async () => {
+    const { canvas } = await renderEmail()
+    // The class ProseMirror sets on the canvas for a whole-block selection,
+    // where it hides the text selection.
+    canvas.classList.add('ProseMirror-hideselection')
+    for (const element of [
+      screen.getByText('all ages'),
+      screen.getByText('Get tickets').closest('[data-type="button"]')!
+    ]) {
+      expect(getComputedStyle(element, '::selection').color).toBe(
+        getComputedStyle(element).color
+      )
+    }
+  })
+})
+
 describe('Editor email section looks', () => {
   // The look's classes come with the section settings, so the canvas's
   // markup is drawn here as the editor draws it.
