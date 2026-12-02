@@ -269,11 +269,14 @@ export function EditorBlockSettings({
     return () => cancelAnimationFrame(frame)
   }, [phone, from, editingItem, editor, block, attrs])
   // A step a setting opened, such as a list to pick from, for the block it
-  // opened on, so another block's settings start without it.
+  // opened on.
   const [step, setStep] = useState<{ from: number; view: SettingsView } | null>(
     null
   )
-  const view = step && step.from === from ? step.view : null
+  // Closed, or on another block, it's dropped, so the settings open as
+  // themselves next time rather than on a step left with stale picks.
+  if (step && (!open || step.from !== from)) setStep(null)
+  const view = step && open && step.from === from ? step.view : null
   // A step hides what held focus, so its Back takes it.
   const backRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {

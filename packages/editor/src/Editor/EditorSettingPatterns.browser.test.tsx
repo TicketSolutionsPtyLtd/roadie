@@ -303,6 +303,24 @@ describe('Editor setting patterns', () => {
     ).toBeVisible()
   })
 
+  it('opens the settings, not a step left open, when they open again', async () => {
+    const { drawer } = await openSettings()
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: 'Choose events' })
+    )
+    await pickerOpened()
+
+    // Another block closes the drawer, as it has no settings.
+    await userEvent.click(screen.getByText('Doors 7pm'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBe(null))
+    await userEvent.keyboard('{End}{ArrowDown}{Enter}')
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Featured events settings' })
+    ).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Choose events' })).toBe(null)
+  })
+
   it('goes back to the settings on Escape, keeping the drawer open', async () => {
     const { drawer } = await openSettings()
     await userEvent.click(
