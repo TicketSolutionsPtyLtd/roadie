@@ -86,11 +86,15 @@ const pageWith = (attrs: Record<string, unknown>): EditorValue => ({
   }
 })
 
-function renderPage(attrs: Record<string, unknown> = {}) {
+function renderPage(
+  attrs: Record<string, unknown> = {},
+  { readOnly = false } = {}
+) {
   const onValueChange = vi.fn()
   render(
     <Editor
       aria-label={LABEL}
+      readOnly={readOnly}
       extensions={[featured]}
       defaultValue={pageWith(attrs)}
       onValueChange={onValueChange}
@@ -186,6 +190,23 @@ describe('Editor block content', () => {
     expect(
       await screen.findByRole('dialog', { name: 'Featured events settings' })
     ).toBeVisible()
+  })
+
+  it('offers no settings in an editor that can’t be edited', async () => {
+    renderPage({ source: 'none' }, { readOnly: true })
+    const block = await screen.findByRole('group', { name: 'Featured events' })
+    expect(within(block).getByText('No events chosen')).toBeVisible()
+    expect(within(block).queryByRole('button')).toBe(null)
+
+    await userEvent.hover(block)
+
+    // Its label stays hidden, and holds no Settings.
+    expect(screen.getByText('Featured events')).not.toBeVisible()
+    expect(
+      screen.queryByLabelText('Featured events settings', {
+        selector: 'button'
+      })
+    ).toBe(null)
   })
 
   it('shows a filled block’s own view', async () => {

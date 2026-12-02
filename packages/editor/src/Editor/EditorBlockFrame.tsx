@@ -3,7 +3,7 @@
 import { type ReactNode, use } from 'react'
 
 import { SlidersHorizontalIcon } from '@phosphor-icons/react'
-import { NodeViewWrapper } from '@tiptap/react'
+import { NodeViewWrapper, useEditorState } from '@tiptap/react'
 
 import { Badge } from '@oztix/roadie-components/badge'
 import { Button } from '@oztix/roadie-components/button'
@@ -33,12 +33,18 @@ export function EditorBlockFrame({
   const { attrs } = view.node
   const status = block.status?.(attrs)
   const content = block.content?.(attrs)
-  const openSettings = block.settings?.length
-    ? () => {
-        const at = view.getPos()
-        if (at !== undefined) context?.editSettingsAt(at)
-      }
-    : undefined
+  // A read-only editor opens no settings, so it offers none.
+  const editable = useEditorState({
+    editor: view.editor,
+    selector: ({ editor }) => editor.isEditable
+  })
+  const openSettings =
+    editable && block.settings?.length
+      ? () => {
+          const at = view.getPos()
+          if (at !== undefined) context?.editSettingsAt(at)
+        }
+      : undefined
   return (
     <>
       {content?.type === 'dynamic' ? (
