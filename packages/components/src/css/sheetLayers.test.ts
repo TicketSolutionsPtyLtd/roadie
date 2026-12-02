@@ -29,6 +29,8 @@ const UNLAYERED: Record<string, Record<string, string>> = {
       "The grip and add button on a phone must beat their btn class's",
     "[data-email] [data-type='button'].emphasis-":
       'An email button must beat the emphasis-* class it restyles',
+    "[data-email] [data-type='button'] {":
+      "An email button's theme radius must beat its rounded-* class",
     "[data-email] [data-type='section']:is(.emphasis-subtle, .emphasis-strong)":
       'A filled band must beat the emphasis-* class it restyles',
     "[data-email] [data-slot='editor-variable']":
