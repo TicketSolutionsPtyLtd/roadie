@@ -458,6 +458,29 @@
     [data-slot='editor-section-settings'] {
     visibility: hidden;
   }
+
+  /* Beside a rule's badge, Settings takes no room while it hides, so the pill
+     is the badge's width. Its wrapper is a span with no classes of its own. */
+  [data-email] span[data-slot='editor-section-settings'] {
+    display: none;
+  }
+
+  [data-email]
+    [data-type='section']:hover
+    > [data-slot='editor-section-toolbar']
+    span[data-slot='editor-section-settings'],
+  [data-email]
+    [data-slot='editor-section-toolbar'][data-active]
+    span[data-slot='editor-section-settings'] {
+    display: contents;
+  }
+
+  [data-email][contenteditable='false']
+    [data-type='section']
+    > [data-slot='editor-section-toolbar']
+    span[data-slot='editor-section-settings'] {
+    display: none;
+  }
 }
 
 @layer components {

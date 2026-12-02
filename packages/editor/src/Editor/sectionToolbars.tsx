@@ -16,10 +16,11 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { createRoot } from 'react-dom/client'
 
 import { Badge } from '@oztix/roadie-components/badge'
-import { IconButton } from '@oztix/roadie-components/button'
+import { Button } from '@oztix/roadie-components/button'
 
 import { type ShowWhen, showWhenLabel, showWhenRule } from '../schema/showWhen'
 import type { EditorVariable } from '../schema/variables'
+import { BlockSelection } from './blockSelection'
 
 type SectionToolbarOptions = {
   variables: () => readonly EditorVariable[] | undefined
@@ -65,18 +66,29 @@ function SectionToolbar({ rule, label, open }: Shown) {
             : showWhenLabel(rule, label)}
         </Badge>
       ) : null}
-      <IconButton
-        size='xs'
-        emphasis='subtler'
-        aria-label='Section settings'
-        tabIndex={-1}
-        data-slot={rule ? 'editor-section-settings' : undefined}
-        // A press would otherwise move the caret before the click.
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={open}
-      >
-        <SlidersHorizontalIcon weight='bold' className='size-4' aria-hidden />
-      </IconButton>
+      {/* Named, so it's plain which box the Settings are for. Beside a
+          badge, its unstyled wrapper is what hides, taking no room. */}
+      <span data-slot={rule ? 'editor-section-settings' : undefined}>
+        <span className='flex items-center gap-1'>
+          <span className='ps-2 text-xs font-medium text-subtle'>Section</span>
+          <Button
+            size='xs'
+            emphasis='subtler'
+            aria-label='Section settings'
+            tabIndex={-1}
+            // A press would otherwise move the caret before the click.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={open}
+          >
+            <SlidersHorizontalIcon
+              weight='bold'
+              className='size-4'
+              aria-hidden
+            />
+            Settings
+          </Button>
+        </span>
+      </span>
     </div>
   )
 }
@@ -84,9 +96,14 @@ function SectionToolbar({ rule, label, open }: Shown) {
 const roots = new WeakMap<Node, { unmount: () => void }>()
 const toolbars = new WeakMap<Element, () => number | undefined>()
 
-// The top-level section holding the caret, or selected whole.
+// The top-level section holding the caret, or selected whole, as a node or
+// as a block.
 function activeSection({ selection }: EditorState) {
-  if (selection instanceof NodeSelection && selection.$from.depth === 0) {
+  if (
+    (selection instanceof NodeSelection ||
+      selection instanceof BlockSelection) &&
+    selection.$from.depth === 0
+  ) {
     return selection.from
   }
   return selection.$from.depth > 0 ? selection.$from.before(1) : null
