@@ -285,12 +285,12 @@ import type { EditorSection } from '@oztix/roadie-editor/extensions'
   field for each:
   - `text`: a line, or a few with `multiline`.
   - `choice`: its `options` as buttons, or a select past three, with
-    `defaultValue` chosen while its attr is unset. An option takes an `icon`
-    and a `description`; once one has a description, the options show as a
-    list of rows, picked with a click, or the arrows and Enter or Space. A
-    count, such as how many events to show, is a `choice` of numbers, and a
-    layout, such as Card or List, a `choice` too: up to three show as a
-    segmented control.
+    `defaultValue` chosen while its attr is unset. An option takes an `icon`,
+    shown in the buttons or rows but not a select, and a `description`; once
+    one has a description, the options show as a list of rows, picked with
+    a click, or the arrows and Enter or Space. A count, such as how
+    many events to show, is a `choice` of numbers, and a layout, such as
+    Card or List, a `choice` too: up to three show as a segmented control.
   - `image`: `{ src, alt }`, from a link or, with `onUploadImage`, an upload.
   - `action`: `{ label, href }`, such as a button.
   - `list`: items to add, remove, and drag or move to reorder, each in its

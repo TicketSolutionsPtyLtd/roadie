@@ -116,7 +116,10 @@ export function reactNodeView(component: ComponentType<EditorNodeViewProps>) {
 export type EditorSettingOption = {
   value: string
   label: string
-  /** A bold Phosphor icon shown with its label. */
+  /**
+   * A bold Phosphor icon shown with its label, in the buttons or the rows.
+   * A select shows the label alone.
+   */
   icon?: Icon
   /**
    * A line under its label. Once any option has one, the choice shows as a
