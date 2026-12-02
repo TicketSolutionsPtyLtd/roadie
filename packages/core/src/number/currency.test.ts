@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import { normalizeMinusSign } from '../dataviz/format'
-import { type CurrencyFormatOptions, currencyFormat } from './currency'
+import {
+  type CurrencyFormatOptions,
+  type FormatCurrencyOptions,
+  currencyFormat,
+  formatCurrency
+} from './currency'
 
 describe('currencyFormat', () => {
   afterEach(() => vi.restoreAllMocks())
@@ -30,20 +35,7 @@ describe('currencyFormat', () => {
     [{ currency: 'NZD', compact: true }, 1_234_567, 'NZD 1.2M'],
     [{ currency: 'NZD', compact: true }, 12_000, 'NZD 12K'],
     [{ currency: 'NZD' }, -0.001, 'NZD 0.00'],
-    [{ compact: true }, -0.01, '$0'],
-    [{ currencyDisplay: 'symbol' }, 344.9, '$344.90'],
-    [{ currencyDisplay: 'code' }, 344.9, 'AUD 344.90'],
-    [{ currencyDisplay: 'code' }, -344.9, '-AUD 344.90'],
-    [{ currencyDisplay: 'code' }, -0.001, 'AUD 0.00'],
-    [{ currencyDisplay: 'code', compact: true }, 1_234_567, 'AUD 1.2M'],
-    [
-      { currencyDisplay: 'code', trailingZeroDisplay: 'stripIfInteger' },
-      50,
-      'AUD 50'
-    ],
-    [{ currencyDisplay: 'code', currency: 'nzd' }, 50, 'NZD 50.00'],
-    [{ currencyDisplay: 'code', currency: 'JPY' }, 1234.5, 'JPY 1,235'],
-    [{ currencyDisplay: 'code', currency: 'dollars' }, 50, 'AUD 50.00']
+    [{ compact: true }, -0.01, '$0']
   ])('reads %o %s as %s', (options, value, expected) => {
     const text = new Intl.NumberFormat('en-AU', currencyFormat(options))
       .format(value)
@@ -57,19 +49,6 @@ describe('currencyFormat', () => {
     expect(read({})).toBe('$1,200.00')
     expect(read({ currency: 'aud' })).toBe('$1,200.00')
     expect(read({ currency: 'NZD' })).toBe('NZ$1,200.00')
-  })
-
-  it('names the code in each locale’s own place', () => {
-    const read = (locale: string, currency?: string) =>
-      new Intl.NumberFormat(
-        locale,
-        currencyFormat({ currencyDisplay: 'code', currency })
-      )
-        .format(344.9)
-        .replace(/\u00a0/g, ' ')
-    expect(read('en-US')).toBe('AUD 344.90')
-    expect(read('de-DE')).toBe('344,90 AUD')
-    expect(read('en-US', 'NZD')).toBe('NZD 344.90')
   })
 
   it('lets older Safari build a compact format for any currency', () => {
@@ -112,12 +91,42 @@ describe('currencyFormat', () => {
     const untyped = { currency: null } as unknown as CurrencyFormatOptions
     expect(currencyFormat(untyped)).toEqual(currencyFormat())
   })
+})
 
-  it('keeps the symbol when an untyped caller passes no display', () => {
-    const untyped = {
-      currencyDisplay: null
-    } as unknown as CurrencyFormatOptions
-    expect(currencyFormat(untyped)).toEqual(currencyFormat())
+describe('formatCurrency', () => {
+  it.each<[FormatCurrencyOptions, number, string]>([
+    [{}, 344.9, '$344.90'],
+    [{}, -344.9, '-$344.90'],
+    [{ currency: 'NZD' }, 50, 'NZD 50.00'],
+    [{ showCountry: false }, 344.9, '$344.90'],
+    [{ showCountry: true }, 344.9, 'A$344.90'],
+    [{ showCountry: true }, -344.9, '-A$344.90'],
+    [{ showCountry: true }, -0.001, 'A$0.00'],
+    [{ showCountry: true }, 1_234_567.5, 'A$1,234,567.50'],
+    [{ showCountry: true, compact: true }, 1_234_567, 'A$1.2M'],
+    [{ showCountry: true, trailingZeroDisplay: 'stripIfInteger' }, 50, 'A$50'],
+    [{ showCountry: true, decimals: 0 }, 19.95, 'A$20'],
+    [{ showCountry: true, currency: 'nzd' }, 50, 'NZ$50.00'],
+    [{ showCountry: true, currency: 'USD' }, 20, 'US$20.00'],
+    [{ showCountry: true, currency: 'GBP' }, 12, '£12.00'],
+    [{ showCountry: true, currency: 'JPY' }, 1234.5, 'JP¥1,235'],
+    [{ showCountry: true, currency: 'dollars' }, 50, 'A$50.00']
+  ])('reads %o %s as %s', (options, value, expected) => {
+    expect(formatCurrency(value, options).replace(/\u00a0/g, ' ')).toBe(
+      expected
+    )
+  })
+
+  it('keeps the house symbol when an untyped caller passes a truthy string', () => {
+    const untyped = { showCountry: 'yes' } as unknown as FormatCurrencyOptions
+    expect(formatCurrency(344.9, untyped)).toBe('$344.90')
+  })
+
+  it('reads an amount that is not a finite number as not available', () => {
+    expect(formatCurrency(Number.NaN)).toBe('Not available')
+    expect(formatCurrency(Infinity, { showCountry: true })).toBe(
+      'Not available'
+    )
   })
 })
 

@@ -6,7 +6,7 @@ import {
 } from './places'
 
 export type CurrencyFormatOptions = {
-  /** An ISO 4217 code. Dollars read as `$` unless `currencyDisplay` is `code`; in `en-AU`, any other code names itself. @default 'AUD' */
+  /** An ISO 4217 code. Dollars read as `$`; in `en-AU`, any other code names itself. @default 'AUD' */
   currency?: string
   /** Decimal places, from none to four. @default the currency's own, 2 for dollars */
   decimals?: number
@@ -14,8 +14,11 @@ export type CurrencyFormatOptions = {
   trailingZeroDisplay?: TrailingZeroDisplay
   /** Short form with at most one decimal place. Intl capitalises the suffix: $1.2M, not formatValue's $1.2m. */
   compact?: boolean
-  /** `code` names any currency by its ISO code, AUD 344.90, for the total of a tax invoice, receipt, or order email, or of a page where the event or the buyer is outside Australia. @default 'symbol' */
-  currencyDisplay?: 'symbol' | 'code'
+}
+
+export type FormatCurrencyOptions = CurrencyFormatOptions & {
+  /** Names which dollars: A$344.90, NZ$50.00, US$20.00. For the total of a tax invoice, receipt, or order email, or of a page where the event or the buyer is outside Australia. @default false */
+  showCountry?: boolean
 }
 
 // NumberFlow's format prop rejects scientific and engineering notation.
@@ -54,16 +57,24 @@ function currencyMinorUnits(code: string) {
 /**
  * How money reads, as options for `Intl.NumberFormat` or NumberFlow's
  * `format`, in the caller's locale: the symbol, decimal places, trimmed
- * whole amounts, the compact form, and the code in place of the symbol. A
- * code that isn't three letters reads as dollars.
+ * whole amounts, and the compact form. A code that isn't three letters
+ * reads as dollars. For a finished string, use `formatCurrency`.
  */
-export function currencyFormat({
-  currency = HOUSE_CURRENCY,
-  decimals,
-  trailingZeroDisplay = 'auto',
-  compact = false,
-  currencyDisplay = 'symbol'
-}: CurrencyFormatOptions = {}): CurrencyFormat {
+export function currencyFormat(
+  options: CurrencyFormatOptions = {}
+): CurrencyFormat {
+  return moneyOptions(options, false)
+}
+
+function moneyOptions(
+  {
+    currency = HOUSE_CURRENCY,
+    decimals,
+    trailingZeroDisplay = 'auto',
+    compact = false
+  }: CurrencyFormatOptions,
+  showCountry: boolean
+): CurrencyFormat {
   const requested =
     typeof currency === 'string' ? currency.toUpperCase() : HOUSE_CURRENCY
   const units = currencyMinorUnits(requested)
@@ -72,11 +83,7 @@ export function currencyFormat({
     style: 'currency',
     currency: code,
     currencyDisplay:
-      currencyDisplay === 'code'
-        ? 'code'
-        : code === HOUSE_CURRENCY
-          ? 'narrowSymbol'
-          : 'symbol',
+      code === HOUSE_CURRENCY && !showCountry ? 'narrowSymbol' : 'symbol',
     ...zeroWithoutMinus
   }
   // Older Safari throws when the maximum is under the currency's minimum.
@@ -89,6 +96,33 @@ export function currencyFormat({
     }
   const places = decimalPlaces(decimals) ?? units ?? 2
   return { ...symbol, ...fractionDigits(places, trailingZeroDisplay) }
+}
+
+// International English names each dollar by its country (A$, NZ$, US$) and
+// keeps £ and €, as the Australian Government Style Manual writes them; en-AU
+// has no form that writes A$.
+const HOUSE_LOCALE = 'en-AU'
+const COUNTRY_LOCALE = 'en-001'
+
+/**
+ * An amount as the house writes it: $344.90 by default, or A$344.90 with
+ * `showCountry`. Any other currency names itself (NZD 50.00), or its country
+ * (NZ$50.00) with `showCountry`. An amount that isn't a finite number reads
+ * "Not available".
+ */
+export function formatCurrency(
+  amount: number,
+  { showCountry = false, ...options }: FormatCurrencyOptions = {}
+): string {
+  if (!Number.isFinite(amount)) return 'Not available'
+  const country = showCountry === true
+  return intlFormatter(
+    Intl.NumberFormat,
+    country ? COUNTRY_LOCALE : HOUSE_LOCALE,
+    moneyOptions(options, country)
+  )
+    .format(amount)
+    .replace(/\u2212/g, '-')
 }
 
 export const isHouseCurrency = (code: string) =>
