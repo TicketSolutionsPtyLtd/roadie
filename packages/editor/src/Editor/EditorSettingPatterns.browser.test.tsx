@@ -7,6 +7,8 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
+import { recordFields } from '@oztix/roadie-core/records'
+
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import {
@@ -28,6 +30,25 @@ beforeAll(() => {
   document.head.append(style)
 })
 afterAll(() => style.remove())
+
+const names = [
+  'Marzipan Thunderclap',
+  'Ochre Kite Weekender',
+  'Lampshade Disco'
+]
+const venues = ['Kazoo Hollow Room', 'Antler Kettle Hall']
+// Enough for more than one page, so a search finds what isn't on screen.
+const events = Array.from({ length: 60 }, (_, index) => ({
+  id: `event-${index}`,
+  name: `${names[index % names.length]} ${Math.floor(index / names.length) + 1}`,
+  venue: venues[index % venues.length]!
+}))
+
+const field = recordFields()
+const fields = [
+  field.text('name', { label: 'Event' }),
+  field.text('venue', { label: 'Venue' })
+]
 
 function FeaturedView({ node }: EditorNodeViewProps) {
   return (
@@ -69,6 +90,16 @@ const featured: EditorBlock = {
         { value: '6', label: '6' },
         { value: '9', label: '9' }
       ]
+    },
+    {
+      name: 'events',
+      label: 'Events',
+      type: 'records',
+      data: events,
+      fields,
+      row: { title: 'name', description: 'venue' },
+      recordName: { one: 'event', other: 'events' },
+      max: 3
     }
   ],
   node: Node.create({
@@ -77,7 +108,8 @@ const featured: EditorBlock = {
     atom: true,
     addAttributes: () => ({
       layout: { default: 'card' },
-      count: { default: '3' }
+      count: { default: '3' },
+      events: { default: [] }
     }),
     parseHTML: () => [{ tag: 'div[data-featured]' }],
     renderHTML: ({ HTMLAttributes }) => [
@@ -122,6 +154,9 @@ async function openSettings(attrs: Record<string, unknown> = {}) {
   return { drawer, onValueChange }
 }
 
+const pick = (picker: HTMLElement, title: string) =>
+  within(picker).getByRole('checkbox', { name: `Select ${title}` })
+
 const savedAttrs = (onValueChange: ReturnType<typeof vi.fn>) =>
   (onValueChange.mock.lastCall![0] as EditorValue).doc.content![1]!.attrs
 
@@ -165,5 +200,99 @@ describe('Editor setting patterns', () => {
       ['6', 'true'],
       ['9', 'false']
     ])
+  })
+
+  it('adds, removes and limits the records chosen, keeping picks across a search', async () => {
+    const { drawer, onValueChange } = await openSettings({
+      events: ['event-1']
+    })
+    const chosen = () =>
+      within(drawer)
+        .getAllByRole('button', { name: /^Remove / })
+        .map((remove) => remove.getAttribute('aria-label'))
+    expect(chosen()).toEqual(['Remove Ochre Kite Weekender 1'])
+
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: 'Choose events' })
+    )
+    const picker = await screen.findByRole('dialog', { name: 'Choose events' })
+    expect(pick(picker, 'Ochre Kite Weekender 1')).toBeChecked()
+    await userEvent.click(pick(picker, 'Marzipan Thunderclap 1'))
+    const search = within(picker).getByRole('combobox', {
+      name: 'Search and filter'
+    })
+    await userEvent.type(search, 'Lampshade')
+    // Closes the suggestions, which hold the list inert while open.
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('dialog', { name: 'Choose events' })).toBe(picker)
+    await expect
+      .poll(() => within(picker).queryByText('Marzipan Thunderclap 1'))
+      .toBe(null)
+    // A narrow header gives a focused search its own row, so leaving it
+    // moves the records; leave it first, as a click there would mid-press.
+    search.blur()
+    await userEvent.click(pick(picker, 'Lampshade Disco 1'))
+    await userEvent.clear(search)
+    await expect
+      .poll(() => pick(picker, 'Marzipan Thunderclap 1'))
+      .toBeChecked()
+    expect(pick(picker, 'Lampshade Disco 2')).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    )
+    await userEvent.click(within(picker).getByRole('button', { name: 'Done' }))
+
+    await waitFor(() =>
+      expect(chosen()).toEqual([
+        'Remove Ochre Kite Weekender 1',
+        'Remove Marzipan Thunderclap 1',
+        'Remove Lampshade Disco 1'
+      ])
+    )
+    expect(savedAttrs(onValueChange)).toMatchObject({
+      events: ['event-1', 'event-0', 'event-2']
+    })
+    await userEvent.click(
+      within(drawer).getByRole('button', {
+        name: 'Remove Marzipan Thunderclap 1'
+      })
+    )
+    await waitFor(() =>
+      expect(savedAttrs(onValueChange)).toMatchObject({
+        events: ['event-1', 'event-2']
+      })
+    )
+  })
+
+  it('keeps the picks on Done and drops them on Back', async () => {
+    const { drawer, onValueChange } = await openSettings()
+    const choose = within(drawer).getByRole('button', { name: 'Choose events' })
+
+    await userEvent.click(choose)
+    let picker = await screen.findByRole('dialog', { name: 'Choose events' })
+    expect(within(picker).getByRole('button', { name: 'Back' })).toHaveFocus()
+    await userEvent.click(pick(picker, 'Marzipan Thunderclap 1'))
+    await userEvent.click(within(picker).getByRole('button', { name: 'Back' }))
+
+    await waitFor(() => expect(choose).toHaveFocus())
+    expect(within(drawer).queryByRole('button', { name: /^Remove / })).toBe(
+      null
+    )
+    const savedEvents = () =>
+      onValueChange.mock.lastCall ? savedAttrs(onValueChange)?.events : []
+    expect(savedEvents()).toEqual([])
+
+    await userEvent.click(choose)
+    picker = await screen.findByRole('dialog', { name: 'Choose events' })
+    expect(pick(picker, 'Marzipan Thunderclap 1')).not.toBeChecked()
+    await userEvent.click(pick(picker, 'Lampshade Disco 1'))
+    await userEvent.click(within(picker).getByRole('button', { name: 'Done' }))
+
+    await waitFor(() =>
+      expect(savedAttrs(onValueChange)).toMatchObject({ events: ['event-2'] })
+    )
+    expect(
+      within(drawer).getByRole('button', { name: 'Remove Lampshade Disco 1' })
+    ).toBeVisible()
   })
 })

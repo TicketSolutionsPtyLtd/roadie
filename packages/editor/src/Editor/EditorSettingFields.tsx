@@ -27,6 +27,7 @@ import { isUnsafeHref } from '@oztix/roadie-core/utils'
 import type { EditorSetting } from '../extensions'
 import { isSafeImageSrc } from '../schema/imageSrc'
 import { EditorChoice } from './EditorChoice'
+import { RecordsField } from './EditorRecordsField'
 import { isImeEnter } from './imeEnter'
 
 type Attrs = Record<string, unknown>
@@ -661,6 +662,14 @@ export function SettingField(props: FieldProps & { inItem?: boolean }) {
   switch (setting.type) {
     case 'list':
       return <ListField {...props} setting={setting} />
+    case 'records':
+      return (
+        <RecordsField
+          setting={setting}
+          value={value}
+          onValueChange={onValueChange}
+        />
+      )
     case 'image':
       return <ImageFields {...props} label={setting.label} />
     case 'action':

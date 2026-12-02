@@ -12,6 +12,9 @@ import type { Icon } from '@phosphor-icons/react'
 import { type Editor, Node } from '@tiptap/core'
 import { type ReactNodeViewProps, ReactNodeViewRenderer } from '@tiptap/react'
 
+import type { ListLayoutConfig } from '@oztix/roadie-components/record-list'
+import type { RecordName, RecordsField } from '@oztix/roadie-components/records'
+
 import { EditorContext } from '../Editor/EditorContext'
 
 // Roadie's own Tiptap, so an app's blocks never install or drift from it.
@@ -122,6 +125,9 @@ export type EditorSettingOption = {
   description?: string
 }
 
+/** A record a `records` setting picks from, which it saves by `id`. */
+export type EditorRecord = { readonly id: string }
+
 /**
  * What an app block shows in the editor in place of its view, from its
  * attrs. Editor-only: it's never saved or sent.
@@ -191,6 +197,27 @@ export type EditorSetting = {
       itemLabel: string
       fields?: readonly EditorSetting[]
       item?: 'image' | 'action'
+      /** The most it takes. */
+      max?: number
+    }
+  | {
+      /**
+       * Records picked from a list with search, saved as their ids in the
+       * order chosen. The drawer shows the ones chosen, to remove or
+       * reorder, and Choose opens the list to pick from.
+       */
+      type: 'records'
+      /** Every record to pick from. */
+      data: readonly EditorRecord[]
+      /** What each record holds, as `RecordList` takes them. */
+      fields: readonly RecordsField[]
+      /**
+       * Which field each part of a row shows, as `RecordList` takes it. A
+       * chosen record shows its title and description.
+       */
+      row: ListLayoutConfig
+      /** What one and many are called, as in "Choose events". */
+      recordName: RecordName
       /** The most it takes. */
       max?: number
     }

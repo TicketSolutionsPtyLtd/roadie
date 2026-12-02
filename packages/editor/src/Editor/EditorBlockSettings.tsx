@@ -1,11 +1,12 @@
 'use client'
 
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 
+import { CaretLeftIcon } from '@phosphor-icons/react'
 import { NodeSelection } from '@tiptap/pm/state'
 import { type Editor as TiptapEditor, useEditorState } from '@tiptap/react'
 
-import { Button } from '@oztix/roadie-components/button'
+import { Button, IconButton } from '@oztix/roadie-components/button'
 import { Drawer } from '@oztix/roadie-components/drawer'
 
 import type { EditorSetting } from '../extensions'
@@ -13,6 +14,7 @@ import { SettingField, type UploadSettingImage } from './EditorSettingFields'
 import { itemElement } from './blockClick'
 import { focusEditor } from './focusEditor'
 import { makeRoomBeside, useRoomBeside } from './roomBeside'
+import { type SettingsView, SettingsViewContext } from './settingsView'
 import { useOnPhone } from './toolbarMode'
 import { type LiveEdit, setSelectedAttrs, useLiveEdit } from './useLiveEdit'
 
@@ -266,6 +268,19 @@ export function EditorBlockSettings({
     })
     return () => cancelAnimationFrame(frame)
   }, [phone, from, editingItem, editor, block, attrs])
+  // A step a setting opened, such as a list to pick from, for the block it
+  // opened on, so another block's settings start without it.
+  const [step, setStep] = useState<{ from: number; view: SettingsView } | null>(
+    null
+  )
+  const view = step && step.from === from ? step.view : null
+  // A step hides what held focus, so its Back takes it.
+  const backRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (view) backRef.current?.focus()
+  }, [view])
+  const showView = (next: SettingsView | null) =>
+    setStep(next && from !== null ? { from, view: next } : null)
   const lost = open && !block
   // Its block went, such as with a new value, so it mustn't reopen on the next.
   useEffect(() => {
@@ -283,35 +298,72 @@ export function EditorBlockSettings({
   const content = (
     <>
       <Drawer.Header className='flex items-center justify-between gap-2'>
-        <div className='grid gap-0.5'>
-          <Drawer.Title>{block.label} settings</Drawer.Title>
+        {view ? (
+          <IconButton
+            ref={backRef}
+            size='sm'
+            emphasis='subtler'
+            aria-label='Back'
+            onClick={view.onBack}
+          >
+            <CaretLeftIcon weight='bold' className='size-4' aria-hidden />
+          </IconButton>
+        ) : null}
+        <div className='grid flex-1 gap-0.5'>
+          {/* One title, so the drawer keeps its name through a step. */}
+          <Drawer.Title>
+            {view ? view.title : `${block.label} settings`}
+          </Drawer.Title>
           {/* Nothing waits on a save, so it says how to take changes back. */}
-          <Drawer.Description className='text-sm text-subtle'>
-            Changes apply as you go. Undo puts them back.
-          </Drawer.Description>
+          {view ? null : (
+            <Drawer.Description className='text-sm text-subtle'>
+              Changes apply as you go. Undo puts them back.
+            </Drawer.Description>
+          )}
         </div>
-        <Button size='sm' emphasis='strong' intent='accent' onClick={live.done}>
+        <Button
+          size='sm'
+          emphasis='strong'
+          intent='accent'
+          onClick={view ? view.onDone : live.done}
+        >
           Done
         </Button>
       </Drawer.Header>
-      <Drawer.Body ref={bodyRef} className='pb-6'>
-        <SettingsForm
-          key={selection.from}
-          {...block}
-          attrs={selection.node.attrs}
-          live={live}
-          onDone={live.done}
-          focusPath={focusSetting}
-          onEditItem={onEditItem}
-          uploadImage={uploadImage}
-        />
-      </Drawer.Body>
+      {/* Kept while a step shows, so the settings come back as they were.
+          The body's own class lands inside its scroll area, so a wrapper
+          hides it. */}
+      <div className={view ? 'hidden' : 'contents'}>
+        <Drawer.Body ref={bodyRef} className='pb-6'>
+          <SettingsViewContext value={showView}>
+            <SettingsForm
+              key={selection.from}
+              {...block}
+              attrs={selection.node.attrs}
+              live={live}
+              onDone={live.done}
+              focusPath={focusSetting}
+              onEditItem={onEditItem}
+              uploadImage={uploadImage}
+            />
+          </SettingsViewContext>
+        </Drawer.Body>
+      </div>
+      {view ? <Drawer.Body className='pb-6'>{view.body}</Drawer.Body> : null}
     </>
   )
   return (
     <Drawer
       open={open}
-      onOpenChange={live.onOpenChange}
+      onOpenChange={(next, details) => {
+        // Escape in a step goes back to the settings, dropping its changes.
+        if (!next && view && details.reason === 'escape-key') {
+          details.cancel()
+          view.onBack()
+          return
+        }
+        live.onOpenChange(next, details)
+      }}
       side={phone ? 'bottom' : 'right'}
       // The block shows its changes as they're made, so nothing covers it,
       // and the page stays usable, but Tab stays in the drawer.
