@@ -100,6 +100,8 @@ describe.each(LAYOUTS)(
       expect(
         screen.queryByRole('checkbox', { name: /^Select (page|loaded rows)$/ })
       ).toBeNull()
+      // Nothing to show until a record is picked.
+      expect(chosenToggle()).toBeDisabled()
       await userEvent.click(pick('Ocean Alley 1'))
       expect(pick('Ocean Alley 1')).toBeChecked()
       expect(chosenToggle()).toHaveTextContent('1 chosen')
@@ -157,6 +159,30 @@ describe.each(LAYOUTS)(
         })
       )
       expect(search).toHaveValue('Julia')
+    })
+
+    it('clears the search and closes the Chosen view in one press', async () => {
+      render(<Picker layout={layout} width={width} />)
+      const search = screen.getByRole('combobox', { name: 'Search and filter' })
+      await userEvent.type(search, 'Julia')
+      await userEvent.keyboard('{Escape}')
+      await userEvent.click(pick('Julia Jacklin 1'))
+      await userEvent.click(chosenToggle())
+      expect(
+        screen.getByRole('button', { name: /Remove Chosen/ })
+      ).toBeVisible()
+      // A DOM click: a narrow header widens the search as Clear takes focus, moving it.
+      screen.getByRole('button', { name: 'Clear' }).click()
+      // There the widened search also takes the count's place, so look for the chip.
+      await expect
+        .poll(() => screen.queryByRole('button', { name: /Remove Chosen/ }))
+        .toBeNull()
+      expect(search).toHaveValue('')
+      await expect
+        .poll(
+          () => screen.getAllByRole('checkbox', { name: /^Select / }).length
+        )
+        .toBe(shows.length)
     })
   }
 )
