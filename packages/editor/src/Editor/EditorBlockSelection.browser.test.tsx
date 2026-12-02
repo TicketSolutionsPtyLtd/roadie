@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { server, userEvent } from 'vitest/browser'
 
 import { pickMenuItem } from '@oztix/roadie-browser-testing'
+import { Dialog } from '@oztix/roadie-components/dialog'
 
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
@@ -473,6 +474,26 @@ describe('Editor email containers', () => {
     ).toBeVisible()
   })
 
+  it('selects the columns from a click between them', async () => {
+    const textbox = await renderNewsletter()
+    const columns = textbox.querySelector<HTMLElement>('[data-type=columns]')!
+    const [first, second] = Array.from(
+      columns.querySelectorAll<HTMLElement>('[data-type=column]'),
+      (column) => column.getBoundingClientRect()
+    )
+    const box = columns.getBoundingClientRect()
+    expect(second!.left).toBeGreaterThan(first!.right)
+
+    await userEvent.click(columns, {
+      position: {
+        x: (first!.right + second!.left) / 2 - box.left,
+        y: box.height / 2
+      }
+    })
+
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['columns']))
+  })
+
   it('still puts the caret in a section’s text from a click on it', async () => {
     const textbox = await renderNewsletter()
 
@@ -482,6 +503,42 @@ describe('Editor email containers', () => {
     expect(within(textbox).getByText('The lineup!')).toBeVisible()
     expect(selectedTypes(textbox)).toEqual([])
   })
+
+  it.each(['blockquote', 'ul'])(
+    'leaves a click in a %s’s gutter to the caret, outside the email',
+    async (tag) => {
+      render(
+        <Editor
+          aria-label={LABEL}
+          defaultValue={{
+            version: 1,
+            preset: 'blocks',
+            doc: {
+              type: 'doc',
+              content: [
+                { type: 'blockquote', content: [p('Gates 6pm')] },
+                {
+                  type: 'bulletList',
+                  content: [{ type: 'listItem', content: [p('Doors 7pm')] }]
+                }
+              ]
+            }
+          }}
+        />
+      )
+      const textbox = await screen.findByRole('textbox', { name: LABEL })
+      const block = textbox.querySelector<HTMLElement>(tag)!
+      const box = block.getBoundingClientRect()
+
+      // Its inline-start padding, beside its text.
+      await userEvent.click(block, { position: { x: 2, y: box.height / 2 } })
+
+      await expect
+        .poll(() => textbox.contains(document.activeElement))
+        .toBe(true)
+      expect(selectedTypes(textbox)).toEqual([])
+    }
+  )
 
   it('climbs from a block to its columns, then its section, on Escape', async () => {
     const textbox = await renderNewsletter()
@@ -501,5 +558,34 @@ describe('Editor email containers', () => {
     // The top: it stays, and the Escape goes on to whatever's around it.
     await userEvent.keyboard('{Escape}')
     expect(selectedTypes(textbox)).toEqual(['section'])
+  })
+
+  it('keeps a dialog around it open while Escape climbs, closing it at the top', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <Dialog defaultOpen onOpenChange={onOpenChange}>
+        <Dialog.Content>
+          <Dialog.Title>Compose</Dialog.Title>
+          <div style={{ width: 760 }}>
+            <Editor aria-label={LABEL} defaultValue={newsletter} />
+          </div>
+        </Dialog.Content>
+      </Dialog>
+    )
+    const textbox = await screen.findByRole('textbox', { name: LABEL })
+    await clickIntoEditor(within(textbox).getByText('Marri Lane'))
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['P']))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['columns']))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(selectedTypes(textbox)).toEqual(['section']))
+    expect(onOpenChange).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything())
+    )
   })
 })
