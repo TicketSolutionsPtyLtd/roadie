@@ -837,6 +837,11 @@ export function useRecordsState<Row extends object>({
         : (next: RecordSelection) => countSelected(next, matchingIds),
     [server, picking, resultCount, matchingIds]
   )
+  // A ref, so setShowChosen stays out of the selection's ticks, as the data does.
+  const latestSelection = useRef(selection)
+  useLayoutEffect(() => {
+    latestSelection.current = selection
+  })
   const picks = pickedCount(selection)
   const atLimit =
     selectionLimit !== undefined &&
@@ -944,8 +949,9 @@ export function useRecordsState<Row extends object>({
     if (!picking || value === (chosen !== null)) return
     if (value) {
       const { search, filters } = latestView().query
+      const picked = latestSelection.current
       setChosen({
-        ids: 'ids' in selection ? selection.ids : [],
+        ids: 'ids' in picked ? picked.ids : [],
         aside: { search, filters }
       })
       replaceDraft('')
