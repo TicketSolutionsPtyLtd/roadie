@@ -223,7 +223,7 @@ export type RecordsState<Row extends object = object> = {
   matchingRows: readonly RecordsRow<Row>[]
   /** Records can be selected, for bulk actions or by picking. */
   selectable: boolean
-  /** `selectable` is `'pick'`: always selecting, with picks kept out of sight. */
+  /** `selectable` is `'pick'`: always selecting, and keeping picks a search hides. */
   picking: boolean
   /** From `selectionLimit`. */
   selectionLimit?: number
@@ -837,11 +837,6 @@ export function useRecordsState<Row extends object>({
         : (next: RecordSelection) => countSelected(next, matchingIds),
     [server, picking, resultCount, matchingIds]
   )
-  // Read as the view opens, so opening it isn't a new function each tick.
-  const latestSelection = useRef(selection)
-  useLayoutEffect(() => {
-    latestSelection.current = selection
-  })
   const picks = pickedCount(selection)
   const atLimit =
     selectionLimit !== undefined &&
@@ -949,9 +944,8 @@ export function useRecordsState<Row extends object>({
     if (!picking || value === (chosen !== null)) return
     if (value) {
       const { search, filters } = latestView().query
-      const picked = latestSelection.current
       setChosen({
-        ids: 'ids' in picked ? picked.ids : [],
+        ids: 'ids' in selection ? selection.ids : [],
         aside: { search, filters }
       })
       replaceDraft('')
