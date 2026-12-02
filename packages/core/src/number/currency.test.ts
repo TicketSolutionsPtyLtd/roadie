@@ -60,12 +60,16 @@ describe('currencyFormat', () => {
   })
 
   it('names the code in each locale’s own place', () => {
-    const read = (locale: string) =>
-      new Intl.NumberFormat(locale, currencyFormat({ currencyDisplay: 'code' }))
+    const read = (locale: string, currency?: string) =>
+      new Intl.NumberFormat(
+        locale,
+        currencyFormat({ currencyDisplay: 'code', currency })
+      )
         .format(344.9)
         .replace(/\u00a0/g, ' ')
     expect(read('en-US')).toBe('AUD 344.90')
     expect(read('de-DE')).toBe('344,90 AUD')
+    expect(read('en-US', 'NZD')).toBe('NZD 344.90')
   })
 
   it('lets older Safari build a compact format for any currency', () => {
@@ -106,6 +110,13 @@ describe('currencyFormat', () => {
     expect(currencyFormat({ currency: 'not-a-code' })).toEqual(currencyFormat())
     // Untyped callers can pass null from a record.
     const untyped = { currency: null } as unknown as CurrencyFormatOptions
+    expect(currencyFormat(untyped)).toEqual(currencyFormat())
+  })
+
+  it('keeps the symbol when an untyped caller passes no display', () => {
+    const untyped = {
+      currencyDisplay: null
+    } as unknown as CurrencyFormatOptions
     expect(currencyFormat(untyped)).toEqual(currencyFormat())
   })
 })
