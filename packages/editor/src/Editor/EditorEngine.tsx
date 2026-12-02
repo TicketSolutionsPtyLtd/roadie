@@ -56,6 +56,7 @@ import {
   presetShapes
 } from '../schema/presetShapes'
 import { textVariables } from '../schema/variables'
+import { EditorBlockFrame } from './EditorBlockFrame'
 import { EditorBlockHandle } from './EditorBlockHandle'
 import { type BlockSettings, EditorBlockSettings } from './EditorBlockSettings'
 import { EditorBlocksDrawer } from './EditorBlocksDrawer'
@@ -569,6 +570,9 @@ export function EditorEngine({
   const [sections] = useState(() =>
     sectionsFor(preset, sectionsProp, appBlocks)
   )
+  const [appBlockByName] = useState(() =>
+    Object.fromEntries(appBlocks.map((block) => [block.node.name, block]))
+  )
   const [blocks] = useState(() => [...appBlocks, ...sections.map(sectionBlock)])
   const [blockLabels] = useState(() =>
     Object.fromEntries(blocks.map(({ node, label }) => [node.name, label]))
@@ -1032,6 +1036,16 @@ export function EditorEngine({
             <EditorPreheader editor={editor} className='px-6 py-3' />
           ) : null,
         hasSettings: hasAnySettings,
+        frameBlock: (props, view) => {
+          const block = appBlockByName[props.node.type.name]
+          return block ? (
+            <EditorBlockFrame block={block} view={props}>
+              {view}
+            </EditorBlockFrame>
+          ) : (
+            view
+          )
+        },
         editSettingsAt,
         editingItem: editingSettings ? editingItem : null,
         editingLink,

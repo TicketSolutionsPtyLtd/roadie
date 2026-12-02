@@ -4,12 +4,15 @@ import {
   type ComponentType,
   type ReactNode,
   createElement,
+  use,
   useEffect
 } from 'react'
 
 import type { Icon } from '@phosphor-icons/react'
 import { type Editor, Node } from '@tiptap/core'
 import { type ReactNodeViewProps, ReactNodeViewRenderer } from '@tiptap/react'
+
+import { EditorContext } from '../Editor/EditorContext'
 
 // Roadie's own Tiptap, so an app's blocks never install or drift from it.
 /**
@@ -90,7 +93,8 @@ export function reactNodeView(component: ComponentType<EditorNodeViewProps>) {
   function EditableOnly(props: EditorNodeViewProps) {
     const { editor, updateAttributes, deleteNode } = props
     useEffect(() => listenForHistoryKeys(editor), [editor])
-    return createElement(component, {
+    const frameBlock = use(EditorContext)?.frameBlock
+    const view = createElement(component, {
       ...props,
       updateAttributes: (attributes) => {
         if (editor.isEditable) updateAttributes(attributes)
@@ -99,12 +103,34 @@ export function reactNodeView(component: ComponentType<EditorNodeViewProps>) {
         if (editor.isEditable) deleteNode()
       }
     })
+    return frameBlock ? frameBlock(props, view) : view
   }
-  return ReactNodeViewRenderer(EditableOnly)
+  // Positioned, for the label the editor draws above an app block.
+  return ReactNodeViewRenderer(EditableOnly, { className: 'relative' })
 }
 
 /** One choice in a `choice` setting. */
 export type EditorSettingOption = { value: string; label: string }
+
+/**
+ * What an app block shows in the editor in place of its view, from its
+ * attrs. Editor-only: it's never saved or sent.
+ */
+export type EditorBlockContent =
+  /** Its view, as the page will draw it. */
+  | { type: 'filled' }
+  /** A placeholder for content filled later, such as for each recipient. */
+  | {
+      type: 'dynamic'
+      /** Says how it's filled, such as "Filled per recipient". */
+      label: string
+    }
+  /** A prompt to open its settings, while it has nothing to show. */
+  | {
+      type: 'empty'
+      label: string
+      description?: string
+    }
 
 /**
  * One of a block's settings, which its Settings drawer edits as one field.
@@ -185,6 +211,20 @@ export type EditorBlock = {
    * Settings, and Enter opens it on the selected block.
    */
   settings?: readonly EditorSetting[]
+  /**
+   * A short status for its label, which shows on the block while it's hovered
+   * or selected, such as "Per recipient". Editor-only: it's never saved or
+   * sent.
+   */
+  status?: (attrs: Readonly<Record<string, unknown>>) => string | undefined
+  /**
+   * What the editor shows for it, from its attrs: its view while `filled`
+   * or undefined, a placeholder while `dynamic`, or a prompt to open its
+   * settings while `empty`.
+   */
+  content?: (
+    attrs: Readonly<Record<string, unknown>>
+  ) => EditorBlockContent | undefined
 }
 
 /** One way a section can start, as a tile in the Blocks drawer and a choice in `/`. */

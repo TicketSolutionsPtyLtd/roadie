@@ -505,6 +505,26 @@
 }
 
 @layer components {
+  /* An app block's label, from EditorBlockFrame, shows while the block is
+     hovered or selected, and never in an editor that can't be edited. */
+  [data-slot='editor-block-label'] {
+    visibility: hidden;
+  }
+
+  [data-slot='editor-content']
+    .react-renderer:is(:hover, .ProseMirror-selectednode, [data-selected-block])
+    > [data-slot='editor-block-label'] {
+    visibility: visible;
+  }
+
+  [data-slot='editor-content']
+    .ProseMirror[contenteditable='false']
+    [data-slot='editor-block-label'] {
+    visibility: hidden;
+  }
+}
+
+@layer components {
   /* The cover takes clicks, so one selects the embed instead of playing it. */
   [data-slot='editor-embed'] {
     position: relative;
