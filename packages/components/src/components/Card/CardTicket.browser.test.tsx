@@ -313,10 +313,15 @@ describe.each(['raised', 'normal', 'subtle', 'subtler'] as const)(
 
 // The casters split at the line above the footer, which the footer's place
 // among the parts sets: a header and a body above it is the common ticket.
-describe('Card ticket, vertical, with several parts above the footer', () => {
-  it.each([2, 3, 4, 5])(
-    'casts no shadow across the mouth of either notch with %i parts above',
-    async (count) => {
+// A 312px card on auto is stacked.
+describe('Card ticket, stacked, with several parts above the footer', () => {
+  it.each(
+    (['vertical', 'auto'] as const).flatMap((direction) =>
+      [2, 3, 4, 5].map((count) => [direction, count] as const)
+    )
+  )(
+    'casts no shadow across the mouth of either notch on %s with %i parts above',
+    async (direction, count) => {
       const removeStill = useStylesheet(STILL)
       onTestFinished(removeStill)
       const { container } = render(
@@ -325,7 +330,12 @@ describe('Card ticket, vertical, with several parts above the footer', () => {
           className='dark'
           style={{ padding: 24, width: 360, background: `rgb(${BACKDROP})` }}
         >
-          <Card variant='ticket' emphasis='raised' onClick={() => {}}>
+          <Card
+            variant='ticket'
+            emphasis='raised'
+            direction={direction}
+            onClick={() => {}}
+          >
             {Array.from({ length: count }, (_, index) => (
               <Card.Content key={index}>
                 <p>Part {index + 1}</p>
