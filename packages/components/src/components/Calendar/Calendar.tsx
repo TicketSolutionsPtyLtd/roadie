@@ -240,20 +240,15 @@ export type CalendarView = 'month' | 'week'
 
 const emptyRange = (): CalendarDateRange => ({ start: null, end: null })
 
-// A day's size, which an empty cell holds too where a week must keep its row.
-const dayFrames = {
-  circle: 'mx-auto aspect-square w-full max-w-12',
-  tile: 'mx-auto aspect-square w-full max-w-16'
-}
-
 const dayVariants = cva(
   'relative grid w-full border tabular-nums is-interactive',
   {
     variants: {
       shape: {
-        circle: `${dayFrames.circle} place-content-center rounded-full text-sm`,
+        circle:
+          'mx-auto aspect-square max-w-12 place-content-center rounded-full text-sm',
         // Aspect ratio is a floor, so a tile grows to fit its content.
-        tile: `${dayFrames.tile} content-center justify-items-center gap-0.5 rounded-xl p-1 text-sm`,
+        tile: 'mx-auto aspect-square max-w-16 content-center justify-items-center gap-0.5 rounded-xl p-1 text-sm',
         week: 'mx-auto aspect-4/5 max-w-20 content-center justify-items-center gap-1 rounded-xl p-1 text-base'
       },
       look: {
@@ -891,17 +886,7 @@ export function Calendar(props: CalendarProps) {
     idSuffix = ''
   ) {
     const day = days.day(date, month, column)
-    if (!day)
-      return (
-        <td key={date} role='gridcell' className='p-0'>
-          {fixedWeeks && (
-            <div
-              aria-hidden='true'
-              className={dayFrames[tiles ? 'tile' : 'circle']}
-            />
-          )}
-        </td>
-      )
+    if (!day) return <td key={date} role='gridcell' className='p-0' />
     const { outside, selected, rangeStart, rangeEnd, previewBand } = day
     const content = getDayContent?.(date)
     const hasContent = content != null && content !== false && content !== ''

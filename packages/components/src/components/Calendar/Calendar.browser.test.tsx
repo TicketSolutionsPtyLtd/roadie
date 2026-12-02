@@ -561,35 +561,6 @@ describe('Calendar layout', () => {
     }
   )
 
-  it.each([
-    ['plain days', {}],
-    ['tiles', { getDayContent: () => '$29' }]
-  ])(
-    'keeps its height with fixedWeeks through months of six, five and four weeks, with %s',
-    (_, props) => {
-      const height = (month: string) => {
-        render(
-          <div className='w-97.5'>
-            <Calendar
-              today={TODAY}
-              defaultMonth={month}
-              fixedWeeks
-              {...props}
-            />
-          </div>
-        )
-        const { height } = document
-          .querySelector('[data-slot="calendar"]')!
-          .getBoundingClientRect()
-        cleanup()
-        return height
-      }
-      const sixWeeks = height('2026-11-01')
-      expect(height('2026-12-01')).toBe(sixWeeks)
-      expect(height('2027-02-01')).toBe(sixWeeks)
-    }
-  )
-
   it('puts months side by side where they fit', () => {
     render(
       <div className='w-200'>
