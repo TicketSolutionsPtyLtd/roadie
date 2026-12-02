@@ -14,7 +14,7 @@ export type CurrencyFormatOptions = {
   trailingZeroDisplay?: TrailingZeroDisplay
   /** Short form with at most one decimal place. Intl capitalises the suffix: $1.2M, not formatValue's $1.2m. */
   compact?: boolean
-  /** `code` names any currency by its ISO code, AUD 344.90, for the total on a tax invoice, receipt, or order email, or a page someone outside Australia may read. @default 'symbol' */
+  /** `code` names any currency by its ISO code, AUD 344.90, for the total of a tax invoice, receipt, or order email, or of a page where the event or the buyer is outside Australia. @default 'symbol' */
   currencyDisplay?: 'symbol' | 'code'
 }
 
