@@ -549,6 +549,8 @@ describe('Editor email block toolbar placement', () => {
       )
       const textbox = await screen.findByRole('textbox', { name: LABEL })
       await clickIntoEditor(within(textbox).getByText('Kazoo Hollow'))
+      // Its toolbar waits for the row to be selected.
+      await userEvent.keyboard('{Escape}{Escape}')
 
       const toolbar = await screen.findByRole('toolbar', {
         name: 'Columns actions'
@@ -588,6 +590,8 @@ describe('Editor email block toolbar placement', () => {
     )
     const textbox = await screen.findByRole('textbox', { name: LABEL })
     await clickIntoEditor(within(textbox).getByText('Kazoo Hollow'))
+    // Its toolbar waits for the row to be selected.
+    await userEvent.keyboard('{Escape}{Escape}')
 
     const toolbar = await screen.findByRole('toolbar', {
       name: 'Columns actions'
@@ -636,6 +640,8 @@ describe('Editor email block toolbar placement', () => {
     const target = within(textbox).getByText('Set 15')
     target.scrollIntoView({ block: 'center' })
     await clickIntoEditor(target)
+    // Its toolbar waits for the row to be selected.
+    await userEvent.keyboard('{Escape}{Escape}')
 
     const toolbar = await screen.findByRole('toolbar', {
       name: 'Columns actions'
@@ -695,6 +701,8 @@ describe('Editor email block toolbar placement', () => {
       )
       const textbox = await screen.findByRole('textbox', { name: LABEL })
       await clickIntoEditor(within(textbox).getByText('Velvet Kookaburra'))
+      // Its toolbar waits for the row to be selected.
+      await userEvent.keyboard('{Escape}{Escape}')
 
       const toolbar = await screen.findByRole('toolbar', {
         name: 'Columns actions'
@@ -766,6 +774,8 @@ describe('Editor email block toolbar placement', () => {
       )
       const textbox = await screen.findByRole('textbox', { name: LABEL })
       await clickIntoEditor(within(textbox).getByText('Gumleaf Static'))
+      // Its toolbar waits for the row to be selected.
+      await userEvent.keyboard('{Escape}{Escape}')
 
       const toolbar = await screen.findByRole('toolbar', {
         name: 'Columns actions'
@@ -803,6 +813,8 @@ describe('Editor email block toolbar placement', () => {
     )
     const textbox = await screen.findByRole('textbox', { name: LABEL })
     await clickIntoEditor(within(textbox).getByText('Ochre Kite'))
+    // Its toolbar waits for the row to be selected.
+    await userEvent.keyboard('{Escape}{Escape}')
 
     const toolbar = await screen.findByRole('toolbar', {
       name: 'Columns actions'
@@ -828,6 +840,8 @@ describe('Editor email block toolbar placement', () => {
     )
     const textbox = await screen.findByRole('textbox', { name: LABEL })
     await clickIntoEditor(within(textbox).getByText('Ochre Kite'))
+    // Its toolbar waits for the row to be selected.
+    await userEvent.keyboard('{Escape}{Escape}')
 
     const toolbar = await screen.findByRole('toolbar', {
       name: 'Columns actions'

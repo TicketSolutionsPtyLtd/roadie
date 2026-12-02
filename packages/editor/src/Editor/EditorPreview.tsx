@@ -144,14 +144,15 @@ export function EditorPreview({
   return (
     <div
       data-slot='editor-preview'
-      className='@container grid content-start gap-3 p-3'
+      className='@container grid grid-cols-[minmax(0,1fr)] content-start gap-3 p-3'
       onKeyDown={closeOnEscape}
     >
-      {/* One row on a phone: labels give way to icons, and Preview as to More. */}
+      {/* Labels give way to icons, and Preview as to a menu, as room runs out,
+          and the bar wraps before it would overflow. */}
       <div
         role='group'
         aria-label='Preview'
-        className='flex items-center gap-2'
+        className='flex flex-wrap items-center gap-2'
       >
         <Button ref={backRef} size='sm' emphasis='subtler' onClick={onClose}>
           <ArrowLeftIcon weight='bold' className='size-4' aria-hidden />
@@ -179,7 +180,9 @@ export function EditorPreview({
         </ToggleGroup>
         {recipients?.length ? (
           <>
-            <div className='flex min-w-0 items-center gap-2 @max-[34rem]:hidden'>
+            <div
+              className={cn('flex min-w-0 items-center gap-2', SELECT_HIDDEN)}
+            >
               <span id={previewAsId} className='shrink-0 text-sm text-subtle'>
                 Preview as
               </span>
@@ -211,7 +214,7 @@ export function EditorPreview({
                     size='sm'
                     emphasis='subtler'
                     aria-label='Preview as'
-                    className='@min-[34rem]:hidden'
+                    className={MENU_HIDDEN}
                   >
                     <UserSwitchIcon weight='bold' className='size-4' />
                   </IconButton>
@@ -269,8 +272,11 @@ export function EditorPreview({
   )
 }
 
-// Hidden visually, still named, so a phone's bar fits on one row.
-const NARROW_HIDDEN = '@max-[34rem]:sr-only'
+// Hidden visually, still named, below the room the labelled bar needs.
+const NARROW_HIDDEN = '@max-[44rem]:sr-only'
+// Preview as is a select where the whole labelled bar fits, else a menu.
+const SELECT_HIDDEN = '@max-[60rem]:hidden'
+const MENU_HIDDEN = '@min-[60rem]:hidden'
 
 // An inbox in a mail app's light or dark mode, whatever the app's own theme.
 const INBOX_SCHEME: Record<ColorScheme, string> = {

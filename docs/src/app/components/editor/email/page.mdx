@@ -201,11 +201,12 @@ it does in `renderEmail`.
 
 ### Previewing and sending a test
 
-With `onRenderPreview`, Preview, at the end of the docked toolbar's editing
-controls and in the floating toolbar's … menu, shows the email as it sends
-in place of the canvas. The host renders it: call `renderEmail` with the
-values it's given, on your server, since MJML needs Node, and resolve to its
-`html`. This page has no server, so it renders in the browser.
+With `onRenderPreview`, Preview shows the email as it sends in place of the
+canvas. On the docked toolbar it's the last button but any Unpin toolbar,
+never moves into More, and is labelled on a bar 448 pixels wide or more. The
+floating toolbar has it in its … menu. The host renders it: call
+`renderEmail` with the values it's given, on your server, since MJML needs
+Node, and resolve to its `html`. This page has no server, so it renders in the browser.
 
 - **Desktop** and **Phone** lay it out 600 and 375 pixels wide, as
   [`EmailHtmlField`](#html-emails) does, scaled down to fit a narrower
@@ -217,8 +218,9 @@ values it's given, on your server, since MJML needs Node, and resolve to its
 - **Preview as**, with `previewRecipients`, fills the merge tags with a
   recipient's values and shows only the sections their conditions allow. It
   starts on the first. Without recipients, merge tags show their fallbacks.
-  On a phone, the bar keeps to one row: its labels give way to icons, and
-  Preview as becomes an icon that opens a menu of the recipients.
+  As the editor narrows, the bar's labels give way to icons, and Preview as
+  becomes an icon that opens a menu of the recipients. The bar wraps to a
+  second row rather than overflow.
 - **Send test**, with `onSendTest`, asks for an address and calls it with
   the value, the address, and the recipient's values. Until the address is
   whole, it says what Send needs. A rejection's message shows under the
@@ -528,7 +530,7 @@ Each of these blocks has its own toolbar:
 
 - **A button**, with the caret in it: Button settings and Remove button, below
   it.
-- **Columns**, with the caret in them: a menu of 2, 3, or 4 columns, a
+- **Columns**, selected whole: a menu of 2, 3, or 4 columns, a
   Layout menu of Equal, Wide left (2:1), and Wide right (1:2), and a Stack on
   phone menu of Left first and Right first. On a phone or a touch screen the
   three are one Layout menu, with a group for each. The toolbar sits in the
@@ -536,16 +538,21 @@ Each of these blocks has its own toolbar:
   in their top-end or top-start corner, or in the top padding of the section
   holding them, or a clear gap between their lines at their end or start.
   With none clear it sits in their top-end corner. It never goes below them,
-  where the next block's controls sit. Removing columns moves their blocks
-  into the last column left, and undo puts them back.
+  where the next block's controls sit. Select them with a click between the
+  columns, or Escape from a block in one; while you type in a column the
+  toolbar stays out of the way. Removing columns moves their blocks into the
+  last column left, and undo puts them back.
 - **A selected merge tag**: Edit merge tag and Remove merge tag, below it.
 - **A selected spacer**: a Height menu of Small (16px), Medium (32px), Large
   (64px), and Extra large (96px), and Remove spacer, past the spacer's end, or
   inside it where there's no room.
 
-A column has a grip of its own, above it while the pointer or the caret is
-in it. Its menu moves the whole column left or right, duplicates it while
-the row has fewer than four, and deletes it while the row keeps two. A
+A column has a grip of its own, on its top edge while the pointer or the
+caret is in it, and the column holding the caret is the one box outlined.
+Drag the grip along the row to move the column, up or down where a phone
+stacks them; a line shows where it lands. A click opens its menu, which
+moves the whole column left or right, duplicates it while the row has fewer
+than four, and deletes it while the row keeps two. A
 block's grip in a column sits in the gap before it, and adds a block from
 its menu's Insert below. The block menu's Column actions opens the column's
 menu from the keyboard.
@@ -560,9 +567,15 @@ shows an error and adds nothing.
 ### Section settings
 
 A section has a small toolbar on its top edge, on its own floating surface so
-it reads in either scheme. Its Settings button shows while the editor has
-focus and the section holds the caret, or while the section is under the
-pointer, and its menu leads with Settings too. Settings opens from the side,
+it reads in either scheme. It names the section beside a labelled Settings
+button, which shows while the editor has focus and the section holds the
+caret outside its columns or is selected, or while the pointer is over the
+section outside its columns, and its menu leads with Settings too. Inside a
+column, the column's own grip is the one shown, and the section's outline
+steps back. A click on a section's own padding, or between
+its columns, selects the section or the columns whole, rather than putting
+the caret in the nearest text, and Escape on a selected block selects the
+one holding it, up to the section. Settings opens from the side,
 shifting the email over so nothing's covered, or as a sheet under half a
 phone's screen, with the section scrolled above it. Each change shows as
 it's made, and the drawer says so. Done, Escape, or a click or tap away
@@ -587,7 +600,8 @@ differs from the defaults: `look: 'tint' | 'accent'` and
 
 ### Importing HTML or MJML
 
-Import HTML or MJML, in the toolbar, or in the floating toolbar's … menu,
+Import HTML or MJML, in the docked toolbar's More menu, or in the floating
+toolbar's … menu,
 brings an existing email across. Paste its source, whole or in part, or
 pick an `.html` or `.mjml` file with Choose a file, and the
 dialog says whether it's reading MJML, which starts with `<mjml>`, or HTML.
@@ -998,6 +1012,7 @@ const preview = await renderEmail({ kind: 'design', value: nearlySoldOut }, {
 | `Alt+F10`, then `Enter` | Open the Blocks drawer from the docked toolbar |
 | `{{` | Open the merge tag list, with `variables` |
 | `Mod+/` | Open the menu for the block with the caret |
+| `Escape` | In the text, select the caret's block; on a selected block, select the one holding it, such as its columns, then its section |
 | `Enter` | In a button, start a new paragraph after it |
 | `Enter` | On a selected merge tag, open its form |
 | `Tab`, `Shift+Tab` | In columns, move to the next column's start or the previous one's end, then out of the row, with Tab opening a line after a row that ends the email; a list item that can indent or outdent does that instead |

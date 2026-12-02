@@ -5,7 +5,7 @@ import {
   findParentNode
 } from '@tiptap/core'
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model'
-import { Selection, TextSelection } from '@tiptap/pm/state'
+import { NodeSelection, Selection, TextSelection } from '@tiptap/pm/state'
 
 import { cn } from '@oztix/roadie-core/utils'
 
@@ -16,6 +16,7 @@ import {
   sectionLook
 } from '../schema/emailAttrs'
 import { Button, Column, Columns, Section, Spacer } from '../schema/emailPreset'
+import { BlockSelection } from './blockSelection'
 
 function firstTextblock(node: PMNode) {
   let found: { offset: number; size: number } | undefined
@@ -246,9 +247,18 @@ function leaveButton({ tr, dispatch }: CommandProps) {
 
 const isColumns = (node: PMNode) => node.type.name === 'columns'
 
-/** The columns holding the selection. */
-export const selectedColumns = ({ selection }: { selection: Selection }) =>
-  findParentNode(isColumns)(selection)
+/** The row of columns selected whole, or holding the selection. */
+export function selectedColumns({ selection }: { selection: Selection }) {
+  const { $from, from, to } = selection
+  const node = $from.doc.nodeAt(from)
+  // A block selection, as the columns' toolbar shows for, not a select-all.
+  const whole =
+    selection instanceof NodeSelection || selection instanceof BlockSelection
+  if (whole && node && isColumns(node) && from + node.nodeSize === to) {
+    return { node, pos: from, start: from + 1, depth: $from.depth + 1 }
+  }
+  return findParentNode(isColumns)(selection)
+}
 
 // A button keeps its link with no label, so it isn't a line to drop.
 const isEmptyLine = (node: PMNode) =>

@@ -205,7 +205,7 @@ export function EditorRoot(props: EditorRootProps) {
       // Laid out as the field is, in the email's gutter, stacked on a phone,
       // its text unseen.
       <div className='ps-(--email-gutter)'>
-        <div className='@container invisible mx-auto w-full max-w-[600px] px-6 pt-3'>
+        <div className='@container invisible mx-auto w-full max-w-[600px] px-6 py-3'>
           <div className='grid items-center gap-x-3 gap-y-1 @min-[30rem]:grid-cols-[auto_minmax(0,1fr)]'>
             <span className='text-sm'>Preview text</span>
             <div className='h-8' />
@@ -249,8 +249,8 @@ export function EditorRoot(props: EditorRootProps) {
               className={cn(
                 editorContentClass(size, emphasis),
                 // An email keeps its gutter and its 24px inset, as editor.css
-                // gives the loaded canvas.
-                email && 'ps-(--email-gutter)'
+                // gives the loaded canvas, and the frame's room under it.
+                email && 'mb-3 ps-(--email-gutter)'
               )}
             >
               {/* One block, so prose's flow spacing doesn't add to its height. */}
@@ -275,7 +275,12 @@ export function EditorRoot(props: EditorRootProps) {
           >
             {toolbarRoom}
             {preheaderRoom}
-            <div className={editorContentClass(size, emphasis)} />
+            <div
+              className={cn(
+                editorContentClass(size, emphasis),
+                email && 'mb-3'
+              )}
+            />
             {emailStart}
           </Skeleton>
         )}
