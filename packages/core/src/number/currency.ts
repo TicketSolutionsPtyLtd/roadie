@@ -14,6 +14,8 @@ export type CurrencyFormatOptions = {
   trailingZeroDisplay?: TrailingZeroDisplay
   /** Short form with at most one decimal place. Intl capitalises the suffix: $1.2M, not formatValue's $1.2m. */
   compact?: boolean
+  /** `code` names any currency by its ISO code, AUD 344.90, for the total on a tax invoice, receipt, or order email, or a page someone outside Australia may read. @default 'symbol' */
+  currencyDisplay?: 'symbol' | 'code'
 }
 
 // NumberFlow's format prop rejects scientific and engineering notation.
@@ -52,14 +54,15 @@ function currencyMinorUnits(code: string) {
 /**
  * How money reads, as options for `Intl.NumberFormat` or NumberFlow's
  * `format`, in the caller's locale: the symbol, decimal places, trimmed
- * whole amounts, and the compact form. A code that isn't three letters
- * reads as dollars.
+ * whole amounts, the compact form, and the code in place of the symbol. A
+ * code that isn't three letters reads as dollars.
  */
 export function currencyFormat({
   currency = HOUSE_CURRENCY,
   decimals,
   trailingZeroDisplay = 'auto',
-  compact = false
+  compact = false,
+  currencyDisplay = 'symbol'
 }: CurrencyFormatOptions = {}): CurrencyFormat {
   const requested =
     typeof currency === 'string' ? currency.toUpperCase() : HOUSE_CURRENCY
@@ -68,7 +71,12 @@ export function currencyFormat({
   const symbol: CurrencyFormat = {
     style: 'currency',
     currency: code,
-    currencyDisplay: code === HOUSE_CURRENCY ? 'narrowSymbol' : 'symbol',
+    currencyDisplay:
+      currencyDisplay === 'code'
+        ? 'code'
+        : code === HOUSE_CURRENCY
+          ? 'narrowSymbol'
+          : 'symbol',
     ...zeroWithoutMinus
   }
   // Older Safari throws when the maximum is under the currency's minimum.

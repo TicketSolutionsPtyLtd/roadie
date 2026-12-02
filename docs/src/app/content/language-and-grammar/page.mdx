@@ -642,13 +642,28 @@ Whether a price shows cents depends on what the reader does with it:
 - **Show cents on every price in a list once one of them has cents.** Write
   `$50.00 and $19.95`, not `$50 and $19.95`.
 
+A dollar sign alone reads as the reader's own dollars, so someone in New
+Zealand reads `$344.90` as New Zealand dollars. Name the currency by its code
+on the total where that matters:
+
+- **On the total of a tax invoice, receipt, or order email.** These get
+  forwarded, printed, and kept, so the total says which dollars it means:
+  `Total AUD 344.90`.
+- **On the total of any page where the event or the buyer is outside
+  Australia.** An order page for a buyer in Auckland, or an event in
+  Queenstown, names its currency.
+- **Keep the symbol on every other amount.** Line items, fees, and subtotals
+  stay `$31.00`, so the code shows once, where the reader checks what they
+  paid.
+
 In code, `currencyFormat` from `@oztix/roadie-core/number` gives
 `Intl.NumberFormat` and NumberFlow the symbol and the places. It shows cents on
 every amount by default. For copy, pass
 `trailingZeroDisplay: 'stripIfInteger'` so a round price has none, unless
-another price in the same list has cents. Format in the
-`en-AU` locale for the commas, the symbol's place, and a code such as NZD in
-place of another currency's symbol.
+another price in the same list has cents. For a total that names its
+currency, pass `currencyDisplay: 'code'`. Format in the `en-AU` locale for the
+commas, the symbol's place, and a code such as NZD in place of another
+currency's symbol.
 
 <PairTable>
 
@@ -658,6 +673,7 @@ place of another currency's symbol.
 | $50 to $100, from $30                 | $50&ndash;$100, $50+                 |
 | Booking fee $31.00, Subtotal $336.50  | Booking fee $31, Subtotal $336.50    |
 | $50.00 and $19.95                     | $50 and $19.95                       |
+| Booking fee $31.00, Total AUD 344.90  | Booking fee AUD 31.00, Total $344.90 |
 
 </PairTable>
 

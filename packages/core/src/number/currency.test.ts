@@ -30,7 +30,20 @@ describe('currencyFormat', () => {
     [{ currency: 'NZD', compact: true }, 1_234_567, 'NZD 1.2M'],
     [{ currency: 'NZD', compact: true }, 12_000, 'NZD 12K'],
     [{ currency: 'NZD' }, -0.001, 'NZD 0.00'],
-    [{ compact: true }, -0.01, '$0']
+    [{ compact: true }, -0.01, '$0'],
+    [{ currencyDisplay: 'symbol' }, 344.9, '$344.90'],
+    [{ currencyDisplay: 'code' }, 344.9, 'AUD 344.90'],
+    [{ currencyDisplay: 'code' }, -344.9, '-AUD 344.90'],
+    [{ currencyDisplay: 'code' }, -0.001, 'AUD 0.00'],
+    [{ currencyDisplay: 'code', compact: true }, 1_234_567, 'AUD 1.2M'],
+    [
+      { currencyDisplay: 'code', trailingZeroDisplay: 'stripIfInteger' },
+      50,
+      'AUD 50'
+    ],
+    [{ currencyDisplay: 'code', currency: 'nzd' }, 50, 'NZD 50.00'],
+    [{ currencyDisplay: 'code', currency: 'JPY' }, 1234.5, 'JPY 1,235'],
+    [{ currencyDisplay: 'code', currency: 'dollars' }, 50, 'AUD 50.00']
   ])('reads %o %s as %s', (options, value, expected) => {
     const text = new Intl.NumberFormat('en-AU', currencyFormat(options))
       .format(value)
@@ -44,6 +57,15 @@ describe('currencyFormat', () => {
     expect(read({})).toBe('$1,200.00')
     expect(read({ currency: 'aud' })).toBe('$1,200.00')
     expect(read({ currency: 'NZD' })).toBe('NZ$1,200.00')
+  })
+
+  it('names the code in each locale’s own place', () => {
+    const read = (locale: string) =>
+      new Intl.NumberFormat(locale, currencyFormat({ currencyDisplay: 'code' }))
+        .format(344.9)
+        .replace(/\u00a0/g, ' ')
+    expect(read('en-US')).toBe('AUD 344.90')
+    expect(read('de-DE')).toBe('344,90 AUD')
   })
 
   it('lets older Safari build a compact format for any currency', () => {
