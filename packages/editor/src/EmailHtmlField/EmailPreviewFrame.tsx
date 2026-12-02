@@ -7,6 +7,8 @@ import { DesktopIcon, DeviceMobileIcon } from '@phosphor-icons/react'
 import { ToggleGroup } from '@oztix/roadie-components/toggle-group'
 import { cn } from '@oztix/roadie-core/utils'
 
+import { STRONG_BUTTON_CLASS } from '../email/strongButton'
+
 export type PreviewWidth = 'desktop' | 'phone'
 
 // Pixels, not rem: mail clients lay an email out in CSS pixels.
@@ -48,11 +50,11 @@ export function PreviewWidthToggle({
   )
 }
 
-// Inverts the email and turns its hues back, then inverts images again, as
-// the mail apps that force dark mode on an email do. The email's own dark
-// styles are off, or they'd be inverted back to light.
-const SIMULATED_DARK =
-  '<meta name="color-scheme" content="light only"><style>html{filter:invert(1) hue-rotate(180deg);background:#fff}img,picture,video{filter:invert(1) hue-rotate(180deg)}</style>'
+// Inverts the email and turns its hues back, then inverts images and strong
+// buttons again, so they keep their colours, as most mail apps that force dark
+// mode on an email do. The email's own dark styles are off, or they'd be
+// inverted back to light.
+const SIMULATED_DARK = `<meta name="color-scheme" content="light only"><style>html{filter:invert(1) hue-rotate(180deg);background:#fff}img,picture,video,.${STRONG_BUTTON_CLASS}{filter:invert(1) hue-rotate(180deg)}</style>`
 
 /** The email's HTML with the forced dark mode some mail apps apply. */
 export function simulatedDark(html: string) {

@@ -431,7 +431,9 @@ const BUTTON_EMPHASIS = {
 function buttonClass(attrs: Attrs) {
   const { align, emphasis = 'strong', fullWidth } = buttonLook(attrs)
   return cn(
-    'not-prose rounded-lg px-5 py-2.5 font-semibold',
+    // 48px tall, as Roadie's large button and as renderEmail sends it. Its
+    // corners are the theme's, in editor.css.
+    'not-prose px-6 py-3 text-base/6 font-bold',
     BUTTON_EMPHASIS[emphasis],
     fullWidth ? 'w-full text-center' : ['w-fit', align && BUTTON_ALIGN[align]]
   )

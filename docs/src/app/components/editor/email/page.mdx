@@ -212,7 +212,7 @@ Node, and resolve to its `html`. This page has no server, so it renders in the b
   [`EmailHtmlField`](#html-emails) does, scaled down to fit a narrower
   screen.
 - **Dark** simulates the forced dark mode some mail apps apply, inverting
-  the email's colours but not its images, and says it's simulated, as other
+  the email's colours but not its images or strong buttons, and says it's simulated, as other
   apps keep an email light. The frame stays light, so an email's own dark
   styles don't apply under the inversion.
 - **Preview as**, with `previewRecipients`, fills the merge tags with a
@@ -709,15 +709,21 @@ const nextConfig = { serverExternalPackages: ['mjml'] }
 ```
 
 - `theme` is the app's brand kit, over `defaultEmailTheme`: `background`,
-  `text`, `accent`, `link`, `button`, `buttonText`, `border`, `tint`, and
-  `divider` as hex colours, and
-  `fontFamily` as a stack of web-safe fonts. Mail clients don't read CSS
+  `text`, `accent`, `link`, `button`, `buttonText`, `border`, `tint`,
+  `divider` as hex colours, `fontFamily` as a stack of web-safe fonts, and
+  `buttonRadius` as a length in pixels. Mail clients don't read CSS
   variables, so the default is Roadie's light scales as hex. Keep the kit in
   the app, never in the saved value. A colour that isn't hex, or a font
-  stack with more than names, quotes, and commas, throws. Links and strong
+  stack with more than names, quotes, and commas, or a radius that isn't in
+  pixels, throws. Links and strong
   buttons take `accent`, Oztix blue by default, unless `link` or `button` is
   set. A normal button draws its border in `border` and a subtle one fills
-  with `tint`.
+  with `tint`. Every button is 48px tall, bold, and a pill, as Roadie draws a
+  large button. Set `buttonRadius` in pixels, such as `'6px'`, for squarer
+  corners. Outlook on Windows draws square corners whatever it's set to.
+  `renderEmail` gives each strong button's cell the `roadie-button-strong`
+  class, which Preview's Dark reads to keep the button's colours, and an
+  app's own dark-mode CSS can use too.
 - A section, and a run of blocks outside columns, fill the email's 600 pixel
   width. Columns sit side by side from 480 pixels, at their `layout`'s
   widths, and stack on a phone, last first with `stack: 'reverse'`, and stay

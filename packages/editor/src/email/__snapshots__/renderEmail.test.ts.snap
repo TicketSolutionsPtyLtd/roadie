@@ -34,7 +34,7 @@ exports[`renderEmail > each node > renders a button as a link in the theme’s c
           
               <tr>
                 <td
-                   align="left" style="font-size:0px;padding:8px 24px;word-break:break-word;"
+                   align="left" class="roadie-button-strong" style="font-size:0px;padding:8px 24px;word-break:break-word;"
                 >
                   
       <table
@@ -43,10 +43,10 @@ exports[`renderEmail > each node > renders a button as a link in the theme’s c
         <tbody>
           <tr>
             <td
-               align="center" bgcolor="#5f270f" role="presentation" style="border:none;border-radius:8px;cursor:auto;mso-padding-alt:12px 24px;background:#5f270f;" valign="middle"
+               align="center" bgcolor="#5f270f" role="presentation" style="border:none;border-radius:9999px;cursor:auto;mso-padding-alt:12px 24px;background:#5f270f;" valign="middle"
             >
               <a
-                 href="https://www.oztix.com.au/ochre-kite-weekender" style="display:inline-block;background:#5f270f;color:#ffc3a8;font-family:Helvetica, Arial, sans-serif;font-size:16px;font-weight:700;line-height:120%;margin:0;text-decoration:none;text-transform:none;padding:12px 24px;mso-padding-alt:0px;border-radius:8px;" target="_blank"
+                 href="https://www.oztix.com.au/ochre-kite-weekender" style="display:inline-block;background:#5f270f;color:#ffc3a8;font-family:Helvetica, Arial, sans-serif;font-size:16px;font-weight:700;line-height:24px;margin:0;text-decoration:none;text-transform:none;padding:12px 24px;mso-padding-alt:0px;border-radius:9999px;" target="_blank"
               >
                 Get tickets
               </a>
@@ -1064,7 +1064,7 @@ exports[`renderEmail > renders a whole template as an HTML page and its plain te
             
               <tr>
                 <td
-                   align="left" style="font-size:0px;padding:8px 12px;word-break:break-word;"
+                   align="left" class="roadie-button-strong" style="font-size:0px;padding:8px 12px;word-break:break-word;"
                 >
                   
       <table
@@ -1073,10 +1073,10 @@ exports[`renderEmail > renders a whole template as an HTML page and its plain te
         <tbody>
           <tr>
             <td
-               align="center" bgcolor="#0191eb" role="presentation" style="border:none;border-radius:8px;cursor:auto;mso-padding-alt:12px 24px;background:#0191eb;" valign="middle"
+               align="center" bgcolor="#0191eb" role="presentation" style="border:none;border-radius:9999px;cursor:auto;mso-padding-alt:12px 24px;background:#0191eb;" valign="middle"
             >
               <a
-                 href="https://www.oztix.com.au/ochre-kite-weekender" style="display:inline-block;background:#0191eb;color:#ffffff;font-family:Helvetica, Arial, sans-serif;font-size:16px;font-weight:700;line-height:120%;margin:0;text-decoration:none;text-transform:none;padding:12px 24px;mso-padding-alt:0px;border-radius:8px;" target="_blank"
+                 href="https://www.oztix.com.au/ochre-kite-weekender" style="display:inline-block;background:#0191eb;color:#ffffff;font-family:Helvetica, Arial, sans-serif;font-size:16px;font-weight:700;line-height:24px;margin:0;text-decoration:none;text-transform:none;padding:12px 24px;mso-padding-alt:0px;border-radius:9999px;" target="_blank"
               >
                 Get tickets
               </a>
