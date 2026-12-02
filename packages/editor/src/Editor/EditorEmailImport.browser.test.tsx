@@ -16,6 +16,8 @@ import {
 } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
+import { pickMenuItem } from '@oztix/roadie-browser-testing'
+
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import type { EditorValue, EditorVariable, JSONContent } from '../schema'
@@ -83,9 +85,11 @@ const lastDoc = (onValueChange: ReturnType<typeof vi.fn>) =>
   onValueChange.mock.lastCall?.[0].doc.content
 
 async function openImport() {
-  await userEvent.click(
-    await screen.findByRole('button', { name: 'Import HTML or MJML' })
-  )
+  // The docked bar keeps Import in its More menu.
+  await pickMenuItem(userEvent, {
+    from: await screen.findByRole('button', { name: 'More' }),
+    item: 'Import HTML or MJML'
+  })
   const dialog = await screen.findByRole('dialog', {
     name: 'Import HTML or MJML'
   })

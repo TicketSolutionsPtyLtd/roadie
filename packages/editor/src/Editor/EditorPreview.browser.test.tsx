@@ -541,6 +541,161 @@ describe('Editor preview', () => {
     )
   })
 
+  describe('on the docked bar', () => {
+    function renderAt(width: number) {
+      render(
+        <div data-testid='frame' style={{ width }}>
+          <Editor
+            aria-label={LABEL}
+            defaultValue={VALUE}
+            toolbar='docked'
+            onRenderPreview={async () => ''}
+          />
+        </div>
+      )
+      return screen.findByRole('textbox', { name: LABEL })
+    }
+
+    it.each([1100, 390, 300])(
+      'ends a %ipx bar with Preview, labelled',
+      async (width) => {
+        await renderAt(width)
+        const bar = screen.getByRole('toolbar', { name: 'Formatting' })
+        const buttons = within(bar)
+          .getAllByRole('button')
+          .filter((button) => button.checkVisibility())
+        const preview = buttons.at(-1)!
+
+        expect(preview).toHaveAccessibleName('Preview')
+        if (width > 600) expect(preview).toHaveTextContent('Preview')
+        const room = bar.getBoundingClientRect()
+        expect(preview.getBoundingClientRect().right).toBeLessThanOrEqual(
+          room.right
+        )
+        // One row, so Preview isn't stranded under the rest.
+        const tops = buttons.map((button) => button.getBoundingClientRect().top)
+        expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4)
+      }
+    )
+
+    it('puts Preview at the bar’s end, past the free space', async () => {
+      await renderAt(1100)
+      const bar = screen.getByRole('toolbar', { name: 'Formatting' })
+      const more = within(bar).getByRole('button', { name: 'More' })
+      const preview = within(bar).getByRole('button', { name: 'Preview' })
+      const end =
+        bar.getBoundingClientRect().right -
+        parseFloat(getComputedStyle(bar).paddingInlineEnd)
+
+      expect(preview.getBoundingClientRect().right).toBeCloseTo(end, 0)
+      // The free space sits between More and Preview.
+      expect(
+        preview.getBoundingClientRect().left -
+          more.getBoundingClientRect().right
+      ).toBeGreaterThan(40)
+    })
+
+    it('keeps More and Preview in the bar at every width', async () => {
+      await renderAt(1100)
+      const box = screen.getByTestId('frame')
+      const bar = screen.getByRole('toolbar', { name: 'Formatting' })
+      const preview = within(bar).getByRole('button', { name: 'Preview' })
+      // Each width a few pixels apart, so one where the controls only just
+      // fit, with no room left for More, comes up.
+      for (let width = 1100; width >= 300; width -= 6) {
+        box.style.width = `${width}px`
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+        const room = bar.getBoundingClientRect()
+        expect(
+          preview.getBoundingClientRect().right,
+          `at ${width}px`
+        ).toBeLessThanOrEqual(room.right + 0.5)
+        expect(preview.getBoundingClientRect().top, `at ${width}px`).toBe(
+          within(bar)
+            .getByRole('button', { name: 'More' })
+            .getBoundingClientRect().top
+        )
+      }
+    })
+
+    it('turns Preview off with the editor', async () => {
+      render(
+        <Editor
+          aria-label={LABEL}
+          defaultValue={VALUE}
+          toolbar='docked'
+          readOnly
+          onRenderPreview={async () => ''}
+        />
+      )
+      await screen.findByRole('textbox', { name: LABEL })
+
+      expect(screen.getByRole('button', { name: 'Preview' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+    })
+
+    it('sets Import apart from the controls that didn’t fit', async () => {
+      await renderAt(300)
+      const bar = screen.getByRole('toolbar', { name: 'Formatting' })
+      await userEvent.click(within(bar).getByRole('button', { name: 'More' }))
+      const menu = await screen.findByRole('menu')
+      const entries = [
+        ...menu.querySelectorAll('[role=separator], [role^=menuitem]')
+      ]
+      const importAt = entries.indexOf(
+        within(menu).getByRole('menuitem', { name: 'Import HTML or MJML' })
+      )
+
+      expect(
+        within(menu).getByRole('menuitemcheckbox', { name: /Bold/ })
+      ).toBeInTheDocument()
+      expect(entries[importAt - 1]).toHaveAttribute('role', 'separator')
+    })
+
+    it('keeps Preview on a bar too narrow for the text controls', async () => {
+      await renderAt(300)
+      const bar = screen.getByRole('toolbar', { name: 'Formatting' })
+      expect(within(bar).queryByRole('button', { name: 'Bold' })).toBeNull()
+
+      await userEvent.click(
+        within(bar).getByRole('button', { name: 'Preview' })
+      )
+
+      expect(await screen.findByTitle('Email preview')).toBeVisible()
+    })
+
+    it('puts Import in More, off the bar', async () => {
+      render(
+        <Editor
+          aria-label={LABEL}
+          defaultValue={VALUE}
+          toolbar='docked'
+          onRenderPreview={async () => ''}
+        />
+      )
+      await screen.findByRole('textbox', { name: LABEL })
+      const bar = screen.getByRole('toolbar', { name: 'Formatting' })
+      expect(
+        within(bar).queryByRole('button', { name: 'Import HTML or MJML' })
+      ).toBeNull()
+
+      await pickMenuItem(userEvent, {
+        from: within(bar).getByRole('button', { name: 'More' }),
+        item: 'Import HTML or MJML'
+      })
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Import HTML or MJML'
+      })
+      // Visible only once it has faded in.
+      await Promise.all(dialog.getAnimations().map((fade) => fade.finished))
+      expect(dialog).toBeVisible()
+    })
+  })
+
   it('offers Preview in the floating toolbar’s More menu', async () => {
     renderEditor({ toolbar: 'floating' })
     const textbox = await screen.findByRole('textbox', { name: LABEL })

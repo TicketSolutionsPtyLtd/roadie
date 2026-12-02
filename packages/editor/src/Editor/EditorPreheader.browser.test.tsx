@@ -18,6 +18,8 @@ import {
 } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
+import { pickMenuItem } from '@oztix/roadie-browser-testing'
+
 import { Editor, type EditorProps } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import type { EditorValue } from '../schema'
@@ -224,9 +226,10 @@ describe('Editor preheader', () => {
   describe('on import', () => {
     async function importInPlace(source: string) {
       await screen.findByRole('textbox', { name: LABEL })
-      await userEvent.click(
-        screen.getByRole('button', { name: 'Import HTML or MJML' })
-      )
+      await pickMenuItem(userEvent, {
+        from: screen.getByRole('button', { name: 'More' }),
+        item: 'Import HTML or MJML'
+      })
       const dialog = await screen.findByRole('dialog', {
         name: 'Import HTML or MJML'
       })
@@ -247,9 +250,10 @@ describe('Editor preheader', () => {
     it('takes the source’s preheader below the cursor when the email has none', async () => {
       const onValueChange = renderEmail()
       await screen.findByRole('textbox', { name: LABEL })
-      await userEvent.click(
-        screen.getByRole('button', { name: 'Import HTML or MJML' })
-      )
+      await pickMenuItem(userEvent, {
+        from: screen.getByRole('button', { name: 'More' }),
+        item: 'Import HTML or MJML'
+      })
       const dialog = await screen.findByRole('dialog', {
         name: 'Import HTML or MJML'
       })
