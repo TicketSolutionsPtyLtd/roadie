@@ -1,8 +1,9 @@
 import { getSchema } from '@tiptap/core'
+import { EditorState } from '@tiptap/pm/state'
 import { describe, expect, it } from 'vitest'
 
 import { type JSONContent, presets } from '../schema'
-import { movePlaces } from './blockActions'
+import { moveColumnTo, movePlaces } from './blockActions'
 
 const schema = getSchema(presets.email)
 const EMAIL = new Set(['doc', 'section', 'column'])
@@ -79,5 +80,28 @@ describe('movePlaces', () => {
     expect(placesFor([h(''), p('Doors 7pm'), p('Gates')], 'Gates')).toEqual([
       ['heading', 'Heading']
     ])
+  })
+})
+
+describe('moveColumnTo', () => {
+  const rowState = () =>
+    EditorState.create({
+      doc: schema.nodeFromJSON({
+        type: 'doc',
+        content: [columns([p('Velvet')], [p('Saltbush')], [p('Gumleaf')])]
+      })
+    })
+  const order = (state: EditorState) =>
+    state.doc.firstChild!.content.content.map((column) => column.textContent)
+
+  it('moves a column to its new place in the row', () => {
+    const state = rowState()
+    const tr = moveColumnTo(state, 1, 2)!
+    expect(order(state.apply(tr))).toEqual(['Saltbush', 'Gumleaf', 'Velvet'])
+  })
+
+  it('moves nothing from a position that isn’t a column', () => {
+    // 2 is the first column's paragraph.
+    expect(moveColumnTo(rowState(), 2, 2)).toBeNull()
   })
 })

@@ -372,13 +372,10 @@ describe('Editor.BubbleMenu', () => {
       }
     }
 
-    it('stays clear of the columns actions', async () => {
+    it('is the only toolbar over text in columns, as theirs waits for the row to be selected', async () => {
       render(<BubbleEditor defaultValue={inColumns} />)
       await selectText('Ochre Kite')
       const bubble = await menu()
-      const actions = await screen.findByRole('toolbar', {
-        name: 'Columns actions'
-      })
 
       const text = screen.getByText('Ochre Kite')
       await waitFor(() => {
@@ -388,32 +385,12 @@ describe('Editor.BubbleMenu', () => {
         expect(gap).toBeGreaterThanOrEqual(0)
         expect(gap).toBeLessThan(24)
       })
-      expect(
-        overlaps(
-          bubble.getBoundingClientRect(),
-          actions.getBoundingClientRect()
-        )
-      ).toBe(false)
-    })
+      expect(screen.queryByRole('toolbar', { name: 'Columns actions' })).toBe(
+        null
+      )
 
-    it('leaves every columns action clickable at a caret in a column', async () => {
-      render(<BubbleEditor defaultValue={inColumns} />)
-      const textbox = await screen.findByRole('textbox', { name: LABEL })
-      await clickIntoEditor(within(textbox).getByText('Kazoo Hollow'))
-      const actions = await screen.findByRole('toolbar', {
-        name: 'Columns actions'
-      })
-
-      await waitFor(() => {
-        for (const button of within(actions).getAllByRole('button')) {
-          const { left, top, width, height } = button.getBoundingClientRect()
-          const hit = document.elementFromPoint(
-            left + width / 2,
-            top + height / 2
-          )
-          expect(button.contains(hit)).toBe(true)
-        }
-      })
+      await userEvent.keyboard('{Alt>}{F10}{/Alt}')
+      expect(within(bubble).getAllByRole('button')[0]).toHaveFocus()
     })
 
     it('stays on screen below the text, with the columns’ top scrolled off', async () => {
@@ -452,27 +429,12 @@ describe('Editor.BubbleMenu', () => {
       window.scrollBy(0, text.getBoundingClientRect().top - 4)
       await selectText('Ochre Kite')
       const bubble = await menu()
-      const actions = await screen.findByRole('toolbar', {
-        name: 'Columns actions'
-      })
 
       await waitFor(() =>
         expect(bubble.getBoundingClientRect().top).toBeGreaterThanOrEqual(
           text.getBoundingClientRect().bottom
         )
       )
-      expect(actions).toBeVisible()
-    })
-
-    it('takes focus first on Alt+F10, ahead of the columns actions', async () => {
-      render(<BubbleEditor defaultValue={inColumns} />)
-      await selectText('Ochre Kite')
-      const bubble = await menu()
-      await screen.findByRole('toolbar', { name: 'Columns actions' })
-
-      await userEvent.keyboard('{Alt>}{F10}{/Alt}')
-
-      expect(within(bubble).getAllByRole('button')[0]).toHaveFocus()
     })
   })
 

@@ -10,6 +10,7 @@ import { Toolbar } from '@oztix/roadie-components/toolbar'
 
 import { EditorBlockMenuGroup } from './EditorBlockMenuGroup'
 import { BlockMenu, Control, stateOf } from './EditorToolbarEngine'
+import { BlockSelection } from './blockSelection'
 import { GRIPS, SECTION_CONTROLS, controlRects } from './canvasControls'
 import {
   type EditorBlockMenu,
@@ -36,11 +37,12 @@ const SELECTABLE = new Set<EditorNodeType>([
   'variable',
   'button'
 ])
-const HOLDING = new Set<EditorNodeType>(['button', 'columns'])
+const HOLDING = new Set<EditorNodeType>(['button'])
 
 /**
- * The node with its own toolbar: a selected image, embed or spacer, or the
- * button or columns holding the selection.
+ * The node with its own toolbar: a selected image, embed, spacer or row of
+ * columns, or the button holding the selection. Columns wait to be selected
+ * whole, so their toolbar never sits over the text being typed in them.
  */
 export function selectedNode(
   state: EditorState
@@ -49,6 +51,18 @@ export function selectedNode(
   if (selection instanceof NodeSelection) {
     const type = selection.node.type.name as EditorNodeType
     if (SELECTABLE.has(type)) return { type, pos: selection.from }
+  }
+  if (
+    selection instanceof NodeSelection ||
+    selection instanceof BlockSelection
+  ) {
+    const node = state.doc.nodeAt(selection.from)
+    if (
+      node?.type.name === 'columns' &&
+      selection.from + node.nodeSize === selection.to
+    ) {
+      return { type: 'columns', pos: selection.from }
+    }
   }
   const { $from, to } = selection
   for (let depth = $from.depth; depth > 0; depth--) {

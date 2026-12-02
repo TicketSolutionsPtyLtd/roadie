@@ -275,6 +275,28 @@ export function moveColumn(state: EditorState, pos: number, step: -1 | 1) {
     .scrollIntoView()
 }
 
+/**
+ * Moves the column at `pos` to `index` in its row, counted once it's moved,
+ * in one step.
+ */
+export function moveColumnTo(state: EditorState, pos: number, index: number) {
+  const { row, index: from } = columnPlace(state.doc, pos)
+  if (index === from || index < 0 || index >= row.childCount) return null
+  const column = state.doc.nodeAt(pos)!
+  const children: Node[] = []
+  row.forEach((child) => children.push(child))
+  children.splice(from, 1)
+  children.splice(index, 0, column)
+  const start = state.doc.resolve(pos).start()
+  const tr = state.tr.replaceWith(start, start + row.content.size, children)
+  const landed = children
+    .slice(0, index)
+    .reduce((at, child) => at + child.nodeSize, start)
+  return tr
+    .setSelection(TextSelection.near(tr.doc.resolve(landed + 1)))
+    .scrollIntoView()
+}
+
 export const canAddColumn = (doc: Node, pos: number) =>
   columnPlace(doc, pos).row.childCount < COLUMNS.max
 
