@@ -7,6 +7,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
+import { pickMenuItem } from '@oztix/roadie-browser-testing'
 import { recordFields } from '@oztix/roadie-core/records'
 
 import { Editor } from '.'
@@ -191,6 +192,10 @@ describe('Editor setting patterns', () => {
       expect(savedAttrs(onValueChange)).toMatchObject({ layout: 'card' })
     )
     expect(card).toHaveFocus()
+    await userEvent.keyboard('{End}')
+    expect(list).toHaveFocus()
+    await userEvent.keyboard('{Home}')
+    expect(card).toHaveFocus()
   })
 
   it('shows a choice of three numbers as buttons', async () => {
@@ -267,6 +272,16 @@ describe('Editor setting patterns', () => {
     await waitFor(() =>
       expect(savedAttrs(onValueChange)).toMatchObject({
         events: ['event-1', 'event-2']
+      })
+    )
+
+    await pickMenuItem(userEvent, {
+      from: within(drawer).getAllByRole('button', { name: /^Reorder/ })[0]!,
+      item: 'Move Ochre Kite Weekender 1 down'
+    })
+    await waitFor(() =>
+      expect(savedAttrs(onValueChange)).toMatchObject({
+        events: ['event-2', 'event-1']
       })
     )
   })
