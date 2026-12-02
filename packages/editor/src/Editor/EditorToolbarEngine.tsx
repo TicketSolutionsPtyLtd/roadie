@@ -12,6 +12,7 @@ import {
 import {
   CaretDownIcon,
   DotsThreeIcon,
+  EyeIcon,
   PlusIcon,
   PushPinSlashIcon
 } from '@phosphor-icons/react'
@@ -36,8 +37,8 @@ import {
   blockSettings,
   floatingControls,
   link,
+  moreControls,
   presetControls,
-  preview,
   redo,
   undo
 } from './controls'
@@ -282,7 +283,8 @@ export function BlocksButton({
       {separator === 'before' ? <Toolbar.Separator /> : null}
       <Toolbar.Button disabled={disabled} onClick={openBlocks}>
         <PlusIcon weight='bold' className='size-4' aria-hidden />
-        Blocks
+        {/* Named still where a narrow docked bar shows only its icon. */}
+        <span className='@max-[28rem]/bar:sr-only'>Blocks</span>
       </Toolbar.Button>
       {separator === 'after' ? <Toolbar.Separator /> : null}
     </>
@@ -416,8 +418,8 @@ const slotOf = (item: EditorToolbarItem, index: number): ToolbarSlot => {
   if (item === SEPARATOR) return 'separator'
   if (item === undo) return 'undo'
   if (item === redo) return 'redo'
-  // A phone's bar keeps Link and Preview in reach, as people use them most.
-  if (item === link || item === preview) return 'first'
+  // A phone's bar keeps Link in reach, as people use it most.
+  if (item === link) return 'first'
   return index === 0 && 'kind' in item && item.kind === 'blockMenu'
     ? 'lead'
     : 'item'
@@ -456,6 +458,8 @@ type FittedItemsOptions = {
    * move a control into the open menu.
    */
   held: boolean
+  /** Whether More shows whatever fits, as it holds controls of its own. */
+  alwaysMore: boolean
 }
 
 /**
@@ -470,7 +474,8 @@ function useFittedItems({
   moreRef,
   leading,
   docked,
-  held
+  held,
+  alwaysMore
 }: FittedItemsOptions) {
   const [shown, setShown] = useState<ReadonlySet<number> | null>(null)
   const shownRef = useRef(shown)
@@ -522,10 +527,15 @@ function useFittedItems({
       const own = children.filter(
         (element) => !placed.includes(element) && element !== moreRef.current
       )
-      // Without margins, as Unpin's auto margin holds the row's free space.
+      const moreWidth = moreRef.current ? outerWidth(moreRef.current) : 0
+      // Without margins, as Preview's or Unpin's auto margin holds the row's
+      // free space. A More that always shows is part of the base.
       const base = own.reduce(
         (sum, element) => sum + element.getBoundingClientRect().width + gap,
-        parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd) - gap
+        parseFloat(paddingInlineStart) +
+          parseFloat(paddingInlineEnd) -
+          gap +
+          (alwaysMore ? moreWidth + gap : 0)
       )
       const next = fitToolbar({
         slots,
@@ -533,9 +543,11 @@ function useFittedItems({
         base,
         gap,
         // Until it first shows, as wide as Undo, another icon button.
-        more: moreRef.current
-          ? outerWidth(moreRef.current)
-          : (widths[slots.indexOf('undo')] ?? 0),
+        more: alwaysMore
+          ? 0
+          : moreRef.current
+            ? moreWidth
+            : (widths[slots.indexOf('undo')] ?? 0),
         available: bar.getBoundingClientRect().width
       })
       if (!sameItems(next, shownRef.current)) {
@@ -560,7 +572,7 @@ function useFittedItems({
       observer.disconnect()
       added.disconnect()
     }
-  }, [barRef, rowRef, moreRef, leading, key, shown, docked, held])
+  }, [barRef, rowRef, moreRef, leading, key, shown, docked, held, alwaysMore])
   return shown
 }
 
@@ -722,11 +734,16 @@ export function EditorToolbarEngine({
         !(phone && blockSelected && item !== SEPARATOR && formatting.has(item))
     )
   )
-  const states = useEditorState({
+  const extras = availableItems(moreControls[preset], ui)
+  const allStates = useEditorState({
     editor,
     selector: ({ editor: current }) =>
-      current && !floating ? items.map((item) => stateOf(item, current)) : []
+      current && !floating
+        ? [...items, ...extras].map((item) => stateOf(item, current))
+        : []
   })
+  const states = allStates?.slice(0, items.length)
+  const extraStates = allStates?.slice(items.length) ?? []
 
   const editable = useEditorState({
     editor,
@@ -742,7 +759,8 @@ export function EditorToolbarEngine({
     moreRef,
     leading: (openBlocks ? 2 : 0) + (settingsShown ? 1 : 0),
     docked: !floating,
-    held: moreOpen && !floating
+    held: moreOpen && !floating,
+    alwaysMore: extras.length > 0
   })
   const visible = shown ? items.filter((_, index) => shown.has(index)) : items
   const hidden = shown ? items.filter((_, index) => !shown.has(index)) : []
@@ -752,6 +770,19 @@ export function EditorToolbarEngine({
   const stateOfHidden = shown
     ? states?.filter((_, index) => !shown.has(index))
     : []
+  // More's own controls follow what didn't fit, after a separator.
+  const moreItems: EditorToolbarItem[] = [
+    ...hidden,
+    ...(hidden.length > 0 && extras.length > 0
+      ? [SEPARATOR as typeof SEPARATOR]
+      : []),
+    ...extras
+  ]
+  const moreStates = [
+    ...(stateOfHidden ?? []),
+    ...(hidden.length > 0 && extras.length > 0 ? [undefined] : []),
+    ...extraStates
+  ]
 
   useLayoutEffect(() => {
     if (!aboveKeyboard) setReserved(stickyRef.current?.offsetHeight)
@@ -823,6 +854,8 @@ export function EditorToolbarEngine({
           aboveKeyboard ? { bottom: 0, translate: `0 ${shift}px` } : undefined
         }
         className={cn(
+          // Its width decides which labels a narrow bar shows.
+          '@container/bar',
           aboveKeyboard &&
             'fixed inset-x-0 z-overlay border-t border-subtler bg-normal pb-[env(safe-area-inset-bottom)]'
         )}
@@ -837,7 +870,12 @@ export function EditorToolbarEngine({
           aria-controls={contentId}
           size={EDITOR_TOOLBAR_SIZE[size]}
           emphasis={emphasis}
-          className={cn('w-full', className)}
+          className={cn(
+            'w-full',
+            // The narrowest bar gives its dividers' room to its controls.
+            '@max-[20rem]/bar:[&_[role=separator]]:hidden',
+            className
+          )}
           // A press between controls keeps focus in the editor.
           onMouseDown={(event) => {
             onMouseDown?.(event)
@@ -875,15 +913,27 @@ export function EditorToolbarEngine({
             ui={ui}
           />
           {children}
-          {hidden.length > 0 ? (
+          {moreItems.length > 0 ? (
             <MoreMenu
               buttonRef={moreRef}
               onOpenChange={setMoreOpen}
-              items={hidden}
-              states={stateOfHidden}
+              items={moreItems}
+              states={moreStates}
               editor={editor}
               ui={ui}
             />
+          ) : null}
+          {/* Last, and outside the fit, so it never goes into More. */}
+          {ui.preview ? (
+            <Toolbar.Button
+              disabled={!editable}
+              className='ms-auto'
+              onClick={() => ui.preview?.()}
+            >
+              <EyeIcon weight='bold' className='size-4' aria-hidden />
+              {/* Named still where a narrow bar shows only its icon. */}
+              <span className='@max-[28rem]/bar:sr-only'>Preview</span>
+            </Toolbar.Button>
           ) : null}
           {pinnable ? (
             <Tooltip>
@@ -891,7 +941,7 @@ export function EditorToolbarEngine({
                 render={
                   <Toolbar.Button
                     aria-label='Unpin toolbar'
-                    className='ms-auto'
+                    className={ui.preview ? undefined : 'ms-auto'}
                     onClick={() => setToolbar('floating')}
                   >
                     <PushPinSlashIcon

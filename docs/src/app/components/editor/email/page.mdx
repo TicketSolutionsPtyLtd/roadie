@@ -201,11 +201,12 @@ it does in `renderEmail`.
 
 ### Previewing and sending a test
 
-With `onRenderPreview`, Preview, at the end of the docked toolbar's editing
-controls and in the floating toolbar's … menu, shows the email as it sends
-in place of the canvas. The host renders it: call `renderEmail` with the
-values it's given, on your server, since MJML needs Node, and resolve to its
-`html`. This page has no server, so it renders in the browser.
+With `onRenderPreview`, Preview shows the email as it sends in place of the
+canvas. On the docked toolbar it's the last button but any Unpin toolbar,
+never moves into More, and is labelled on a bar 448 pixels wide or more. The
+floating toolbar has it in its … menu. The host renders it: call
+`renderEmail` with the values it's given, on your server, since MJML needs
+Node, and resolve to its `html`. This page has no server, so it renders in the browser.
 
 - **Desktop** and **Phone** lay it out 600 and 375 pixels wide, as
   [`EmailHtmlField`](#html-emails) does, scaled down to fit a narrower
@@ -217,8 +218,9 @@ values it's given, on your server, since MJML needs Node, and resolve to its
 - **Preview as**, with `previewRecipients`, fills the merge tags with a
   recipient's values and shows only the sections their conditions allow. It
   starts on the first. Without recipients, merge tags show their fallbacks.
-  On a phone, the bar keeps to one row: its labels give way to icons, and
-  Preview as becomes an icon that opens a menu of the recipients.
+  As the editor narrows, the bar's labels give way to icons, and Preview as
+  becomes an icon that opens a menu of the recipients. The bar wraps to a
+  second row rather than overflow.
 - **Send test**, with `onSendTest`, asks for an address and calls it with
   the value, the address, and the recipient's values. Until the address is
   whole, it says what Send needs. A rejection's message shows under the
@@ -598,7 +600,8 @@ differs from the defaults: `look: 'tint' | 'accent'` and
 
 ### Importing HTML or MJML
 
-Import HTML or MJML, in the toolbar, or in the floating toolbar's … menu,
+Import HTML or MJML, in the docked toolbar's More menu, or in the floating
+toolbar's … menu,
 brings an existing email across. Paste its source, whole or in part, or
 pick an `.html` or `.mjml` file with Choose a file, and the
 dialog says whether it's reading MJML, which starts with `<mjml>`, or HTML.
