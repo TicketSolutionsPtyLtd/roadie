@@ -225,8 +225,18 @@ describe('Editor email buttons', () => {
     const strong = screen
       .getByText('Get tickets')
       .closest<HTMLElement>('[data-type="button"]')!
-    expect(getComputedStyle(strong, '::selection').color).toBe(
-      styleOf('Get tickets').color
+    const selection = getComputedStyle(strong, '::selection')
+    expect(selection.color).toBe(styleOf('Get tickets').color)
+    // Its highlight is a step off the fill, so selected text still shows.
+    const probe = document.createElement('span')
+    probe.style.color =
+      'color-mix(in oklch, var(--email-button-text) 30%, var(--email-button))'
+    strong.append(probe)
+    const highlight = getComputedStyle(probe).color
+    probe.remove()
+    expect(selection.backgroundColor).toBe(highlight)
+    expect(selection.backgroundColor).not.toBe(
+      styleOf('Get tickets').backgroundColor
     )
   })
 

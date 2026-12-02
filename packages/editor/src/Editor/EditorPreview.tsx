@@ -254,8 +254,8 @@ export function EditorPreview({
       ) : null}
       {scheme === 'dark' ? (
         <p className='text-sm text-subtle'>
-          Simulated dark mode: colours inverted, except images and strong
-          buttons, as some mail apps force on an email. Others keep it light.
+          Simulated dark mode: colours inverted, as some mail apps force on an
+          email, except images and strong buttons. Others keep it light.
         </p>
       ) : null}
       <EmailPreviewFrame

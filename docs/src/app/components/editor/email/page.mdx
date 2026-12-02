@@ -707,6 +707,9 @@ const nextConfig = { serverExternalPackages: ['mjml'] }
   with `tint`. Every button is 48px tall, bold, and a pill, as Roadie draws a
   large button. Set `buttonRadius` in pixels, such as `'6px'`, for squarer
   corners. Outlook on Windows draws square corners whatever it's set to.
+  `renderEmail` gives each strong button's cell the `roadie-button-strong`
+  class, which Preview's Dark reads to keep the button's colours, and an
+  app's own dark-mode CSS can use too.
 - A section, and a run of blocks outside columns, fill the email's 600 pixel
   width. Columns sit side by side from 480 pixels, at their `layout`'s
   widths, and stack on a phone, last first with `stack: 'reverse'`, and stay
