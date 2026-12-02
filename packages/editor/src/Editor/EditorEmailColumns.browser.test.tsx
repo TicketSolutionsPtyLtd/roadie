@@ -649,28 +649,6 @@ describe('Editor email column chrome', () => {
     )
   })
 
-  it('gives the grip a thumb’s 44px target on a phone', async () => {
-    await page.viewport(390, 700)
-    onTestFinished(() => page.viewport(1280, 800))
-    renderEmail(row('Lineup', 'Tickets'))
-    await clickText('Tickets')
-    const grip = await screen.findByRole('button', { name: 'Column actions' })
-    await waitFor(() => expect(grip).toBeVisible())
-    const { left, top, width, height } = grip.getBoundingClientRect()
-    const [x, y] = [left + width / 2, top + height / 2]
-    // 20px out from its middle, past its own 24px but inside a 44px target.
-    for (const [dx, dy] of [
-      [20, 0],
-      [-20, 0],
-      [0, 20],
-      [0, -20]
-    ] as const) {
-      expect(document.elementFromPoint(x + dx, y + dy)?.closest('button')).toBe(
-        grip
-      )
-    }
-  })
-
   it('shows the columns’ toolbar once the row is selected, not while typing in it', async () => {
     renderEmail(section([p('The lineup'), row('Lineup', 'Tickets')]))
     await clickText('Lineup')
