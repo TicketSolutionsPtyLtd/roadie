@@ -19,6 +19,8 @@ import { STILL, useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 import { Combobox } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { Button } from '../Button'
+import { Dialog } from '../Dialog'
+import { Field } from '../Field'
 
 let removeStylesheets = () => {}
 beforeAll(() => {
@@ -94,6 +96,44 @@ function Bands({
   )
 }
 
+const LONG_EVENT =
+  'Kelpie Moon Festival of Bonfires and Strange Machines 2026 Opening Night general admission'
+
+function EventsInDialog() {
+  return (
+    <Dialog defaultOpen>
+      <Dialog.Content size='lg'>
+        <Dialog.Header>
+          <Dialog.Title>Add events</Dialog.Title>
+        </Dialog.Header>
+        <Dialog.Body>
+          <Field data-testid='field'>
+            <Field.Label>Events</Field.Label>
+            <Combobox items={[LONG_EVENT]} multiple defaultValue={[LONG_EVENT]}>
+              <Combobox.InputGroup data-testid='group'>
+                <Combobox.Value>
+                  {(value: string[]) => (
+                    <Combobox.Chips>
+                      {value.map((event) => (
+                        <Combobox.Chip key={event} aria-label={event}>
+                          <Combobox.ChipLabel>{event}</Combobox.ChipLabel>
+                          <Combobox.ChipRemove aria-label={`Remove ${event}`} />
+                        </Combobox.Chip>
+                      ))}
+                      <Combobox.Input />
+                    </Combobox.Chips>
+                  )}
+                </Combobox.Value>
+              </Combobox.InputGroup>
+            </Combobox>
+            <Field.HelperText>Choose one or more events.</Field.HelperText>
+          </Field>
+        </Dialog.Body>
+      </Dialog.Content>
+    </Dialog>
+  )
+}
+
 const box = (element: Element) => element.getBoundingClientRect()
 const chip = (name: string) =>
   document.querySelector(`[data-slot=combobox-chip][aria-label="${name}"]`)!
@@ -158,6 +198,18 @@ describe('Combobox chips', () => {
     expect(chipBox.right).toBeLessThanOrEqual(group.right)
     expect(remove.right).toBeLessThanOrEqual(chipBox.right)
     expect(remove.width).toBeGreaterThan(0)
+  })
+
+  it('truncate a label longer than the dialog its field is in', () => {
+    render(<EventsInDialog />)
+    const dialog = screen.getByRole('dialog')
+    expect(box(dialog).width).toBe(512)
+    expect(dialog.scrollWidth).toBe(dialog.clientWidth)
+    // The dialog's 512px less its 24px padding on each side.
+    expect(box(screen.getByTestId('field')).width).toBe(464)
+    const field = box(screen.getByTestId('group'))
+    expect(field.width).toBe(464)
+    expect(box(chip(LONG_EVENT)).right).toBeLessThanOrEqual(field.right)
   })
 
   it('take a press just outside the remove button', () => {
