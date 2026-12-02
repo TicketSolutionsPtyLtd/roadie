@@ -103,7 +103,8 @@ describe.each(LAYOUTS)(
       await userEvent.click(pick('Ocean Alley 1'))
       expect(pick('Ocean Alley 1')).toBeChecked()
       expect(chosenToggle()).toHaveTextContent('1 chosen')
-      expect(screen.queryByRole('group', { name: 'Bulk actions' })).toBeNull()
+      // A table's bar sits in its header, so look for the action itself.
+      expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
       // Escape doesn't leave picking.
       await userEvent.keyboard('{Escape}')
       expect(pick('Ocean Alley 1')).toBeChecked()
@@ -118,6 +119,16 @@ describe.each(LAYOUTS)(
       expect(pick('Ocean Alley 1')).not.toHaveAttribute('aria-disabled')
       await userEvent.click(pick('Julia Jacklin 1'), { force: true })
       expect(pick('Julia Jacklin 1')).not.toBeChecked()
+    })
+
+    it('swaps the pick at a limit of 1', async () => {
+      render(<Picker layout={layout} width={width} limit={1} />)
+      await userEvent.click(pick('Ocean Alley 1'))
+      expect(pick('Julia Jacklin 1')).not.toHaveAttribute('aria-disabled')
+      await userEvent.click(pick('Julia Jacklin 1'))
+      expect(pick('Julia Jacklin 1')).toBeChecked()
+      expect(pick('Ocean Alley 1')).not.toBeChecked()
+      expect(chosenToggle()).toHaveTextContent('1 of 1 chosen')
     })
 
     it('shows only the picks under a Chosen chip, and brings the search back', async () => {
