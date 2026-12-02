@@ -108,6 +108,39 @@ describe('useRecords selectionLimit', () => {
     await act(() => result.current.selectAllMatching())
     expect(result.current.selectedCount).toBe(10)
   })
+
+  it('holds a controlled selection of every match to the limit', async () => {
+    const onSelectionChange = vi.fn()
+    const kept = ['show-0', 'show-1']
+    const except = shows
+      .map((show) => show.id)
+      .filter((id) => !kept.includes(id))
+    const { result } = setup({
+      selectionLimit: 2,
+      selection: { allMatching: true, except },
+      onSelectionChange
+    })
+    expect(result.current.atLimit).toBe(true)
+    expect(result.current.canPick('show-5')).toBe(false)
+    await act(() => result.current.toggleRow('show-5'))
+    expect(onSelectionChange).not.toHaveBeenCalled()
+  })
+
+  it('takes a record back into a controlled selection of every match under the limit', async () => {
+    const onSelectionChange = vi.fn()
+    const except = shows.map((show) => show.id).slice(2)
+    const { result } = setup({
+      selectionLimit: 3,
+      selection: { allMatching: true, except },
+      onSelectionChange
+    })
+    expect(result.current.atLimit).toBe(false)
+    await act(() => result.current.toggleRow('show-5'))
+    expect(onSelectionChange).toHaveBeenLastCalledWith({
+      allMatching: true,
+      except: except.filter((id) => id !== 'show-5')
+    })
+  })
 })
 
 describe('useRecords Chosen view', () => {

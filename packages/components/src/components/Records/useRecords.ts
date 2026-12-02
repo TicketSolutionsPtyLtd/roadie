@@ -842,17 +842,15 @@ export function useRecordsState<Row extends object>({
   useLayoutEffect(() => {
     latestSelection.current = selection
   })
-  const picks = pickedCount(selection)
-  const atLimit =
-    selectionLimit !== undefined &&
-    picks !== undefined &&
-    picks >= selectionLimit
-  const canPick = (id: string) =>
-    !atLimit || selectionLimit === 1 || isSelected(selection, id)
   const selectedCount = useMemo(
     () => countSelection(selection),
     [countSelection, selection]
   )
+  // A parent can hand in every match, which counts as the matches it keeps.
+  const picks = pickedCount(selection) ?? selectedCount
+  const atLimit = selectionLimit !== undefined && picks >= selectionLimit
+  const canPick = (id: string) =>
+    !atLimit || selectionLimit === 1 || isSelected(selection, id)
 
   // A server's search waits for typing to pause, so the field shows a draft.
   const committed = view.query.search
@@ -1044,20 +1042,23 @@ export function useRecordsState<Row extends object>({
     setSelection,
     toggleRow: (id, { range = false, order = matchingIds } = {}) => {
       const value = !isSelected(selection, id)
-      if (value && selectionLimit !== undefined && picks !== undefined) {
+      if (value && selectionLimit !== undefined) {
         // A single choice swaps; any other limit refuses what's past it.
-        if (selectionLimit === 1) setSelection({ ids: [id] })
-        else if (picks >= selectionLimit) return
-        else
+        if (picks >= selectionLimit && selectionLimit > 1) return
+        // Every match, under the limit, takes one back through toggle below.
+        if (selectionLimit === 1 || !('allMatching' in selection)) {
           setSelection(
-            pickUpTo(
-              selection,
-              range ? rangeIds(order, anchor.current, id) : [id],
-              selectionLimit
-            )
+            selectionLimit === 1
+              ? { ids: [id] }
+              : pickUpTo(
+                  selection,
+                  range ? rangeIds(order, anchor.current, id) : [id],
+                  selectionLimit
+                )
           )
-        anchor.current = id
-        return
+          anchor.current = id
+          return
+        }
       }
       setSelection(
         range
