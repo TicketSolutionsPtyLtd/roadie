@@ -194,7 +194,7 @@ render(<Events />)
 
 `selectable: 'pick'` makes the records a picker, for choosing records that become the screen's output, such as the events an email features. It works the same in a list, table, grid, or board. Picking is always in Select mode: a tap picks a record rather than opening it, and there's no Select, Done, Select all, page checkbox, or bulk bar. Escape doesn't leave it. Picks stay when a search, filter, or page hides them, and the count in the header, such as "3 of 6 chosen", counts every one.
 
-`selectionLimit` caps the picks. At the limit, the records not picked fade and their checkboxes are disabled, and `Records.Status` announces to remove one first. A limit of 1 makes it a single choice: a new pick takes the old one's place. In a bulk selection, a limit makes the page checkbox select up to it, and turns Select all off.
+`selectionLimit` caps the picks. At the limit, the checkboxes of the records not picked fade and refuse a pick, and `Records.Status` announces to remove one to choose another. A limit of 1 makes it a single choice: a new pick takes the old one's place. In a bulk selection, a limit makes the page checkbox select up to it, and turns Select all off.
 
 Press the count to show only the picks. The Chosen view sets the search and filters aside, shows a Chosen chip in the search, and searches within the picks; a record unpicked there stays until the view closes, so nothing jumps. Remove the chip, or press the count again, and the search and filters come back. With a server, `request.ids` carries the picks while the Chosen view shows, and `toMeilisearch` and `toElasticsearch` keep only those records: by `id` in Meilisearch and the document's `_id` in Elasticsearch, or the field `idKey` names.
 
