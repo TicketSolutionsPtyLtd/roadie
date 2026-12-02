@@ -8,12 +8,18 @@ import {
   useState
 } from 'react'
 
-import { PlusIcon, TrashIcon, UploadSimpleIcon } from '@phosphor-icons/react'
+import {
+  CheckIcon,
+  PlusIcon,
+  TrashIcon,
+  UploadSimpleIcon
+} from '@phosphor-icons/react'
 
 import { Button, IconButton } from '@oztix/roadie-components/button'
 import { Collapsible } from '@oztix/roadie-components/collapsible'
 import { Field } from '@oztix/roadie-components/field'
 import { Fieldset } from '@oztix/roadie-components/fieldset'
+import { List } from '@oztix/roadie-components/list'
 import { Select } from '@oztix/roadie-components/select'
 import { Sortable } from '@oztix/roadie-components/sortable'
 import { isUnsafeHref } from '@oztix/roadie-core/utils'
@@ -560,6 +566,95 @@ function ListField({
   )
 }
 
+type ChoiceSetting = Extract<EditorSetting, { type: 'choice' }>
+
+const ROW_KEYS: Readonly<Record<string, (at: number, last: number) => number>> =
+  {
+    ArrowDown: (at, last) => Math.min(at + 1, last),
+    ArrowUp: (at) => Math.max(at - 1, 0),
+    Home: () => 0,
+    End: (_, last) => last
+  }
+
+/**
+ * A choice whose options are described, as a list of rows. Only the chosen
+ * row is in the tab order, and the arrows move between them.
+ */
+function ChoiceList({
+  setting,
+  value,
+  onValueChange,
+  path
+}: {
+  setting: ChoiceSetting
+  value: string
+  onValueChange: (value: string) => void
+  path: string
+}) {
+  const chosen = setting.options.some((option) => option.value === value)
+    ? value
+    : setting.options[0]?.value
+  return (
+    <Fieldset className='grid gap-1.5 [&>*+*]:mt-0'>
+      <Fieldset.Legend className='text-sm font-medium text-normal'>
+        {setting.label}
+      </Fieldset.Legend>
+      <List
+        emphasis='normal'
+        data-setting={path}
+        onKeyDown={(event) => {
+          const move = ROW_KEYS[event.key]
+          if (!move) return
+          const rows = [
+            ...event.currentTarget.querySelectorAll<HTMLElement>(
+              '[data-slot=list-item]'
+            )
+          ]
+          const at = rows.indexOf(event.target as HTMLElement)
+          if (at === -1) return
+          event.preventDefault()
+          rows[move(at, rows.length - 1)]?.focus()
+        }}
+        // The rows are List's own buttons, so the tab order is set on them.
+        ref={(list) => {
+          list
+            ?.querySelectorAll<HTMLElement>('[data-slot=list-item]')
+            .forEach((row, index) => {
+              row.tabIndex = setting.options[index]?.value === chosen ? 0 : -1
+            })
+        }}
+      >
+        {setting.options.map((option) => {
+          const OptionIcon = option.icon
+          const current = option.value === chosen
+          return (
+            <List.Item
+              key={option.value}
+              title={option.label}
+              description={option.description}
+              current={current}
+              leading={
+                OptionIcon ? (
+                  <OptionIcon weight='bold' className='size-4' aria-hidden />
+                ) : undefined
+              }
+              trailing={
+                current ? (
+                  <CheckIcon weight='bold' className='size-4' aria-hidden />
+                ) : undefined
+              }
+              onClick={() => onValueChange(option.value)}
+            />
+          )
+        })}
+      </List>
+      {setting.helperText ? (
+        <Fieldset.HelperText>{setting.helperText}</Fieldset.HelperText>
+      ) : null}
+    </Fieldset>
+  )
+}
+
 /** One setting as the drawer edits it: a field, or a group of them. */
 export function SettingField(props: FieldProps & { inItem?: boolean }) {
   const { setting, value, onValueChange, onDone, path } = props
@@ -571,6 +666,16 @@ export function SettingField(props: FieldProps & { inItem?: boolean }) {
     case 'action':
       return <ActionFields {...props} label={setting.label} />
     case 'choice':
+      if (setting.options.some((option) => option.description)) {
+        return (
+          <ChoiceList
+            setting={setting}
+            value={textOf(value ?? setting.defaultValue)}
+            onValueChange={onValueChange}
+            path={path}
+          />
+        )
+      }
       if (setting.options.length <= MAX_BUTTONS) {
         return (
           <EditorChoice

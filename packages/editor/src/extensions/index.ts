@@ -110,7 +110,17 @@ export function reactNodeView(component: ComponentType<EditorNodeViewProps>) {
 }
 
 /** One choice in a `choice` setting. */
-export type EditorSettingOption = { value: string; label: string }
+export type EditorSettingOption = {
+  value: string
+  label: string
+  /** A bold Phosphor icon shown with its label. */
+  icon?: Icon
+  /**
+   * A line under its label. Once any option has one, the choice shows as a
+   * list of rows rather than buttons or a select.
+   */
+  description?: string
+}
 
 /**
  * What an app block shows in the editor in place of its view, from its
@@ -149,7 +159,11 @@ export type EditorSetting = {
       multiline?: boolean
     }
   | {
-      /** One of its options, as buttons up to three, or a select past that. */
+      /**
+       * One of its options, as buttons up to three, or a select past that, or
+       * as a list once an option has a `description`. Numeric options, such
+       * as how many to show, take the buttons too.
+       */
       type: 'choice'
       options: readonly EditorSettingOption[]
       /** The option shown chosen while the attr is unset, as the block draws it. */
