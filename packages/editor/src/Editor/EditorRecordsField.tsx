@@ -1,20 +1,26 @@
 'use client'
 
-import { type RefObject, use, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, use, useEffect, useRef, useState } from 'react'
 
 import { TrashIcon } from '@phosphor-icons/react'
 
 import { Button, IconButton } from '@oztix/roadie-components/button'
 import { Fieldset } from '@oztix/roadie-components/fieldset'
 import { List } from '@oztix/roadie-components/list'
-import { RecordList } from '@oztix/roadie-components/record-list'
+import { Skeleton } from '@oztix/roadie-components/skeleton'
 import { Sortable } from '@oztix/roadie-components/sortable'
-import type { RecordSelection } from '@oztix/roadie-core/records'
 
-import type { EditorRecord, EditorSetting } from '../extensions'
+import type { EditorRecord } from '../extensions'
+import type { RecordsSetting } from './EditorRecordsPicker'
 import { SettingsViewContext } from './settingsView'
 
-type RecordsSetting = Extract<EditorSetting, { type: 'records' }>
+// Records load only once Choose opens, so an editor without them stays small.
+const RecordsPicker = lazy(() =>
+  import('./EditorRecordsPicker').then((module) => ({
+    default: module.RecordsPicker
+  }))
+)
+
 type Row = Record<string, unknown>
 
 const idsOf = (value: unknown) =>
@@ -27,42 +33,6 @@ const partKey = (part: RecordsSetting['row']['title'] | undefined) =>
 
 const textOf = (value: unknown) =>
   typeof value === 'string' || typeof value === 'number' ? String(value) : ''
-
-type PickerProps = {
-  setting: RecordsSetting
-  title: string
-  initial: readonly string[]
-  /** Holds the picks, for the drawer's Done to read. */
-  picksRef: RefObject<readonly string[]>
-}
-
-/** The records to pick from, searched, up to the setting's `max`. */
-function RecordsPicker({ setting, title, initial, picksRef }: PickerProps) {
-  const [selection, setSelection] = useState<RecordSelection>({
-    ids: [...initial]
-  })
-  return (
-    <div className='grid'>
-      <RecordList<Row>
-        caption={title}
-        data={setting.data as readonly Row[]}
-        fields={setting.fields}
-        getRowId={(row) => String(row.id)}
-        recordName={setting.recordName}
-        row={setting.row}
-        selectable='pick'
-        selectionLimit={setting.max}
-        selection={selection}
-        onSelectionChange={(next) => {
-          if (!('ids' in next)) return
-          picksRef.current = next.ids
-          setSelection(next)
-        }}
-        searchFocusShortcut={false}
-      />
-    </div>
-  )
-}
 
 type RecordsFieldProps = {
   setting: RecordsSetting
@@ -104,12 +74,14 @@ export function RecordsField({
     showView?.({
       title: chooseTitle,
       body: (
-        <RecordsPicker
-          setting={setting}
-          title={chooseTitle}
-          initial={ids}
-          picksRef={picksRef}
-        />
+        <Suspense fallback={<Skeleton shape='block' />}>
+          <RecordsPicker
+            setting={setting}
+            title={chooseTitle}
+            initial={ids}
+            picksRef={picksRef}
+          />
+        </Suspense>
       ),
       onBack: leave,
       onDone: () => {

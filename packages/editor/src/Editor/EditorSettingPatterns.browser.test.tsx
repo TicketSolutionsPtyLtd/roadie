@@ -157,6 +157,13 @@ async function openSettings(attrs: Record<string, unknown> = {}) {
 const pick = (picker: HTMLElement, title: string) =>
   within(picker).getByRole('checkbox', { name: `Select ${title}` })
 
+// The records load as Choose opens them.
+async function pickerOpened() {
+  const picker = await screen.findByRole('dialog', { name: 'Choose events' })
+  await within(picker).findByRole('combobox', { name: 'Search and filter' })
+  return picker
+}
+
 const savedAttrs = (onValueChange: ReturnType<typeof vi.fn>) =>
   (onValueChange.mock.lastCall![0] as EditorValue).doc.content![1]!.attrs
 
@@ -215,7 +222,7 @@ describe('Editor setting patterns', () => {
     await userEvent.click(
       within(drawer).getByRole('button', { name: 'Choose events' })
     )
-    const picker = await screen.findByRole('dialog', { name: 'Choose events' })
+    const picker = await pickerOpened()
     expect(pick(picker, 'Ochre Kite Weekender 1')).toBeChecked()
     await userEvent.click(pick(picker, 'Marzipan Thunderclap 1'))
     const search = within(picker).getByRole('combobox', {
@@ -269,7 +276,7 @@ describe('Editor setting patterns', () => {
     const choose = within(drawer).getByRole('button', { name: 'Choose events' })
 
     await userEvent.click(choose)
-    let picker = await screen.findByRole('dialog', { name: 'Choose events' })
+    let picker = await pickerOpened()
     expect(within(picker).getByRole('button', { name: 'Back' })).toHaveFocus()
     await userEvent.click(pick(picker, 'Marzipan Thunderclap 1'))
     await userEvent.click(within(picker).getByRole('button', { name: 'Back' }))
@@ -283,7 +290,7 @@ describe('Editor setting patterns', () => {
     expect(savedEvents()).toEqual([])
 
     await userEvent.click(choose)
-    picker = await screen.findByRole('dialog', { name: 'Choose events' })
+    picker = await pickerOpened()
     expect(pick(picker, 'Marzipan Thunderclap 1')).not.toBeChecked()
     await userEvent.click(pick(picker, 'Lampshade Disco 1'))
     await userEvent.click(within(picker).getByRole('button', { name: 'Done' }))
@@ -301,7 +308,7 @@ describe('Editor setting patterns', () => {
     await userEvent.click(
       within(drawer).getByRole('button', { name: 'Choose events' })
     )
-    const picker = await screen.findByRole('dialog', { name: 'Choose events' })
+    const picker = await pickerOpened()
     await userEvent.click(pick(picker, 'Marzipan Thunderclap 1'))
 
     await userEvent.keyboard('{Escape}')
