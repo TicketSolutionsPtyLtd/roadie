@@ -6,7 +6,7 @@ import {
 } from './places'
 
 export type CurrencyFormatOptions = {
-  /** An ISO 4217 code. Dollars read as `$`; in `en-AU`, any other code names itself. @default 'AUD' */
+  /** An ISO 4217 code. Dollars read as `$` unless `currencyDisplay` is `code`; in `en-AU`, any other code names itself. @default 'AUD' */
   currency?: string
   /** Decimal places, from none to four. @default the currency's own, 2 for dollars */
   decimals?: number
