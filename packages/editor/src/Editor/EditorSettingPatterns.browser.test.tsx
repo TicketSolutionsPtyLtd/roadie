@@ -295,4 +295,22 @@ describe('Editor setting patterns', () => {
       within(drawer).getByRole('button', { name: 'Remove Lampshade Disco 1' })
     ).toBeVisible()
   })
+
+  it('goes back to the settings on Escape, keeping the drawer open', async () => {
+    const { drawer } = await openSettings()
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: 'Choose events' })
+    )
+    const picker = await screen.findByRole('dialog', { name: 'Choose events' })
+    await userEvent.click(pick(picker, 'Marzipan Thunderclap 1'))
+
+    await userEvent.keyboard('{Escape}')
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Featured events settings' })
+    ).toBe(drawer)
+    expect(within(drawer).queryByRole('button', { name: /^Remove / })).toBe(
+      null
+    )
+  })
 })
