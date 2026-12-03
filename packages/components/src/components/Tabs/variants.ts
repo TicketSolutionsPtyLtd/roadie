@@ -9,12 +9,12 @@ import { horizontalScrollClass } from '../../variants'
 // Emphasis ladder (single source of truth for descriptions; mirrored
 // in TabsRoot.tsx prop JSDoc):
 // - strong:  segmented control with a solid inverted pill (used for
-//             high-contrast contexts). Same list shape as `normal`.
+//            high-contrast contexts). Same list shape as `normal`.
 // - normal:  full segmented control: tinted track + raised pill.
 // - subtle:  ghost segmented: no track background, just the
-//             tinted pill behind the active tab.
+//            tinted pill behind the active tab.
 // - subtler: underline, a flat row with a sliding bottom bar
-//             (left-edge bar in vertical mode).
+//            (left-edge bar in vertical mode).
 //
 // `strong` and `normal` are intentionally byte-identical at the list
 // level; the visual distinction lives in the indicator and active

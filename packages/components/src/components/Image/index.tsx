@@ -116,7 +116,7 @@ export type ImageProps = Omit<
   priority?: boolean
   /** Output format. Defaults to `webp`. */
   format?: OztixImageFormat
-  /** Encoder quality, 1–100. Lower trades fidelity for bytes. */
+  /** Encoder quality, 1 to 100. Lower trades fidelity for bytes. */
   quality?: number
   /**
    * Crop surrounding transparent space server-side (ImageSharp `autotrim=1`).
