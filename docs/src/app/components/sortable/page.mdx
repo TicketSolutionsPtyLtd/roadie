@@ -164,6 +164,55 @@ function Cities() {
 render(<Cities />)
 ```
 
+### Drag from anywhere on the item
+
+Set `dragFrom='item'` and a pointer picks the item up from anywhere on it, as
+with cards on a board. A click still follows a `Card.Link` or any other link,
+and a press on a button or field stays with it, so a field inside the item
+still takes a caret and selects text. Only a drag moves the item. Keep the
+`Sortable.Handle`: it is still a drag handle, and the keyboard and screen
+readers reach the Move menu through it.
+
+```tsx-live-noinline width=140
+function Stories() {
+  const stories = {
+    browse: { title: 'Browse events near me', detail: 'Discovery · 3 points' },
+    hold: { title: 'Hold seats while I pay', detail: 'Checkout · 5 points' },
+    share: { title: 'Send a ticket to a friend', detail: 'After purchase · 2 points' }
+  }
+  const [order, setOrder] = useState(Object.keys(stories))
+  return (
+    <Sortable items={order} onReorder={setOrder} label='stories'>
+      <ol className='grid gap-2'>
+        {order.map((value) => (
+          <Sortable.Item
+            key={value}
+            value={value}
+            label={stories[value].title}
+            dragFrom='item'
+            render={<li />}
+          >
+            <Card emphasis='raised'>
+              <Card.Content className='flex items-start gap-3'>
+                <Sortable.Handle />
+                <div className='grid gap-1'>
+                  <Card.Title>
+                    <Card.Link href={`#story-${value}`}>{stories[value].title}</Card.Link>
+                  </Card.Title>
+                  <Card.Description>{stories[value].detail}</Card.Description>
+                </div>
+              </Card.Content>
+            </Card>
+          </Sortable.Item>
+        ))}
+      </ol>
+    </Sortable>
+  )
+}
+
+render(<Stories />)
+```
+
 ### Connected lists
 
 Give two or more `Sortable`s the same `group` and each its own `value`, and
@@ -283,7 +332,7 @@ render(<ColumnSettings />)
     Put actions in the row's <code>trailing</code> slot as buttons or toggles. A reorderable row is not a link or button, and ignores <code>href</code>, <code>onClick</code>, <code>current</code> and <code>chevron</code>.
   </Guideline.Do>
   <Guideline.Dont code={`<List.Item value='sku' title={<input … />} />`}>
-    Don't put text fields in a sortable item. The whole item is draggable, so its text can't be selected, and Firefox can't place the caret in a field inside it.
+    Don't put a text field in a row's title. The title names the row on its handle, in the Move menu and in announcements, so it needs to be plain text. Put an inline rename field in your own <code>Sortable.Item</code> instead.
   </Guideline.Dont>
 </Guideline>
 
@@ -307,7 +356,8 @@ render(<ColumnSettings />)
 - **Pointer**: a press on the handle that turns into a drag never opens the
   menu. A click without a drag does. With `dragFrom='item'`, as on a board's
   cards, a pointer picks the item up from anywhere but its buttons and fields,
-  and a click still reaches its links and buttons. Its text can't be selected.
+  and a click still reaches its links and buttons. Its text can't be selected,
+  but a field's can.
 - **Motion**: the dragged item fades without a transition when reduced motion
   is on. In forced colours the drop line uses the system highlight colour.
 
