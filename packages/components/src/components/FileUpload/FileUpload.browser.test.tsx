@@ -122,6 +122,49 @@ describe('FileUpload in a form', () => {
     expect(screen.queryByText('march.csv')).not.toBeInTheDocument()
   })
 
+  it('clears a rejection on a form reset when its files already match', async () => {
+    const { container } = render(
+      <form aria-label='Import'>
+        <FileUpload name='payments' accept='.csv' />
+      </form>
+    )
+    const input = container.querySelector('input[type=file]')!
+    await userEvent.upload(input, new File(['%PDF'], 'march.pdf'))
+    const root = container.querySelector('[data-slot=file-upload]')!
+    await waitFor(() => expect(root).toHaveAttribute('data-invalid'))
+    screen.getByRole<HTMLFormElement>('form').reset()
+    await waitFor(() => expect(root).not.toHaveAttribute('data-invalid'))
+  })
+
+  it('drops a check still running on a form reset', async () => {
+    let pass = () => {}
+    const { container } = render(
+      <form aria-label='Import'>
+        <FileUpload
+          name='payments'
+          validate={() =>
+            new Promise<null>((resolve) => {
+              pass = () => resolve(null)
+            })
+          }
+        >
+          <FileUpload.Trigger>Choose a CSV</FileUpload.Trigger>
+          <FileUpload.Value />
+        </FileUpload>
+      </form>
+    )
+    const input = container.querySelector('input[type=file]')!
+    await userEvent.upload(input, csv('march.csv'))
+    const root = container.querySelector('[data-slot=file-upload]')!
+    await waitFor(() => expect(root).toHaveAttribute('data-checking'))
+    screen.getByRole<HTMLFormElement>('form').reset()
+    await waitFor(() => expect(root).not.toHaveAttribute('data-checking'))
+    act(() => pass())
+    await new Promise(requestAnimationFrame)
+    expect(screen.queryByText('march.csv')).not.toBeInTheDocument()
+    expect((input as HTMLInputElement).files).toHaveLength(0)
+  })
+
   it('goes back to its defaultValue on a form reset, and posts it', async () => {
     const { container } = render(
       <form aria-label='Import'>
