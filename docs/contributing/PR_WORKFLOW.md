@@ -353,9 +353,12 @@ the PR only when the review is clean.
 - **Flaky tests**: a known flake may be re-run once. A flake seen on two
   unrelated PRs gets fixed at its root in its own PR. Until then it can go on
   the quarantine list in `vitest.browsers.config.ts`, with its ticket. CI
-  retries browser tests twice and flags any that pass on a retry.
+  retries browser tests twice and flags passes on a retry.
 - If `main` moves under you, update the branch and wait for CI again,
   especially after changes to shared CSS or the lockfile.
+- **A red `main`** may already have a fix. Search open PRs and recent `main`
+  commits for the failing test (`gh pr list --search "<test name>"`) and build
+  on that fix, not a second one.
 - **Stacked PRs** merge `main` in after their base squash-merges, never
   rebase, taking `--ours` for each file where `main` equals the base's final
   head
