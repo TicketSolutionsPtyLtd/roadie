@@ -65,10 +65,10 @@ WebKit and Firefox too, or `--browsers=firefox` for one engine. A repo
 without a runner follows its own load rule and runs `vitest run <file>`.
 Before pushing, follow the host workflow and let the hooks and CI run the
 rest. In Roadie, the pre-push hook runs the browser tests beside the change
-in Chromium, Firefox, and WebKit. The run `gh pr ready` starts is Chromium only, and WebKit and
-Firefox run on `main` and nightly, so a browser test that covers CSS or an
-engine difference wants the `full-browsers` label on the PR (PR workflow
-sections 5 and 7).
+in Chromium, Firefox, and WebKit. The run `gh pr ready` starts is Chromium
+only, and WebKit and Firefox run on `main` and nightly, so a browser test
+that covers CSS or an engine difference wants the `full-browsers` label on
+the PR (PR workflow sections 5 and 7).
 
 ### Edge states
 
