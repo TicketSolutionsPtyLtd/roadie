@@ -100,6 +100,22 @@ describe('useDocHeadings', () => {
     warn.mockRestore()
   })
 
+  // Keyed by text, a second heading with the same words never warned.
+  it('warns once for each heading it leaves out, however often it collects', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { content, result } = mountPage(
+      `${PAGE}<h3>Twin</h3><h2 id="usage">Usage</h2><h3>Twin</h3>`
+    )
+    const before = result.current.headings
+    content.append(document.createElement('p'))
+    await waitFor(() => expect(result.current.headings).not.toBe(before))
+    expect(warn.mock.calls.map(([message]) => message)).toEqual([
+      'On this page leaves out "Twin": give its heading an id where it renders.',
+      'On this page leaves out "Twin": give its heading an id where it renders.'
+    ])
+    warn.mockRestore()
+  })
+
   it('follows headings the page replaces after collecting', async () => {
     const { content, result } = mountPage()
     content.innerHTML =
@@ -146,6 +162,17 @@ describe('useDocHeadings', () => {
       )
     )
     expect(scrolledTo).toEqual([content.querySelector('#api-kbd')])
+    expect(window.location.hash).toBe('#api-kbd')
+  })
+
+  // A duplicate heading took its slug plus -2, -3 before the api- prefix.
+  it('lands an old numbered link to an API reference part on the part', () => {
+    window.history.replaceState(null, '', '/charts/meter?tab=api#meter-2')
+    const { content } = landing(mountPage)
+    expect(scrolledTo).toEqual([content.querySelector('#api-meter')])
+    expect(window.location.pathname).toBe('/charts/meter')
+    expect(window.location.search).toBe('?tab=api')
+    expect(window.location.hash).toBe('#api-meter')
   })
 
   // Next's router changes the hash with pushState, which fires no hashchange.

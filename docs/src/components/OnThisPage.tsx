@@ -52,16 +52,17 @@ const useActiveHeading = () =>
     () => null
   )
 
-const warned = new Set<string>()
+// Keyed by element, so a second heading with the same words still warns and a re-collect doesn't.
+const warned = new WeakSet<HTMLHeadingElement>()
 
 function warnUnlinkable(heading: HTMLHeadingElement, text: string) {
   if (
     typeof process === 'undefined' ||
     process.env.NODE_ENV === 'production' ||
-    warned.has(text)
+    warned.has(heading)
   )
     return
-  warned.add(text)
+  warned.add(heading)
   console.warn(
     `On this page leaves out "${text}": give its heading ${heading.id ? 'an id no other heading has' : 'an id where it renders'}.`
   )
@@ -195,11 +196,24 @@ export function useDocHeadings(enabled = true): DocHeadings {
       } catch {
         return
       }
-      // API reference parts were linked by their bare slug before they had ids.
+      // API reference parts were linked by their bare slug before they had
+      // ids, and a duplicate by its slug plus -2, -3.
       const target = id
-        ? (document.getElementById(id) ?? document.getElementById(`api-${id}`))
+        ? (document.getElementById(id) ??
+          document.getElementById(`api-${id}`) ??
+          document.getElementById(`api-${id.replace(/-\d+$/, '')}`))
         : null
-      if (target && mainEl.contains(target)) landOn(target, false)
+      if (!target || !mainEl.contains(target)) return
+      landOn(target, false)
+      if (target.id === id) return
+      // An old link lands on the part's own id, so a copied URL works.
+      const hash = new URL(`#${target.id}`, window.location.href).hash
+      seenHashRef.current = hash
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${window.location.pathname}${window.location.search}${hash}`
+      )
     }
     const followHash = () => {
       if (window.location.hash !== seenHashRef.current) landOnHash()
