@@ -90,7 +90,8 @@ check to run before a PR. Ensure your changes pass:
 - TypeScript compilation (`pnpm typecheck`)
 - Lint rules (`pnpm lint`)
 - Unit and browser tests
-- Visual regression tests, which compare screenshots in CI only
+- Visual regression tests, which compare screenshots only in CI or with
+  `ROADIE_VISUAL=1`
 - Accessibility checks, which run axe in the browser tests
 
 The docs site has end-to-end tests that run against its built output. Section

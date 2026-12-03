@@ -1080,6 +1080,10 @@ describe('cardOf', () => {
     [
       'OTP field',
       'Add `OTPField` to `@oztix/roadie-components`, a field for one-time codes.'
+    ],
+    [
+      'Date field',
+      'Add `DateField` in `@oztix/roadie-components`, a typed date input.'
     ]
   ])('cards %s, named and then said what it is', (title, summary) => {
     expect(cardOf(change(summary), pages, pageInfo)?.title).toBe(title)
