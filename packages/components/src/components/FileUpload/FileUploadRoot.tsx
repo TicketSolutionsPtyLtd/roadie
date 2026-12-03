@@ -380,8 +380,10 @@ export function FileUploadRoot({
       next.every((file, index) => file === files[index])
     if (!same || error !== null || checking.length) commit(next)
     // The browser empties the native input after this event, and an
-    // unchanged value doesn't render again to fill it.
-    queueMicrotask(() => writeInput(inputRef.current, latest.current))
+    // unchanged value doesn't render again to fill it. A task, not a
+    // microtask: after a Reset button's click, microtasks (and React's
+    // render) run before the browser empties the input.
+    setTimeout(() => writeInput(inputRef.current, latest.current))
   })
   useEffect(() => {
     const form = inputRef.current?.form

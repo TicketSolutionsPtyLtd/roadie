@@ -139,6 +139,30 @@ describe('FileUpload in a form', () => {
     expect(postedFiles()).toEqual(['march.csv'])
   })
 
+  it.each([
+    { pick: 'a new pick', files: [csv('april.csv')] },
+    { pick: 'no pick', files: [] }
+  ])(
+    'posts its defaultValue after a Reset button, with $pick',
+    async ({ files }) => {
+      const { container } = render(
+        <form aria-label='Import'>
+          <FileUpload name='payments' defaultValue={[csv('march.csv')]} />
+          <button type='reset'>Reset</button>
+        </form>
+      )
+      const input = container.querySelector('input[type=file]')!
+      if (files.length) {
+        await userEvent.upload(input, files)
+        await waitFor(() => expect(postedFiles()).toEqual(['april.csv']))
+      }
+      // A trusted click runs the reset outside any script, so work queued
+      // as a microtask runs before the browser empties the input.
+      await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
+      await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
+    }
+  )
+
   it('keeps posting an untouched defaultValue after a form reset', async () => {
     const onValueChange = vi.fn()
     render(
@@ -151,8 +175,7 @@ describe('FileUpload in a form', () => {
       </form>
     )
     screen.getByRole<HTMLFormElement>('form').reset()
-    await new Promise(requestAnimationFrame)
-    expect(postedFiles()).toEqual(['march.csv'])
+    await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
     expect(onValueChange).not.toHaveBeenCalled()
   })
 
