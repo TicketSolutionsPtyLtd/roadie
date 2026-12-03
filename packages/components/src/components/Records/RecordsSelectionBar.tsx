@@ -11,6 +11,7 @@ import { Menu } from '../Menu'
 import { SelectionMenu, SelectionNoteInline } from './RecordsSelectionCount'
 import type { RecordName, RecordsBulkAction } from './types'
 import { useBulkActions } from './useBulkActions'
+import { useSelectionNote } from './useSelectionNote'
 
 const MORE = 'More actions'
 // The narrowest a cut-short action button gets, in px.
@@ -64,6 +65,9 @@ export function RecordsSelectionBar({
     allLabel
   } = useBulkActions({ actions, recordName, barRef })
   const [shown, setShown] = useState(actions.length)
+  // Where the note fits: beside the count, or at the top of its menu.
+  const [noteInline, setNoteInline] = useState(true)
+  const { note } = useSelectionNote()
   const labels = actions.map((action) => action.label).join('\n')
 
   useLayoutEffect(() => {
@@ -76,25 +80,39 @@ export function RecordsSelectionBar({
       const available =
         width(bar) - (parseFloat(getComputedStyle(bar).paddingInlineEnd) || 0)
       const count = width(part('records-bulk-count')[0])
+      const noteWidth = width(part('records-bulk-note')[0])
       const more = width(part('records-bulk-more')[0])
       const gap = parseFloat(getComputedStyle(bar).columnGap) || 0
-      const next = fittingActions({
-        available,
-        count,
-        actions: [...part('records-bulk-action')].map(width),
-        more,
-        gap
-      })
+      const actionWidths = [...part('records-bulk-action')].map(width)
+      const fits = (fixed: number) =>
+        fittingActions({
+          available,
+          count: fixed,
+          actions: actionWidths,
+          more,
+          gap
+        })
+      // The note stays beside the count while the first action fits too;
+      // otherwise it moves into the count's menu, so the action keeps its label.
+      const withNote =
+        noteWidth > 0 ? fits(count + gap + noteWidth) : fits(count)
+      const inlineNext =
+        noteWidth === 0 || actionWidths.length === 0 || withNote > 0
+      const next = inlineNext ? withNote : fits(count)
       // The first action stays, cut short, wherever a short button still fits.
       const shownNext =
         next > 0 ||
-        part('records-bulk-action').length === 0 ||
+        actionWidths.length === 0 ||
         count + 2 * gap + more + MIN_ACTION > available
           ? next
           : 1
+      const apply = () => {
+        setShown(shownNext)
+        setNoteInline(inlineNext)
+      }
       // Synchronously, so a resize never paints a frame of overflowing buttons.
-      if (sync) flushSync(() => setShown(shownNext))
-      else setShown(shownNext)
+      if (sync) flushSync(apply)
+      else apply()
     }
     // A layout effect's own update already lands before paint.
     fit(false)
@@ -144,8 +162,9 @@ export function RecordsSelectionBar({
         allLabel={allLabel}
         onClear={clearSelection}
         renderTrigger={(button) => <Toolbar.Button render={button} />}
+        note={noteInline ? undefined : note}
       />
-      <SelectionNoteInline />
+      {noteInline && <SelectionNoteInline />}
       {inline.map((action, index) => (
         <Toolbar.Button
           key={`${action.label}-${index}`}
@@ -214,6 +233,14 @@ export function RecordsSelectionBar({
               {count}
             </Button>
           </span>
+          {note && (
+            <span
+              data-slot='records-bulk-note'
+              className='text-xs whitespace-nowrap'
+            >
+              {note}
+            </span>
+          )}
           {actions.map((action, index) => (
             <span
               key={`${action.label}-${index}`}

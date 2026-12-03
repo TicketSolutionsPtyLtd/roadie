@@ -29,6 +29,8 @@ export type SelectionMenuProps = {
   /** Wraps the trigger, such as in a toolbar's button. */
   renderTrigger?: (button: ReactElement) => ReactElement
   side?: 'top' | 'bottom'
+  /** The bar's note, shown atop the menu where the bar has no room for it. */
+  note?: string
 }
 
 /**
@@ -41,7 +43,8 @@ export function SelectionMenu({
   allLabel,
   onClear,
   renderTrigger,
-  side = 'bottom'
+  side = 'bottom',
+  note
 }: SelectionMenuProps) {
   const { records } = useRecordsContext()
   const clearing = useRef(false)
@@ -66,23 +69,28 @@ export function SelectionMenu({
     >
       <Menu.Trigger render={renderTrigger ? renderTrigger(trigger) : trigger} />
       <Menu.Content align='start' side={side}>
-        {canView(records) && (
+        <Menu.Group>
+          {note && <Menu.GroupLabel>{note}</Menu.GroupLabel>}
+          {canView(records) && (
+            <Menu.Item
+              onClick={() => records.setShowSelected(!records.showSelected)}
+            >
+              {records.showSelected ? 'Show all' : 'View selected'}
+            </Menu.Item>
+          )}
+          {offerAll && (
+            <Menu.Item onClick={records.selectAllMatching}>
+              {allLabel}
+            </Menu.Item>
+          )}
           <Menu.Item
-            onClick={() => records.setShowSelected(!records.showSelected)}
+            onClick={() => {
+              clearing.current = true
+            }}
           >
-            {records.showSelected ? 'Show all' : 'View selected'}
+            Clear selection
           </Menu.Item>
-        )}
-        {offerAll && (
-          <Menu.Item onClick={records.selectAllMatching}>{allLabel}</Menu.Item>
-        )}
-        <Menu.Item
-          onClick={() => {
-            clearing.current = true
-          }}
-        >
-          Clear selection
-        </Menu.Item>
+        </Menu.Group>
       </Menu.Content>
     </Menu>
   )
