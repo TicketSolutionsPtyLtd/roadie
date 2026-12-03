@@ -37,7 +37,7 @@ export function RecordsPicker({
         getRowId={(row) => String(row.id)}
         recordName={setting.recordName}
         row={setting.row}
-        selectable='pick'
+        selectable='always'
         selectionLimit={setting.max}
         selection={selection}
         onSelectionChange={(next) => {
