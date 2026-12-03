@@ -4,6 +4,7 @@ import {
   type ReactNode,
   useEffect,
   useEffectEvent,
+  useId,
   useRef,
   useState
 } from 'react'
@@ -578,8 +579,8 @@ const ROW_KEYS: Readonly<Record<string, (at: number, last: number) => number>> =
   }
 
 /**
- * A choice whose options are described, as a list of rows. Only the chosen
- * row is in the tab order, and the arrows move between them.
+ * A choice whose options are described, as a list of rows that act as a radio
+ * group. Only the chosen row is in the tab order, and the arrows choose.
  */
 function ChoiceList({
   setting,
@@ -595,9 +596,13 @@ function ChoiceList({
   const chosen = setting.options.some((option) => option.value === value)
     ? value
     : setting.options[0]?.value
+  const legendId = useId()
   return (
     <Fieldset className='grid gap-1.5 [&>*+*]:mt-0'>
-      <Fieldset.Legend className='text-sm font-medium text-normal'>
+      <Fieldset.Legend
+        id={legendId}
+        className='text-sm font-medium text-normal'
+      >
         {setting.label}
       </Fieldset.Legend>
       <List
@@ -614,14 +619,26 @@ function ChoiceList({
           const at = rows.indexOf(event.target as HTMLElement)
           if (at === -1) return
           event.preventDefault()
-          rows[move(at, rows.length - 1)]?.focus()
+          const next = move(at, rows.length - 1)
+          rows[next]?.focus()
+          const option = setting.options[next]
+          if (option && option.value !== chosen) onValueChange(option.value)
         }}
-        // The rows are List's own buttons, so the tab order is set on them.
+        // The rows are List's own buttons, so the radio roles and the tab
+        // order are set on them after each render.
         ref={(list) => {
+          if (!list) return
+          list.setAttribute('role', 'radiogroup')
+          list.setAttribute('aria-labelledby', legendId)
           list
-            ?.querySelectorAll<HTMLElement>('[data-slot=list-item]')
+            .querySelectorAll<HTMLElement>('[data-slot=list-item]')
             .forEach((row, index) => {
-              row.tabIndex = setting.options[index]?.value === chosen ? 0 : -1
+              const checked = setting.options[index]?.value === chosen
+              row.parentElement?.setAttribute('role', 'none')
+              row.setAttribute('role', 'radio')
+              row.setAttribute('aria-checked', String(checked))
+              row.removeAttribute('aria-current')
+              row.tabIndex = checked ? 0 : -1
             })
         }}
       >

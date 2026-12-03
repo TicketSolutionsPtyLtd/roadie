@@ -169,33 +169,37 @@ const savedAttrs = (onValueChange: ReturnType<typeof vi.fn>) =>
   (onValueChange.mock.lastCall![0] as EditorValue).doc.content![1]!.attrs
 
 describe('Editor setting patterns', () => {
-  it('picks a described choice from its list by keyboard', async () => {
+  it('picks a described choice from its radio group by keyboard', async () => {
     const { drawer, onValueChange } = await openSettings()
-    const card = within(drawer).getByRole('button', { name: /^Card/ })
-    const list = within(drawer).getByRole('button', { name: /^List/ })
-    expect(card).toHaveAttribute('aria-current', 'true')
+    const group = within(drawer).getByRole('radiogroup', { name: 'Layout' })
+    const card = within(group).getByRole('radio', { name: /^Card/ })
+    const list = within(group).getByRole('radio', { name: /^List/ })
+    expect(card).toBeChecked()
+    expect(list).not.toBeChecked()
+    expect(card).not.toHaveAttribute('aria-current')
     expect(card).toHaveAccessibleDescription('An image above each event.')
     expect(list).toHaveAttribute('tabindex', '-1')
 
     card.focus()
     await userEvent.keyboard('{ArrowDown}')
     expect(list).toHaveFocus()
-    await userEvent.keyboard('{Enter}')
-
-    await waitFor(() => expect(list).toHaveAttribute('aria-current', 'true'))
-    expect(card).not.toHaveAttribute('aria-current')
+    await waitFor(() => expect(list).toBeChecked())
+    expect(card).not.toBeChecked()
+    expect(list).toHaveAttribute('tabindex', '0')
     expect(savedAttrs(onValueChange)).toMatchObject({ layout: 'list' })
     expect(await screen.findByText('Featured: list')).toBeVisible()
 
-    await userEvent.keyboard('{ArrowUp} ')
+    await userEvent.keyboard('{Home}')
+    expect(card).toHaveFocus()
     await waitFor(() =>
       expect(savedAttrs(onValueChange)).toMatchObject({ layout: 'card' })
     )
-    expect(card).toHaveFocus()
     await userEvent.keyboard('{End}')
     expect(list).toHaveFocus()
-    await userEvent.keyboard('{Home}')
+    await waitFor(() => expect(list).toBeChecked())
+    await userEvent.keyboard('{ArrowUp}')
     expect(card).toHaveFocus()
+    await waitFor(() => expect(card).toBeChecked())
   })
 
   it('shows a choice of three numbers as buttons', async () => {
@@ -288,7 +292,9 @@ describe('Editor setting patterns', () => {
 
   it('keeps the picks on Done and drops them on Back', async () => {
     const { drawer, onValueChange } = await openSettings()
-    const choose = within(drawer).getByRole('button', { name: 'Choose events' })
+    const choose = within(drawer).getByRole('button', {
+      name: 'Choose events'
+    })
 
     await userEvent.click(choose)
     let picker = await pickerOpened()

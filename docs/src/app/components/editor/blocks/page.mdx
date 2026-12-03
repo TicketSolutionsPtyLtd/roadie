@@ -1,10 +1,10 @@
 export const metadata = {
-  title: 'Blocks',
-  description: 'The blocks preset, for CMS pages built from blocks',
-  status: 'alpha',
-  category: 'Editor',
+  title: "Blocks",
+  description: "The blocks preset, for CMS pages built from blocks",
+  status: "alpha",
+  category: "Editor",
   order: 2,
-}
+};
 
 The `blocks` preset, for CMS pages built from blocks, with the insert menu,
 drag and the block menu, and custom blocks.
@@ -12,7 +12,7 @@ drag and the block menu, and custom blocks.
 ## Import
 
 ```tsx
-import { Editor } from '@oztix/roadie-editor/editor'
+import { Editor } from "@oztix/roadie-editor/editor";
 ```
 
 The [Editor](/components/editor) page covers the toolbar, emphasis, sizes,
@@ -163,17 +163,17 @@ shows only beside the caret's block; `Mod+/` opens its menu instead. The
 menu's items are `menuitem`s. Move up and Move down are disabled at
 the first and last blocks. Closing the menu puts focus back in the text.
 
-| Keys | Action |
-| --- | --- |
-| `Mod+/` | Open the menu for the block with the caret, or the selected blocks |
-| `Escape` | In the text, select the caret's block |
-| `Shift+ArrowUp`, `Shift+ArrowDown` | With blocks selected, take in the block above or below, or let one go |
+| Keys                                       | Action                                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| `Mod+/`                                    | Open the menu for the block with the caret, or the selected blocks      |
+| `Escape`                                   | In the text, select the caret's block                                   |
+| `Shift+ArrowUp`, `Shift+ArrowDown`         | With blocks selected, take in the block above or below, or let one go   |
 | `Mod+Shift+ArrowUp`, `Mod+Shift+ArrowDown` | In the text, move the caret's block, or the selected blocks, up or down |
-| `Mod+D` | In the text, duplicate the caret's block, or the selected blocks |
-| `ArrowDown`, `ArrowUp` | In the menu, move between actions |
-| `Enter` | Run the action |
-| `Delete`, `Backspace` | In the menu, delete its block |
-| `Escape` | Close the menu, back to the text |
+| `Mod+D`                                    | In the text, duplicate the caret's block, or the selected blocks        |
+| `ArrowDown`, `ArrowUp`                     | In the menu, move between actions                                       |
+| `Enter`                                    | Run the action                                                          |
+| `Delete`, `Backspace`                      | In the menu, delete its block                                           |
+| `Escape`                                   | Close the menu, back to the text                                        |
 
 ### Sections
 
@@ -183,7 +183,7 @@ in the editor as the page draws them. `catalogueSections()` from
 pass, so a page loads only those:
 
 ```tsx
-import { catalogueSections } from '@oztix/roadie-blocks/catalogue/sections'
+import { catalogueSections } from "@oztix/roadie-blocks/catalogue/sections";
 ```
 
 - Each block is a section, and each of its presets a template, listed under
@@ -270,7 +270,7 @@ plain data, so the app needs no Tiptap: the editor makes its block, draws it
 with `render`, and edits it with `settings`.
 
 ```tsx
-import type { EditorSection } from '@oztix/roadie-editor/extensions'
+import type { EditorSection } from "@oztix/roadie-editor/extensions";
 ```
 
 - `name` is its node's name, which saved pages hold, so it can't change once
@@ -283,6 +283,7 @@ import type { EditorSection } from '@oztix/roadie-editor/extensions'
   custom block in `renderEditorHtml`.
 - `settings` edit it, so it shows as the page will, not as a form, with a
   field for each:
+
   - `text`: a line, or a few with `multiline`.
   - `choice`: its `options` as buttons, or a select past three, with
     `defaultValue` chosen while its attr is unset. An option takes an `icon`,
@@ -313,6 +314,7 @@ import type { EditorSection } from '@oztix/roadie-editor/extensions'
   block away. The caret goes back where it was before the block was
   selected, or after the block, so the next key types rather than replacing
   it. Opened from the keyboard with Enter, the block stays selected.
+
 - `templates` offer it more than one way, each a tile with the `attrs` it
   changes. Without them, it has one, named by its `label`.
 - `migrate(value, 'blocks', { customBlocks: ['callToAction'] })` keeps them
@@ -387,8 +389,8 @@ Roadie's version:
 import {
   Node,
   NodeViewWrapper,
-  reactNodeView
-} from '@oztix/roadie-editor/extensions'
+  reactNodeView,
+} from "@oztix/roadie-editor/extensions";
 ```
 
 - A block is an atom (`group: 'block'`, `atom: true`). Its attrs are all it
@@ -652,18 +654,18 @@ render(<Page />)
   [Block handle](#block-handle).
 - A block's label is for the pointer: its Settings button is out of the tab
   order, and Enter on the selected block opens the same drawer.
-- A choice shown as a list is one tab stop, the row chosen, marked
-  `aria-current`; the arrows move between rows.
+- A choice shown as a list is a `radiogroup` named by its label, and one
+  tab stop, the row chosen. Each row is a `radio`, and the arrows choose.
 - Choose's step keeps the drawer's name in step with its title, Choose
   events, and puts focus on Back. Leaving it puts focus back on Choose.
 
-| Keys | Action |
-| --- | --- |
-| `/` | Open the insert menu, in the blocks preset |
-| `Enter` | With a block that has settings selected, open them |
-| `Escape` | In a block's settings, keep the changes and close them; in Choose, go back to the settings |
-| `ArrowUp` `ArrowDown` `Home` `End` | In a choice shown as a list, move between its rows |
-| `Enter` `Space` | In a choice shown as a list, pick the row |
+| Keys                               | Action                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ |
+| `/`                                | Open the insert menu, in the blocks preset                                                 |
+| `Enter`                            | With a block that has settings selected, open them                                         |
+| `Escape`                           | In a block's settings, keep the changes and close them; in Choose, go back to the settings |
+| `ArrowUp` `ArrowDown` `Home` `End` | In a choice shown as a list, choose the row before, after, first or last                   |
+| `Enter` `Space`                    | In a choice shown as a list, pick the row                                                  |
 
 Every preset's other keys are on the [Editor](/components/editor#accessibility)
 page.
