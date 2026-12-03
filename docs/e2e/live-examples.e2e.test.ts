@@ -137,7 +137,7 @@ const landedOffset = async (page: Page, id: string) =>
 /** The built chunk that holds LiveRunner, found by a string only it renders. */
 async function liveRunnerChunk() {
   const dir = join(import.meta.dirname, '../out/_next/static/chunks')
-  for (const name of await readdir(dir)) {
+  for (const name of await readdir(dir, { recursive: true })) {
     if (!name.endsWith('.js')) continue
     if (
       (await readFile(join(dir, name), 'utf8')).includes('Full-width example')
