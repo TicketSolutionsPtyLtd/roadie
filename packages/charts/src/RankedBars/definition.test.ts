@@ -356,6 +356,30 @@ describe('rankedBarsTable', () => {
     expect(table.rows[0]).toMatchObject({ share: 9, [shareKey]: 0.75 })
   })
 
+  it('keeps a category field named share apart from the share column', () => {
+    const table = rankedBarsTable({
+      data: [
+        { share: 'Kazoo Hollow Room', tickets: 3 },
+        { share: 'Opal Harpoon Room', tickets: 1 }
+      ],
+      x: 'share',
+      y: 'tickets',
+      share: true
+    })
+    // The category column comes first; the computed share is third.
+    const shareKey = table.columns[2]!.key
+    expect(table.columns.map((c) => c.key)).toEqual([
+      'share',
+      'tickets',
+      shareKey
+    ])
+    expect(shareKey).not.toBe('share')
+    expect(table.rows[0]).toMatchObject({
+      share: 'Kazoo Hollow Room',
+      [shareKey]: 0.75
+    })
+  })
+
   it('keeps rows with no number at the end', () => {
     const rows = rankedBarsTable({
       data: [
