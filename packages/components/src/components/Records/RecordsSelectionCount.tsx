@@ -1,37 +1,103 @@
 'use client'
 
+import { type ReactElement, useRef } from 'react'
+
+import { CaretDownIcon } from '@phosphor-icons/react'
+
 import { cn } from '@oztix/roadie-core/utils'
 
 import { Button } from '../Button'
-import { Toggle, type ToggleProps } from '../Toggle'
+import { Menu } from '../Menu'
 import { useRecordsContext } from './context'
 import { formatCount } from './count'
+import type { RecordsState } from './useRecords'
 import { useSelectionNote } from './useSelectionNote'
 
-/** Shows only the selected records while pressed, with `selectable: 'always'`. */
-export function SelectionViewToggle({
-  className,
-  ...props
-}: Omit<ToggleProps, 'pressed' | 'onPressedChange'>) {
+/** Whether View can show the selection: a server's every match has no list of ids. */
+const canView = (records: RecordsState) =>
+  records.selectable &&
+  !(records.mode !== 'browser' && 'allMatching' in records.selection)
+
+export type SelectionMenuProps = {
+  /** The count, such as "3 selected". */
+  label: string
+  offerAll: boolean
+  /** Select all's item, such as "Select all 120 shows". */
+  allLabel: string
+  /** Runs once the menu has closed, as clearing unmounts its trigger. */
+  onClear: () => void
+  /** Wraps the trigger, such as in a toolbar's button. */
+  renderTrigger?: (button: ReactElement) => ReactElement
+  side?: 'top' | 'bottom'
+  /** The bar's note, shown atop the menu where the bar has no room for it. */
+  note?: string
+}
+
+/**
+ * The count, as a menu of what to do with the selection: View selected (Show
+ * all while viewing), Select all, and Clear selection.
+ */
+export function SelectionMenu({
+  label,
+  offerAll,
+  allLabel,
+  onClear,
+  renderTrigger,
+  side = 'bottom',
+  note
+}: SelectionMenuProps) {
   const { records } = useRecordsContext()
-  if (!records.alwaysSelecting) return null
-  return (
-    <Toggle
-      size='xs'
-      {...props}
-      data-slot='records-view-selected'
-      pressed={records.showSelected}
-      onPressedChange={(pressed) => records.setShowSelected(pressed)}
-      className={cn('shrink-0', className)}
+  const clearing = useRef(false)
+  const trigger = (
+    <Button
+      size='sm'
+      emphasis='subtler'
+      data-slot='records-selection-menu'
+      className='shrink-0 text-strong tabular-nums'
     >
-      {records.showSelected ? 'Viewing' : 'View'}
-      <span className='sr-only'> selected</span>
-    </Toggle>
+      {label}
+      <CaretDownIcon weight='bold' className='size-4' aria-hidden />
+    </Button>
+  )
+  return (
+    <Menu
+      onOpenChangeComplete={(open) => {
+        if (open || !clearing.current) return
+        clearing.current = false
+        onClear()
+      }}
+    >
+      <Menu.Trigger render={renderTrigger ? renderTrigger(trigger) : trigger} />
+      <Menu.Content align='start' side={side}>
+        <Menu.Group>
+          {note && <Menu.GroupLabel>{note}</Menu.GroupLabel>}
+          {canView(records) && (
+            <Menu.Item
+              onClick={() => records.setShowSelected(!records.showSelected)}
+            >
+              {records.showSelected ? 'Show all' : 'View selected'}
+            </Menu.Item>
+          )}
+          {offerAll && (
+            <Menu.Item onClick={records.selectAllMatching}>
+              {allLabel}
+            </Menu.Item>
+          )}
+          <Menu.Item
+            onClick={() => {
+              clearing.current = true
+            }}
+          >
+            Clear selection
+          </Menu.Item>
+        </Menu.Group>
+      </Menu.Content>
+    </Menu>
   )
 }
 
-/** The selection bar's count, its View toggle, and under them the note. */
-export function SelectionCount({ label }: { label: string }) {
+/** The floating bar's count menu, and under it the note. */
+export function SelectionCount(props: SelectionMenuProps) {
   const { note, refused } = useSelectionNote()
   const { refusals } = useRecordsContext()
   return (
@@ -39,18 +105,18 @@ export function SelectionCount({ label }: { label: string }) {
       // A new refusal replays the shake.
       key={refused ? refusals : undefined}
       className={cn(
-        'grid min-w-0 ps-2',
+        'grid min-w-0 justify-items-start',
         refused && 'motion-safe:animate-shake'
       )}
     >
-      <div className='flex min-w-0 items-center gap-2'>
-        <p className='truncate text-sm font-semibold text-strong tabular-nums'>
-          {label}
-        </p>
-        <SelectionViewToggle />
-      </div>
+      <SelectionMenu {...props} side='top' />
       {note && (
-        <p className={cn('text-xs text-subtle', refused && 'intent-warning')}>
+        <p
+          className={cn(
+            'ps-3 text-xs text-subtle',
+            refused && 'intent-warning'
+          )}
+        >
           {note}
         </p>
       )}
@@ -92,10 +158,10 @@ export function ShowingSelected() {
         emphasis='subtler'
         className='shrink-0'
         onClick={(event) => {
-          // The note goes with the view, so focus lands on View, which brings it back.
+          // The note goes with the view, so focus lands on the count, whose menu brings it back.
           const root = event.currentTarget.closest('[data-slot="records"]')
           root
-            ?.querySelector<HTMLElement>('[data-slot="records-view-selected"]')
+            ?.querySelector<HTMLElement>('[data-slot="records-selection-menu"]')
             ?.focus()
           records.setShowSelected(false)
         }}

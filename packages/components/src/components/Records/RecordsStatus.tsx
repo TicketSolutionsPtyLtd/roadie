@@ -54,6 +54,7 @@ export function RecordsStatus() {
           // Entering says so; once records are picked the count is enough.
           !selected && 'Select mode',
           `${formatCount(selected, selectionExact(records, records.selection))} selected`,
+          note && (note[0]!.toLowerCase() + note.slice(1)).replace(' · ', ', '),
           results
         ]
           .filter(Boolean)

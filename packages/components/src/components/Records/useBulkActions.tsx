@@ -109,10 +109,10 @@ export function useBulkActions({
     if (!action) return
     const server = records.mode !== 'browser'
     const matchingIds = records.matchingRows.map((row) => row.id)
-    // The server decides what matches; in the browser a hidden record is never
-    // acted on, except always selecting, whose bar counts every one it keeps.
+    // Every selected id is acted on, a hidden one too, as the bar counts and
+    // the confirm says. Every match is the server's to decide, or the search's.
     const submitted =
-      server || records.alwaysSelecting
+      server || !('allMatching' in records.selection)
         ? records.selection
         : withinMatching(records.selection, matchingIds)
     const except = new Set('allMatching' in submitted ? submitted.except : [])
@@ -126,8 +126,14 @@ export function useBulkActions({
     setRunning(index)
     const settle = () => {
       const current = latest.current
-      // A selection taken against a newer query isn't what the action took.
-      if (server && queryRevision.current.count !== revision) return
+      // Every match, before or after a query change, belongs to its own query;
+      // ids carry across, as a search keeps them, so the ones acted on clear.
+      if (
+        server &&
+        queryRevision.current.count !== revision &&
+        ('allMatching' in submitted || 'allMatching' in current.selection)
+      )
+        return
       // Records ticked while the action ran, which it never touched, stay
       // selected. An action on every match took them all.
       const rest =
@@ -168,6 +174,7 @@ export function useBulkActions({
     <RecordsConfirm
       action={confirmed}
       count={selected}
+      hidden={records.hiddenSelectedCount}
       exact={selectionExact(records, records.selection)}
       recordName={recordName}
       onCancel={() => setConfirming(null)}

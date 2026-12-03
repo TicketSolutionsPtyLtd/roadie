@@ -269,9 +269,12 @@ describe('Records floating bulk actions', () => {
     }
     render(<Provided />)
     await user.click(
-      within(floating()!).getByRole('button', { name: 'Clear selection' })
+      within(floating()!).getByRole('button', { name: /selected$/ })
     )
-    expect(floating()).toBeNull()
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'Clear selection' })
+    )
+    await waitFor(() => expect(floating()).toBeNull())
     expect(document.activeElement).toBe(
       screen.getByRole('list', { name: 'Shows' })
     )

@@ -9,7 +9,7 @@ import {
   useState
 } from 'react'
 
-import { DotsThreeIcon, XIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, DotsThreeIcon } from '@phosphor-icons/react'
 import { createPortal, flushSync } from 'react-dom'
 
 import { cn } from '@oztix/roadie-core/utils'
@@ -17,7 +17,6 @@ import { cn } from '@oztix/roadie-core/utils'
 import { isDev } from '../../utils/isDev'
 import { Button, IconButton } from '../Button'
 import { Menu } from '../Menu'
-import { Toggle } from '../Toggle'
 import { RecordsSelectionBar, fittingActions } from './RecordsSelectionBar'
 import { SelectionCount } from './RecordsSelectionCount'
 import { activeLayout, useRecordsContext } from './context'
@@ -74,8 +73,7 @@ export function RecordsSelectionDock({
   recordName,
   className
 }: RecordsBulkActionsProps) {
-  const { records, layouts, bulkSlot, selectControls, selectMode } =
-    useRecordsContext()
+  const { records, layouts, bulkSlot, selectMode } = useRecordsContext()
   const layout = activeLayout(layouts, records.view)
   const { selectable } = records
   // Viewing the selection keeps the bar, so it can close.
@@ -96,8 +94,6 @@ export function RecordsSelectionDock({
       actions={actions}
       recordName={recordName}
       className={className}
-      // Select mode's own Deselect all and Done clear it.
-      clearable={!selectControls}
     />
   )
 }
@@ -105,11 +101,9 @@ export function RecordsSelectionDock({
 function StickyBulkBar({
   actions,
   recordName,
-  className,
-  clearable
+  className
 }: RecordsBulkActionsProps & {
   actions: readonly RecordsBulkAction[]
-  clearable: boolean
 }) {
   const barRef = useRef<HTMLDivElement>(null)
   const {
@@ -120,8 +114,7 @@ function StickyBulkBar({
     clearSelection,
     offerAll,
     selectedLabel,
-    allLabel,
-    allNoun
+    allLabel
   } = useBulkActions({ actions, recordName, barRef })
   const dockRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
@@ -197,7 +190,7 @@ function StickyBulkBar({
   // A layout effect's own update lands before paint.
   useLayoutEffect(() => {
     fitRef.current?.()
-  }, [labels, compact, offerAll, clearable, selectedLabel])
+  }, [labels, compact, offerAll, selectedLabel, records.showSelected])
 
   const actionButton = (
     action: RecordsBulkAction,
@@ -259,33 +252,17 @@ function StickyBulkBar({
           className
         )}
       >
-        <SelectionCount label={selectedLabel} />
-        {offerAll && (
-          <Button
-            size='sm'
-            emphasis='subtler'
-            onClick={records.selectAllMatching}
-            aria-label={allLabel}
-          >
-            Select all
-            <span className={compact ? 'hidden' : undefined}>{allNoun}</span>
-          </Button>
-        )}
+        <SelectionCount
+          label={selectedLabel}
+          offerAll={offerAll}
+          allLabel={allLabel}
+          onClear={clearSelection}
+        />
         {actions.slice(0, shown).map((action, index) => (
           <Fragment key={`${action.label}-${index}`}>
             {actionButton(action, index)}
           </Fragment>
         ))}
-        {clearable && (
-          <IconButton
-            aria-label='Clear selection'
-            size='sm'
-            emphasis='subtler'
-            onClick={clearSelection}
-          >
-            <XIcon weight='bold' className='size-4' aria-hidden />
-          </IconButton>
-        )}
         {overflow.length > 0 && (
           <Menu>
             <Menu.Trigger
@@ -325,39 +302,17 @@ function StickyBulkBar({
           className='invisible absolute inset-0 overflow-hidden'
         >
           <div ref={measureRef} className='flex w-max gap-2'>
-            <span
-              data-slot='records-bulk-fixed'
-              className='flex items-center gap-2 ps-2 text-sm font-semibold whitespace-nowrap'
-            >
-              {selectedLabel}
-              {records.alwaysSelecting && (
-                <Toggle size='xs' tabIndex={-1}>
-                  Viewing
-                </Toggle>
-              )}
+            <span data-slot='records-bulk-fixed' className='flex'>
+              <Button
+                size='sm'
+                emphasis='subtler'
+                tabIndex={-1}
+                className='shrink-0 text-strong tabular-nums'
+              >
+                {selectedLabel}
+                <CaretDownIcon weight='bold' className='size-4' aria-hidden />
+              </Button>
             </span>
-            {offerAll && (
-              <span data-slot='records-bulk-fixed' className='flex'>
-                <Button size='sm' emphasis='subtler' tabIndex={-1}>
-                  Select all
-                  <span className={compact ? 'hidden' : undefined}>
-                    {allNoun}
-                  </span>
-                </Button>
-              </span>
-            )}
-            {clearable && (
-              <span data-slot='records-bulk-fixed' className='flex'>
-                <IconButton
-                  aria-label='Clear selection'
-                  size='sm'
-                  emphasis='subtler'
-                  tabIndex={-1}
-                >
-                  <XIcon weight='bold' className='size-4' aria-hidden />
-                </IconButton>
-              </span>
-            )}
             {actions.map((action, index) => (
               <span
                 key={`${action.label}-${index}`}

@@ -137,6 +137,8 @@ export type TakenSelection = {
   held: RecordSelection
   /** The `matchKey` of the query it belongs to. */
   key: string
+  /** The `matchKey` of the scope it was taken under. */
+  scope?: string
   /** What it narrowed to, or `held` itself. */
   selection: RecordSelection
 }
@@ -147,12 +149,18 @@ export type SelectionInputs = {
   picked: { selection: RecordSelection; key: string } | null
   /** The `matchKey` of the query as set, which may run ahead of the rows. */
   key: string
+  /** The `matchKey` of the scope; a new one drops the ids it hides, as `keep` never keeps them. */
+  scope?: string
   /** The query as set has applied, so its matches exist. */
   applied: boolean
   /** Only the server knows what a new search matches. */
   server: boolean
-  /** `selectable: 'always'`: a selection stays when a search, filter or page hides it. */
-  keep?: boolean
+  /**
+   * What a search, filter or page that hides selected records keeps: `'all'`
+   * keeps any selection (`selectable: 'always'`), and `'ids'` keeps the ids
+   * but drops a select all, which named the search it was taken on.
+   */
+  keep?: 'all' | 'ids'
   matching: readonly string[]
 }
 
@@ -164,34 +172,31 @@ export type SelectionInputs = {
  */
 export function reconcileSelection(
   taken: TakenSelection,
-  {
-    held,
-    picked,
-    key,
-    applied,
-    server,
-    keep = false,
-    matching
-  }: SelectionInputs
+  { held, picked, key, scope, applied, server, keep, matching }: SelectionInputs
 ): { selection: RecordSelection; taken: TakenSelection; pickRead: boolean } {
   // A selection set with its query, like one restored from the URL, keeps it.
   if (!sameSelection(taken.held, held)) {
     const own = picked !== null && sameSelection(picked.selection, held)
     return {
       selection: held,
-      taken: { held, key: own ? picked.key : key, selection: held },
+      taken: { held, key: own ? picked.key : key, scope, selection: held },
       pickRead: picked !== null
     }
   }
-  if (applied && taken.key !== key) {
+  if (applied && (taken.key !== key || taken.scope !== scope)) {
     const empty = 'ids' in held && held.ids.length === 0
+    const scoped = taken.scope === scope
     const selection =
-      empty || keep
+      empty || keep === 'all' || (keep === 'ids' && scoped && !isAll(held))
         ? held
         : server || isAll(held)
           ? EMPTY_SELECTION
           : withinMatching(held, matching)
-    return { selection, taken: { held, key, selection }, pickRead: false }
+    return {
+      selection,
+      taken: { held, key, scope, selection },
+      pickRead: false
+    }
   }
   return {
     selection: taken.selection === taken.held ? held : taken.selection,

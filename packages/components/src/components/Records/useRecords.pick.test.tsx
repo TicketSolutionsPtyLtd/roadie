@@ -71,11 +71,7 @@ describe("useRecords selectable: 'always'", () => {
     expect(result.current.hiddenSelectedCount).toBe(0)
   })
 
-  it('counts nothing hidden for bulk selection, or a server', async () => {
-    const bulk = setup({ selectable: true })
-    await act(() => bulk.result.current.toggleRow('show-0'))
-    await act(() => bulk.result.current.setSearch('zzzz'))
-    expect(bulk.result.current.hiddenSelectedCount).toBe(0)
+  it('counts nothing hidden for a server, which can’t tell', async () => {
     const server = setup({ rowCount: 120 })
     await act(() => server.result.current.toggleRow('show-0'))
     await act(() => server.result.current.setSearch('zzzz'))

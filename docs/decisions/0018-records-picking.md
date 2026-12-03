@@ -17,7 +17,8 @@ setting mean the same in every layout. `'always'` only shows every checkbox
 from the start, with no Select or Done, and keeps what a search, filter, page
 or server refetch hides selected. It uses the word "selected" and the
 selection bar, as bulk actions do: the bar holds the count ("3 selected"),
-View, which shows only the selected records, and a note under the count for
+a View selected item in the count's menu, which shows only the selected
+records, and a note under the count for
 the limit or for selected records a search hides. Every product we reviewed
 says "selected", and none counts against a limit ("3 of 6"), so the limit
 goes in the app's prompt and the bar says only when it's reached. At a
@@ -31,10 +32,11 @@ request stays version 1.
 A layout that selects honours `'always'` through `selecting`, `canSelect`
 and the selection bar, and never adds its own picker. A server adapter reads
 `ids`; one that ignores it shows every record in View. `RecordSelection` is
-unchanged, and `'always'` never produces `allMatching`. Bulk selection still
-drops what a search hides, for now: a follow-up gives it View and the hidden
-note, and keeps the selection, with an action's confirm stating the full
-count. A limit in bulk mode caps the page checkbox and turns Select all off.
+unchanged, and `'always'` never produces `allMatching`. Bulk selection
+works the same way: a search keeps the selected ids it hides, the bar says
+how many, View shows them, and an action acts on every one, with its confirm
+saying how many are hidden. Only a select all drops when the search changes,
+as it named the search it was taken on. A limit in bulk mode caps the page checkbox and turns Select all off.
 
 ## Links
 
