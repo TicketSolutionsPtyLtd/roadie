@@ -59,6 +59,13 @@ describe('packageDescriptionFindings', () => {
     )
   })
 
+  test('passes a package.json whose description is not a string', () => {
+    assert.deepEqual(
+      packageDescriptionFindings('package.json', '{"description": null}'),
+      []
+    )
+  })
+
   test('passes an em dash outside the description', () => {
     const source =
       '{\n  "description": "Roadie widgets",\n  "x": "a \u2014 b"\n}'

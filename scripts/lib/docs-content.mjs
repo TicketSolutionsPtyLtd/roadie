@@ -46,8 +46,9 @@ export function emDashFindings(file, source) {
 }
 
 export function packageDescriptionFindings(file, source) {
-  const { description = '' } = JSON.parse(source)
-  if (!description.includes(EM_DASH)) return []
+  const { description } = JSON.parse(source)
+  if (typeof description !== 'string' || !description.includes(EM_DASH))
+    return []
   const line =
     source.split('\n').findIndex((text) => /^\s*"description"\s*:/.test(text)) +
     1
