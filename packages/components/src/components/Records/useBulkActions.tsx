@@ -126,8 +126,14 @@ export function useBulkActions({
     setRunning(index)
     const settle = () => {
       const current = latest.current
-      // A selection taken against a newer query isn't what the action took.
-      if (server && queryRevision.current.count !== revision) return
+      // Every match, before or after a query change, belongs to its own query;
+      // ids carry across, as a search keeps them, so the ones acted on clear.
+      if (
+        server &&
+        queryRevision.current.count !== revision &&
+        ('allMatching' in submitted || 'allMatching' in current.selection)
+      )
+        return
       // Records ticked while the action ran, which it never touched, stay
       // selected. An action on every match took them all.
       const rest =

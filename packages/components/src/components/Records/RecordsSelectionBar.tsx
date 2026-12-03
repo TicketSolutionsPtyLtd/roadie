@@ -17,6 +17,8 @@ import type { RecordName, RecordsBulkAction } from './types'
 import { useBulkActions } from './useBulkActions'
 
 const MORE = 'More actions'
+// The narrowest a cut-short action button gets, in px.
+const MIN_ACTION = 72
 
 const width = (element: Element | null | undefined) =>
   element?.getBoundingClientRect().width ?? 0
@@ -77,20 +79,25 @@ export function RecordsSelectionBar({
     const fit = (sync: boolean) => {
       const part = (slot: string) =>
         measure.querySelectorAll(`[data-slot="${slot}"]`)
+      const available =
+        width(bar) - (parseFloat(getComputedStyle(bar).paddingInlineEnd) || 0)
+      const count = width(part('records-bulk-count')[0])
+      const more = width(part('records-bulk-more')[0])
+      const gap = parseFloat(getComputedStyle(bar).columnGap) || 0
       const next = fittingActions({
-        available:
-          width(bar) -
-          (parseFloat(getComputedStyle(bar).paddingInlineEnd) || 0),
-        count: width(part('records-bulk-count')[0]),
+        available,
+        count,
         actions: [...part('records-bulk-action')].map(width),
-        more: width(part('records-bulk-more')[0]),
-        gap: parseFloat(getComputedStyle(bar).columnGap) || 0
+        more,
+        gap
       })
-      // The first action always shows, as in the floating bar; the note shrinks for it.
-      const shownNext = Math.max(
-        next,
-        Math.min(1, part('records-bulk-action').length)
-      )
+      // The first action stays, cut short, wherever a short button still fits.
+      const shownNext =
+        next > 0 ||
+        part('records-bulk-action').length === 0 ||
+        count + 2 * gap + more + MIN_ACTION > available
+          ? next
+          : 1
       // Synchronously, so a resize never paints a frame of overflowing buttons.
       if (sync) flushSync(() => setShown(shownNext))
       else setShown(shownNext)
@@ -148,7 +155,11 @@ export function RecordsSelectionBar({
           render={
             <Toolbar.Button
               render={
-                <Button size='sm' emphasis='subtler' className='text-strong'>
+                <Button
+                  size='sm'
+                  emphasis='subtler'
+                  className='shrink-0 text-strong'
+                >
                   {count}
                 </Button>
               }
@@ -181,8 +192,15 @@ export function RecordsSelectionBar({
           aria-busy={running === index || undefined}
           onClick={() => start(index)}
           render={
-            <Button size='sm' emphasis='subtle' intent={action.intent}>
-              {actionContent(action)}
+            // A first action kept in a tight bar shrinks, its label cut short.
+            <Button
+              size='sm'
+              emphasis='subtle'
+              intent={action.intent}
+              className='min-w-0'
+            >
+              {action.icon}
+              <span className='truncate'>{action.label}</span>
             </Button>
           }
         />

@@ -980,8 +980,8 @@ describe('Records server bulk actions that settle after a query change', () => {
       screen.getAllByRole('checkbox', { name: /^Select (?!page)/ })[1]!
     )
     await act(async () => finish())
-    // The query moved on, so the settled action leaves both selected.
-    expect(screen.getByTestId('count')).toHaveTextContent('2')
+    // Tag took Ocean Alley, so it clears once Tag settles; the new one stays.
+    expect(screen.getByTestId('count')).toHaveTextContent('1')
   })
 
   it('clears every pick once an action on all matches settles', async () => {

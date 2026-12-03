@@ -14,7 +14,12 @@ export function SelectionViewToggle({
   ...props
 }: Omit<ToggleProps, 'pressed' | 'onPressedChange'>) {
   const { records } = useRecordsContext()
-  if (!records.selectable) return null
+  // A server's every match has no list of ids to show.
+  if (
+    !records.selectable ||
+    (records.mode !== 'browser' && 'allMatching' in records.selection)
+  )
+    return null
   return (
     <Toggle
       size='xs'

@@ -803,16 +803,14 @@ export function useRecordsState<Row extends object>({
     search: view.query.search,
     filters: scopedQuery.filters
   })
+  // A new scope isn't a search people can undo, so it drops the bulk ids it hides.
+  const scopeKey = matchKey({ search: '', filters: [...scope] })
   const [taken, setTaken] = useState<TakenSelection>({
     held: heldSelection,
     key: queryKey,
+    scope: scopeKey,
     selection: heldSelection
   })
-  // A new scope isn't a search people can undo, so it drops the bulk ids it hides.
-  const scopeKey = matchKey({ search: '', filters: [...scope] })
-  const [seenScope, setSeenScope] = useState(scopeKey)
-  const scopeMoved = seenScope !== scopeKey
-  if (scopeMoved) setSeenScope(scopeKey)
   // Derived in render, so no paint pairs the old selection with the new query.
   const reconciled = reconcileSelection(taken, {
     held: heldSelection,
@@ -821,11 +819,8 @@ export function useRecordsState<Row extends object>({
     // A search's matches exist only once it renders, so pruning waits for it.
     applied: search === view.query.search,
     server,
-    keep: alwaysSelecting
-      ? 'all'
-      : selectable && !scopeMoved
-        ? 'ids'
-        : undefined,
+    keep: alwaysSelecting ? 'all' : selectable ? 'ids' : undefined,
+    scope: scopeKey,
     matching: matchingIds
   })
   const { selection } = reconciled
@@ -976,10 +971,17 @@ export function useRecordsState<Row extends object>({
     if (value) {
       const { search, filters } = latestView().query
       const picked = latestSelection.current
-      setViewing({
-        ids: 'ids' in picked ? picked.ids : [],
-        aside: { search, filters }
-      })
+      let ids: readonly string[]
+      if ('ids' in picked) ids = picked.ids
+      else {
+        // Only the server knows every match, so there's no list to show.
+        if (server) return
+        // Every match, as ids, so setting the search aside doesn't drop it.
+        const except = new Set(picked.except)
+        ids = matchingIds.filter((id) => !except.has(id))
+        setSelection({ ids })
+      }
+      setViewing({ ids, aside: { search, filters } })
       replaceDraft('')
       setQuery(() => ({ search: '', filters: [] }))
     } else if (viewing) {
@@ -988,6 +990,12 @@ export function useRecordsState<Row extends object>({
       setQuery(() => viewing.aside)
     }
   }
+
+  // Nothing selected leaves nothing to view, however it emptied.
+  const emptied = pickedCount(selection) === 0
+  useEffect(() => {
+    if (emptied && viewing) setShowSelected(false)
+  })
 
   return {
     [recordsBrand]: true,
