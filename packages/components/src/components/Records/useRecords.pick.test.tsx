@@ -66,6 +66,11 @@ describe("useRecords selectable: 'always'", () => {
     expect(result.current.hiddenSelectedCount).toBe(2)
   })
 
+  it('counts no record hidden without a search or filter', async () => {
+    const { result } = setup({ selection: { ids: ['gone', 'show-0'] } })
+    expect(result.current.hiddenSelectedCount).toBe(0)
+  })
+
   it('counts nothing hidden for bulk selection, or a server', async () => {
     const bulk = setup({ selectable: true })
     await act(() => bulk.result.current.toggleRow('show-0'))

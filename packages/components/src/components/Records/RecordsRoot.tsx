@@ -66,7 +66,11 @@ export function RecordsProvider<Row extends object>({
   )
   const [contentFill, setContentFill] = useState(false)
   const [selectMode, setSelectMode] = useState(false)
-  const [bulkMounted, setBulkMounted] = useState(false)
+  // A count, so a second Records.BulkActions leaving doesn't read as none.
+  const [bulkParts, setBulkParts] = useState(0)
+  const bulkMounted = bulkParts > 0
+  const setBulkMounted = (mounted: boolean) =>
+    setBulkParts((count) => count + (mounted ? 1 : -1))
   const [bulkSlot, setBulkSlot] = useState<HTMLElement | null>(null)
   const [selectControls, setSelectControls] = useState(false)
   const [bulkRunning, setBulkRunning] = useState<number | null>(null)

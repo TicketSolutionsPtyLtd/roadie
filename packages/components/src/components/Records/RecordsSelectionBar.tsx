@@ -123,6 +123,8 @@ export function RecordsSelectionBar({
         if (event.key !== 'Escape' || event.defaultPrevented) return
         // A portalled menu's keys bubble here through React; its Escape is its own.
         if (!event.currentTarget.contains(event.target as Node)) return
+        // Always selecting has no mode to leave, and keeps its selection.
+        if (records.alwaysSelecting) return
         event.preventDefault()
         // In Select mode, as a re-flowed table's bar is, Escape leaves it, as the floating bar's does.
         if (records.selecting) records.setSelecting(false)
@@ -163,7 +165,9 @@ export function RecordsSelectionBar({
           </Menu.Item>
         </Menu.Content>
       </Menu>
-      <SelectionViewToggle />
+      {records.alwaysSelecting && (
+        <Toolbar.Button render={<SelectionViewToggle />} />
+      )}
       <SelectionNoteInline />
       {inline.map((action, index) => (
         <Toolbar.Button

@@ -54,11 +54,13 @@ const shows = testShows(9)
 function Picker({
   layout,
   width,
-  limit
+  limit,
+  onExport = vi.fn()
 }: {
   layout: AnyRecordLayout
   width: number
   limit?: number
+  onExport?: (selection: unknown) => void
 }) {
   return (
     <div style={{ width }}>
@@ -75,7 +77,12 @@ function Picker({
         <Records.Header />
         <Records.Content />
         <Records.BulkActions
-          actions={[{ label: 'Export', onAction: vi.fn() }]}
+          actions={[
+            {
+              label: 'Export',
+              onAction: ({ selection }) => onExport(selection)
+            }
+          ]}
         />
         <Records.Status />
       </ShowRecords>
@@ -88,7 +95,7 @@ const pick = (show: string) =>
 // The selection bar, in a wide table's header row or floating at the foot.
 const bar = () => screen.getByLabelText('Bulk actions')
 const queryBar = () => screen.queryByLabelText('Bulk actions')
-const view = () => screen.getByRole('button', { name: 'View selected' })
+const view = () => screen.getByRole('button', { name: /^View(ing)? selected$/ })
 
 describe.each(LAYOUTS)(
   '%s always selecting',
@@ -150,7 +157,7 @@ describe.each(LAYOUTS)(
       await expect.poll(() => bar().textContent).toContain('1 hidden by search')
       await userEvent.click(view())
       expect(view()).toHaveAttribute('aria-pressed', 'true')
-      expect(view()).toHaveTextContent('Viewing')
+      expect(view()).toHaveAccessibleName('Viewing selected')
       // A table renders the view's rows a frame later.
       await expect
         .poll(() =>
@@ -175,7 +182,7 @@ describe.each(LAYOUTS)(
       await userEvent.click(view())
       expect(search).toHaveValue('')
       await userEvent.click(view())
-      expect(view()).toHaveTextContent('View')
+      expect(view()).toHaveAccessibleName('View selected')
       expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
       expect(search).toHaveValue('Julia')
     })
@@ -202,5 +209,55 @@ describe('the selection bar with selectable: always and no Records.BulkActions',
     await userEvent.click(pick('Ocean Alley 1'))
     await expect.poll(() => bar().textContent).toContain('1 selected')
     expect(view()).toBeVisible()
+  })
+})
+
+describe('selectable: always, beyond the layouts', { timeout: 30_000 }, () => {
+  it('gives an action every selected record, a hidden one too', async () => {
+    const onExport = vi.fn()
+    render(<Picker layout={listLayout(card)} width={720} onExport={onExport} />)
+    await userEvent.click(pick('Ocean Alley 1'))
+    const search = screen.getByRole('combobox', { name: 'Search and filter' })
+    await userEvent.type(search, 'Julia')
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(pick('Julia Jacklin 1'))
+    await userEvent.click(screen.getByRole('button', { name: /Export/ }))
+    await expect.poll(() => onExport.mock.calls.length).toBe(1)
+    const sent = onExport.mock.calls[0]![0] as { ids: string[] }
+    expect(sent.ids).toHaveLength(2)
+  })
+
+  it('returns focus to View when Show all closes the view', async () => {
+    render(<Picker layout={listLayout(card)} width={720} />)
+    await userEvent.click(pick('Ocean Alley 1'))
+    await userEvent.click(view())
+    await userEvent.click(screen.getByRole('button', { name: 'Show all' }))
+    await expect.poll(() => document.activeElement).toBe(view())
+  })
+
+  it('reaches View with the arrows in a table header’s bar', async () => {
+    render(<Picker layout={tableLayout(wideColumns)} width={720} />)
+    await userEvent.click(pick('Ocean Alley 1'))
+    const count = await expect
+      .poll(() => screen.getByRole('button', { name: /1 selected/ }))
+      .toBeTruthy()
+    void count
+    screen.getByRole('button', { name: /1 selected/ }).focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(view())
+  })
+
+  it('leaves Escape to the page from the bar', async () => {
+    const onKeyDown = vi.fn()
+    render(
+      <div onKeyDown={(event) => onKeyDown(event.defaultPrevented)}>
+        <Picker layout={listLayout(card)} width={720} />
+      </div>
+    )
+    await userEvent.click(pick('Ocean Alley 1'))
+    view().focus()
+    await userEvent.keyboard('{Escape}')
+    expect(onKeyDown).toHaveBeenLastCalledWith(false)
+    expect(pick('Ocean Alley 1')).toBeChecked()
   })
 })

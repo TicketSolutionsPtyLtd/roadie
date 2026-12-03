@@ -248,6 +248,8 @@ function StickyBulkBar({
           if (event.key !== 'Escape' || event.defaultPrevented) return
           // A portalled confirm's keys bubble here through React; its Escape is its own.
           if (!event.currentTarget.contains(event.target as Node)) return
+          // Always selecting has no mode to leave, and keeps its selection.
+          if (records.alwaysSelecting) return
           event.preventDefault()
           if (records.selecting) records.setSelecting(false)
           else clearSelection()

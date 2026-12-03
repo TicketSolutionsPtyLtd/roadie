@@ -109,10 +109,12 @@ export function useBulkActions({
     if (!action) return
     const server = records.mode !== 'browser'
     const matchingIds = records.matchingRows.map((row) => row.id)
-    // The server decides what matches; in the browser a hidden record is never acted on.
-    const submitted = server
-      ? records.selection
-      : withinMatching(records.selection, matchingIds)
+    // The server decides what matches; in the browser a hidden record is never
+    // acted on, except always selecting, whose bar counts every one it keeps.
+    const submitted =
+      server || records.alwaysSelecting
+        ? records.selection
+        : withinMatching(records.selection, matchingIds)
     const except = new Set('allMatching' in submitted ? submitted.except : [])
     const acted = new Set(
       'allMatching' in submitted

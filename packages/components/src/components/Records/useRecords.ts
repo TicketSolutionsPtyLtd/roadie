@@ -853,12 +853,20 @@ export function useRecordsState<Row extends object>({
   // A parent can hand in every match, which counts as the matches it keeps.
   const picks = pickedCount(selection) ?? selectedCount
   const atLimit = selectionLimit !== undefined && picks >= selectionLimit
+  const narrowed = isFiltered(applied.resolved)
   const hiddenSelectedCount = useMemo(() => {
-    if (!alwaysSelecting || server || shownIds || 'allMatching' in selection)
+    // Without a search or filter nothing hides; an id the data lacks isn't hidden.
+    if (
+      !alwaysSelecting ||
+      server ||
+      shownIds ||
+      !narrowed ||
+      'allMatching' in selection
+    )
       return 0
     const shown = new Set(matchingIds)
     return new Set(selection.ids.filter((id) => !shown.has(id))).size
-  }, [alwaysSelecting, server, shownIds, selection, matchingIds])
+  }, [alwaysSelecting, server, shownIds, narrowed, selection, matchingIds])
   const canSelect = (id: string) =>
     !atLimit || selectionLimit === 1 || isSelected(selection, id)
 
@@ -984,7 +992,7 @@ export function useRecordsState<Row extends object>({
     rows,
     resultCount,
     resultCountExact,
-    filtered: isFiltered(applied.resolved),
+    filtered: narrowed,
     position,
     pageCount,
     setView: (next) => {

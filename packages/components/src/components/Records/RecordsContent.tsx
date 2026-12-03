@@ -3,10 +3,9 @@
 import { useEffect } from 'react'
 
 import { isDev } from '../../utils/isDev'
-import { Button } from '../Button'
 import { RecordsSelectionDock } from './RecordsBulkActions'
+import { ShowingSelected } from './RecordsSelectionCount'
 import { activeLayout, useRecordsData, useRecordsLayoutValue } from './context'
-import { formatCount } from './count'
 import type { RecordsContentProps } from './layouts'
 
 let warnedNoLayout = false
@@ -39,29 +38,9 @@ export function RecordsContent(props: RecordsContentProps) {
     ) : (
       content
     )
-  const count = records.resultCount
-  const noun = count === 1 ? records.recordName.one : records.recordName.other
   return (
     <>
-      <div
-        data-slot='records-showing-selected'
-        className='flex items-center gap-2 rounded-xl emphasis-subtle py-2 ps-3 pe-2 text-sm'
-      >
-        <div className='grid min-w-0 flex-1'>
-          <p className='font-semibold text-strong'>
-            Showing {formatCount(count, true)} selected {noun}
-          </p>
-          <p className='text-xs text-subtle'>Your search is set aside</p>
-        </div>
-        <Button
-          size='sm'
-          emphasis='subtler'
-          className='shrink-0'
-          onClick={() => records.setShowSelected(false)}
-        >
-          Show all
-        </Button>
-      </div>
+      <ShowingSelected />
       {content}
       {dock}
     </>

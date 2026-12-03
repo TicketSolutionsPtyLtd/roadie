@@ -194,11 +194,11 @@ render(<Events />)
 
 `selectable: 'always'` is for screens whose job is choosing records that become the screen's output, such as the events an email features. It works the same in a list, table, grid, or board. Every record shows its checkbox from the start: a tap selects a record rather than opening it, there's no Select or Done, and Escape doesn't leave. Selected records stay when a search, filter, or page hides them.
 
-The count lives in the selection bar, as a bulk selection's does, such as "3 selected". The bar shows from the first selection, without `Records.BulkActions`; add it to put actions beside the count. Under the count, the bar says when "2 hidden by search" are selected but out of sight.
+The count lives in the selection bar, as a bulk selection's does, such as "3 selected". The bar shows from the first selection, without `Records.BulkActions`; add it to put actions beside the count, and an action gets every selected record, including ones a search hides. Under the count, the bar says when "2 hidden by search" are selected but out of sight. A server can't tell which selected records its search hides, so there the bar leaves that out.
 
 `selectionLimit` caps the selection. Say the limit in your own prompt, such as "Select up to 6 events". At the limit, the bar says "Limit of 6 reached", the checkboxes of the records not selected fade, and a tap on one says why: "That's the limit of 6. Remove one to add another." A limit of 1 makes it a single choice: a new selection takes the old one's place. A selection the app sets over the limit says how many to remove. In a bulk selection, a limit makes the page checkbox select up to it, and turns Select all off.
 
-View, beside the count, shows only the selected records, and reads Viewing while it does. It sets the search and filters aside, with a "Showing 3 selected events" note above the records and Show all to bring them back. A record unselected there stays until the view closes, so nothing jumps. With a server, `request.ids` carries the selection while View shows it, and `toMeilisearch` and `toElasticsearch` keep only those records: by `id` in Meilisearch and the document's `_id` in Elasticsearch, or the field `idKey` names.
+View, beside the count, shows only the selected records, and reads Viewing while it does. It sets the search and filters aside, with a "Showing 3 selected events" note above the records and Show all to bring them back, which returns focus to View. A record unselected there stays until the view closes, so nothing jumps. With a server, `request.ids` carries the selection while View shows it, and `toMeilisearch` and `toElasticsearch` keep only those records: by `id` in Meilisearch and the document's `_id` in Elasticsearch, or the field `idKey` names.
 
 ```tsx-live-noinline-expand
 const names = ['Marzipan Thunderclap', 'Ochre Kite Weekender', 'Lampshade Disco', 'Raffia Spaceship', 'Nectarine Hoedown', 'Tuxedo Possum Cabaret']
@@ -317,7 +317,7 @@ These work as they do in the grid. `loading` shows placeholder rows, `error` rep
 - Each group is an Accordion item, a `details` element whose `summary` holds the group's heading, so the title row opens and closes the group and is announced as expanded or collapsed. Content from `groupHeading` follows the summary and hides with the group, since it can hold links.
 - The Group by selects are labelled "Group by", "Then by", and "And then by". Each appears once the one before it holds a field.
 - With `selectable: 'always'`, each record's checkbox is named "Select" and its title, and a tap anywhere on the record toggles it. At the limit, a checkbox not selected is `aria-disabled`: it stays in the tab order so people can still read it, and a tap on it puts the reason in the bar. Escape doesn't leave.
-- View is a toggle button named "View selected", pressed while only the selected records show.
-- `Records.Status` announces Loading, the error, the result count, and the selection. With `selectable: 'always'`, it announces the count selected, the limit once it's reached, and how many a search hides.
+- View is a toggle button named "View selected", and "Viewing selected" while pressed and only the selected records show. In a table header's bar, the arrow keys reach it with the bar's other buttons. Escape in the bar is left to the page.
+- `Records.Status` announces Loading, the error, the result count, and the selection. With `selectable: 'always'`, it announces the count selected, the limit once it's reached, why a tap was refused, and how many a search hides.
 
 <PropsDefinitions component='RecordList' />
