@@ -317,6 +317,69 @@ describe('rankedBarsTable', () => {
     expect(rows[0]!.share).toBeCloseTo(161 / 612, 6)
   })
 
+  it('keeps a share field in the data apart from the share column', () => {
+    const table = rankedBarsTable({
+      data: [
+        { venue: 'Kazoo Hollow Room', share: 3, last: 1 },
+        { venue: 'Opal Harpoon Room', share: 1, last: 2 }
+      ],
+      x: 'venue',
+      y: 'share',
+      share: true,
+      reference: { field: 'last', label: 'Last tour' }
+    })
+    // The value column is the data's share field; the computed one comes next.
+    const shareKey = table.columns[2]!.key
+    expect(table.columns.map((c) => c.key)).toEqual([
+      'venue',
+      'share',
+      shareKey,
+      'last'
+    ])
+    expect(shareKey).not.toBe('share')
+    expect(table.rows[0]).toMatchObject({ share: 3, [shareKey]: 0.75 })
+  })
+
+  it('keeps a reference field named share apart from the share column', () => {
+    const table = rankedBarsTable({
+      data: [
+        { venue: 'Kazoo Hollow Room', tickets: 3, share: 9 },
+        { venue: 'Opal Harpoon Room', tickets: 1, share: 8 }
+      ],
+      x: 'venue',
+      y: 'tickets',
+      share: true,
+      reference: { field: 'share', label: 'Last tour' }
+    })
+    const shareKey = table.columns.find((c) => c.header === 'Share')!.key
+    expect(shareKey).not.toBe('share')
+    expect(table.rows[0]).toMatchObject({ share: 9, [shareKey]: 0.75 })
+  })
+
+  it('keeps a category field named share apart from the share column', () => {
+    const table = rankedBarsTable({
+      data: [
+        { share: 'Kazoo Hollow Room', tickets: 3 },
+        { share: 'Opal Harpoon Room', tickets: 1 }
+      ],
+      x: 'share',
+      y: 'tickets',
+      share: true
+    })
+    // The category column comes first; the computed share is third.
+    const shareKey = table.columns[2]!.key
+    expect(table.columns.map((c) => c.key)).toEqual([
+      'share',
+      'tickets',
+      shareKey
+    ])
+    expect(shareKey).not.toBe('share')
+    expect(table.rows[0]).toMatchObject({
+      share: 'Kazoo Hollow Room',
+      [shareKey]: 0.75
+    })
+  })
+
   it('keeps rows with no number at the end', () => {
     const rows = rankedBarsTable({
       data: [
