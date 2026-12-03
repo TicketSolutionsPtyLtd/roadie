@@ -33,7 +33,7 @@ export function useSelectionNote(): { note?: string; refused: boolean } {
   const limitText = limitNote(selected, limit)
   const note =
     refused && atLimit && selected === limit
-      ? `That’s the limit of ${limit}. Remove one to add another.`
+      ? `Limit is ${limit}. Remove one first.`
       : limitText
         ? [capitalise(limitText), hidden].filter(Boolean).join(' · ')
         : hidden && capitalise(hidden)

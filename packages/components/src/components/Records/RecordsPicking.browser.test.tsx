@@ -132,7 +132,7 @@ describe.each(LAYOUTS)(
       expect(pick('Julia Jacklin 1')).not.toBeChecked()
       await expect
         .poll(() => bar().textContent)
-        .toContain('That’s the limit of 2. Remove one to add another.')
+        .toContain('Limit is 2. Remove one first.')
     })
 
     it('swaps the selection at a limit of 1', async () => {
