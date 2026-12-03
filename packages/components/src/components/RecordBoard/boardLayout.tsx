@@ -2,6 +2,7 @@ import { KanbanIcon } from '@phosphor-icons/react/ssr'
 
 import type { RecordLayoutDefinition } from '../Records/layouts'
 import { RecordBoardContent } from './RecordBoardContent'
+import { RecordBoardSettingsLazy } from './RecordBoardSettingsLazy'
 import type { BoardLayoutConfig } from './types'
 
 export type BoardLayoutDefinition = RecordLayoutDefinition<BoardLayoutConfig>
@@ -21,6 +22,7 @@ export function boardLayout<Row extends object>(
       groupBy:
         typeof config.groupBy === 'string' ? [config.groupBy] : config.groupBy
     },
-    Content: RecordBoardContent
+    Content: RecordBoardContent,
+    Settings: RecordBoardSettingsLazy
   }
 }
