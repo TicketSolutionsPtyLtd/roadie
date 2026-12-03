@@ -151,7 +151,7 @@ export type SelectionInputs = {
   applied: boolean
   /** Only the server knows what a new search matches. */
   server: boolean
-  /** Picking: a pick stays when a search, filter or page hides it. */
+  /** `selectable: 'always'`: a selection stays when a search, filter or page hides it. */
   keep?: boolean
   matching: readonly string[]
 }

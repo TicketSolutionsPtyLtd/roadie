@@ -72,6 +72,9 @@ export function useBulkActions({
   const pageIds = records.rows.map((row) => row.id)
   const allNoun = `${formatCount(records.resultCount, records.resultCountExact)} ${noun(records.resultCount)}`
   const offerAll =
+    // A limit holds fewer than every match, and always selecting is one record at a time.
+    records.selectionLimit === undefined &&
+    !records.alwaysSelecting &&
     // Until a range list knows its total, every match is no known number.
     (records.range === undefined || records.range.total !== undefined) &&
     !('allMatching' in records.selection) &&

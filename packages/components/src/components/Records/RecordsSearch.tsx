@@ -11,11 +11,7 @@ import {
 } from '@oztix/roadie-core/records'
 import { cn } from '@oztix/roadie-core/utils'
 
-import {
-  QueryField,
-  type QueryFieldAccepted,
-  type QueryFieldChip
-} from '../QueryField'
+import { QueryField, type QueryFieldAccepted } from '../QueryField'
 import { RecordsDateCalendarLazy } from './RecordsDateCalendarLazy'
 import { useRecordsData } from './context'
 import { fieldIcon } from './fieldIcon'
@@ -159,12 +155,6 @@ function withFieldIcons(
   }))
 }
 
-const CHOSEN_CHIP: QueryFieldChip = {
-  id: 'records-chosen',
-  label: 'Chosen',
-  description: 'Only the records picked'
-}
-
 /**
  * Search and filter in one field. Typing searches the records' searchable
  * fields and suggests filters, such as a city or "this weekend", that become
@@ -213,7 +203,7 @@ export function RecordsSearch({
     filters: [...records.scope, ...filters]
   }
   const chipIds = filterChipIds(filters)
-  const filterChips = searchChips(
+  const chips = searchChips(
     {
       scope: records.scope,
       filters,
@@ -222,14 +212,6 @@ export function RecordsSearch({
     },
     { ...options, fields }
   )
-  // The Chosen view narrows to the picks, as a chip after the page's own.
-  const chips = records.showChosen
-    ? [
-        ...filterChips.slice(0, records.scope.length),
-        CHOSEN_CHIP,
-        ...filterChips.slice(records.scope.length)
-      ]
-    : filterChips
 
   /** Removes these filters, by index, last first so each index still holds. */
   function removeAt(indexes: readonly number[]) {
@@ -398,13 +380,12 @@ export function RecordsSearch({
       className={cn('min-w-0', className)}
       chips={chips}
       onRemoveChip={(id) => {
-        if (id === CHOSEN_CHIP.id) return records.setShowChosen(false)
         const index = chipIds.indexOf(id)
         if (index >= 0) records.removeFilter(index)
       }}
       onClear={() => {
-        // Closing brings the query back, which Clear then clears.
-        records.setShowChosen(false)
+        // Show selected set the query aside; it comes back, and Clear clears it.
+        records.setShowSelected(false)
         records.clearQuery()
       }}
       onSelectChip={selectChip}

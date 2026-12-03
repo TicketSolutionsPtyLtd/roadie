@@ -71,6 +71,8 @@ export function RecordsProvider<Row extends object>({
   const [selectControls, setSelectControls] = useState(false)
   const [bulkRunning, setBulkRunning] = useState<number | null>(null)
   const [bulkConfirming, setBulkConfirming] = useState<number | null>(null)
+  // Counts taps on a record the limit refuses, so the bar can say why.
+  const [refusals, setRefusals] = useState(0)
   // Parts read rows as plain objects; the consumer's Row narrows them.
   const shared = records as unknown as RecordsState
   const latestRecords = useRef(shared)
@@ -97,10 +99,11 @@ export function RecordsProvider<Row extends object>({
     setSelectControls,
     setBulkRunning,
     setBulkConfirming,
+    setRefusals,
     latestRecords,
     queryRevision
   }
-  const pickBlocked =
+  const selectBlocked =
     shared.atLimit &&
     shared.selectionLimit !== undefined &&
     shared.selectionLimit > 1
@@ -112,7 +115,8 @@ export function RecordsProvider<Row extends object>({
     bulkMounted,
     bulkSlot,
     selectControls,
-    pickBlocked,
+    selectBlocked,
+    refusals,
     bulkRunning,
     bulkConfirming
   }

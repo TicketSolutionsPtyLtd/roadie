@@ -493,8 +493,8 @@ export function RecordTableContent({
                         : undefined
                     }
                   >
-                    {/* Picking is one record at a time, so the column keeps its place, unnamed. */}
-                    {!records.picking && (
+                    {/* Always selecting is one record at a time, so the column keeps its place, unnamed. */}
+                    {!records.alwaysSelecting && (
                       <RecordTablePageCheckbox
                         label={range ? 'Select loaded rows' : undefined}
                         state={pageState(records.selection, pageIds)}

@@ -190,13 +190,15 @@ function Events() {
 render(<Events />)
 ```
 
-### Picking
+### Choosing records
 
-`selectable: 'pick'` makes the records a picker, for choosing records that become the screen's output, such as the events an email features. It works the same in a list, table, grid, or board. Picking is always in Select mode: a tap picks a record rather than opening it, and there's no Select, Done, Select all, page checkbox, or bulk bar. Escape doesn't leave it. Picks stay when a search, filter, or page hides them, and the count in the header, such as "3 of 6 chosen", counts every one.
+`selectable: 'always'` is for screens whose job is choosing records that become the screen's output, such as the events an email features. It works the same in a list, table, grid, or board. Every record shows its checkbox from the start: a tap selects a record rather than opening it, there's no Select or Done, and Escape doesn't leave. Selected records stay when a search, filter, or page hides them.
 
-`selectionLimit` caps the picks. At the limit, the checkboxes of the records not picked fade and refuse a pick, and `Records.Status` announces to remove one to choose another. A limit of 1 makes it a single choice: a new pick takes the old one's place. In a bulk selection, a limit makes the page checkbox select up to it, and turns Select all off.
+The count lives in the selection bar, as a bulk selection's does, such as "3 selected". The bar shows from the first selection, without `Records.BulkActions`; add it to put actions beside the count. Under the count, the bar says when "2 hidden by search" are selected but out of sight.
 
-Press the count to show only the picks. The Chosen view sets the search and filters aside, shows a Chosen chip in the search, and searches within the picks; a record unpicked there stays until the view closes, so nothing jumps. Remove the chip, or press the count again, and the search and filters come back. With a server, `request.ids` carries the picks while the Chosen view shows, and `toMeilisearch` and `toElasticsearch` keep only those records: by `id` in Meilisearch and the document's `_id` in Elasticsearch, or the field `idKey` names.
+`selectionLimit` caps the selection. Say the limit in your own prompt, such as "Select up to 6 events". At the limit, the bar says "Limit of 6 reached", the checkboxes of the records not selected fade, and a tap on one says why: "That's the limit of 6. Remove one to add another." A limit of 1 makes it a single choice: a new selection takes the old one's place. A selection the app sets over the limit says how many to remove. In a bulk selection, a limit makes the page checkbox select up to it, and turns Select all off.
+
+View, beside the count, shows only the selected records, and reads Viewing while it does. It sets the search and filters aside, with a "Showing 3 selected events" note above the records and Show all to bring them back. A record unselected there stays until the view closes, so nothing jumps. With a server, `request.ids` carries the selection while View shows it, and `toMeilisearch` and `toElasticsearch` keep only those records: by `id` in Meilisearch and the document's `_id` in Elasticsearch, or the field `idKey` names.
 
 ```tsx-live-noinline-expand
 const names = ['Marzipan Thunderclap', 'Ochre Kite Weekender', 'Lampshade Disco', 'Raffia Spaceship', 'Nectarine Hoedown', 'Tuxedo Possum Cabaret']
@@ -226,26 +228,29 @@ const fields = [
 function FeaturedEvents() {
   const [selection, setSelection] = useState({ ids: ['event-0', 'event-7'] })
   return (
-    <RecordList
+    <div className='grid gap-3'>
+      <p className='text-sm text-subtle'>Select up to 6 events to feature.</p>
+      <RecordList
       caption='Events to feature'
       data={events}
       fields={fields}
       getRowId={(row) => row.id}
       recordName={{ one: 'event', other: 'events' }}
-      selectable='pick'
+      selectable='always'
       selectionLimit={6}
       selection={selection}
       onSelectionChange={setSelection}
       maxHeight='28rem'
       row={{ title: 'name', description: 'venue', trailing: 'status' }}
-    />
+      />
+    </div>
   )
 }
 
 render(<FeaturedEvents />)
 ```
 
-With a limit of 1, picking another event swaps it in.
+With a limit of 1, selecting another event swaps it in.
 
 ```tsx-live-noinline
 const events = [
@@ -265,7 +270,7 @@ render(
     fields={fields}
     getRowId={(row) => row.id}
     recordName={{ one: 'event', other: 'events' }}
-    selectable='pick'
+    selectable='always'
     selectionLimit={1}
     row={{ title: 'name', description: 'venue' }}
   />
@@ -311,8 +316,8 @@ These work as they do in the grid. `loading` shows placeholder rows, `error` rep
 - Grouped, the rows are a list named by the caption holding a list per group, each named by its title and count, such as "On sale 4". Titles are `h2` headings, with `h3` and `h4` for the second and third levels, each level's groups a list inside its group. The first two levels are headings, the outer one larger, and outer groups part with a rule, the same however many levels follow; a third level keeps the quieter group title.
 - Each group is an Accordion item, a `details` element whose `summary` holds the group's heading, so the title row opens and closes the group and is announced as expanded or collapsed. Content from `groupHeading` follows the summary and hides with the group, since it can hold links.
 - The Group by selects are labelled "Group by", "Then by", and "And then by". Each appears once the one before it holds a field.
-- Picking, each record's checkbox is named "Select" and its title, and a tap anywhere on the record toggles it. At the limit, a checkbox not picked is `aria-disabled`: it stays in the tab order so people can still read it. Escape doesn't leave picking.
-- The count, such as "3 of 6 chosen", is a toggle button, pressed while the Chosen view shows. The Chosen chip's remove button is named "Remove Chosen".
-- `Records.Status` announces Loading, the error, the result count, and the selection. Picking, it announces the count chosen, and at the limit, to remove one to choose another.
+- With `selectable: 'always'`, each record's checkbox is named "Select" and its title, and a tap anywhere on the record toggles it. At the limit, a checkbox not selected is `aria-disabled`: it stays in the tab order so people can still read it, and a tap on it puts the reason in the bar. Escape doesn't leave.
+- View is a toggle button named "View selected", pressed while only the selected records show.
+- `Records.Status` announces Loading, the error, the result count, and the selection. With `selectable: 'always'`, it announces the count selected, the limit once it's reached, and how many a search hides.
 
 <PropsDefinitions component='RecordList' />

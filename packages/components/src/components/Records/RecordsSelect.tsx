@@ -5,7 +5,6 @@ import { use, useLayoutEffect, useRef } from 'react'
 import { cn } from '@oztix/roadie-core/utils'
 
 import { Button } from '../Button'
-import { Toggle } from '../Toggle'
 import {
   isSelecting,
   selectModeApplies,
@@ -26,13 +25,12 @@ export type RecordsSelectProps = {
 /**
  * Select and Done, with Select all, for a layout that selects through Select
  * mode. Renders nothing while the shown layout gives each record a checkbox.
- * While picking, it's the count of picks instead, such as "3 of 6 chosen",
- * which shows only the chosen records while pressed.
+ * Renders nothing with `selectable: 'always'`, whose checkboxes always show.
  */
 export function RecordsSelect({ className }: RecordsSelectProps) {
   const { selectMode, layouts } = useRecordsLayoutValue()
-  const { selectable, picking, view } = useRecordsData()
-  if (picking) return <ChosenToggle className={className} />
+  const { selectable, alwaysSelecting, view } = useRecordsData()
+  if (alwaysSelecting) return null
   // Records.Header is the container that hides it above 40rem; elsewhere it waits for the layout to measure.
   const inHeader = use(SearchFocusContext) !== null
   const upFront = inHeader && selectModeApplies(layouts, view, false)
@@ -49,28 +47,6 @@ export function RecordsSelect({ className }: RecordsSelectProps) {
   )
 }
 RecordsSelect.displayName = 'Records.Select'
-
-/** The picks' count, which toggles the Chosen view. */
-function ChosenToggle({ className }: RecordsSelectProps) {
-  const { records } = useRecordsContext()
-  const { selectedCount, selectionLimit, showChosen } = records
-  const label =
-    selectionLimit === undefined
-      ? `${selectedCount} chosen`
-      : `${selectedCount} of ${selectionLimit} chosen`
-  return (
-    <Toggle
-      data-slot='records-select'
-      pressed={showChosen}
-      // Nothing to show until a record is picked; an open view can always close.
-      disabled={selectedCount === 0 && !showChosen}
-      onPressedChange={(pressed) => records.setShowChosen(pressed)}
-      className={cn('shrink-0 tabular-nums', className)}
-    >
-      {label}
-    </Toggle>
-  )
-}
 
 function SelectControls({ className }: RecordsSelectProps) {
   const { records, selectMode, setSelectControls } = useRecordsContext()

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { errorMessage, rangeErrorMessage } from './RecordsStates'
 import { isSelecting, useRecordsContext } from './context'
-import { formatCount, selectionExact } from './count'
+import { formatCount, limitNote, selectionExact } from './count'
 
 // Long enough to sit between keystrokes, so a search announces its count once.
 const SETTLE_MS = 500
@@ -36,13 +36,15 @@ export function RecordsStatus() {
     records.loading || Boolean(range?.loading)
   )
   const limit = records.selectionLimit
-  // Picking says nothing until the first pick, as a live region's first text goes unheard.
-  const selection = records.picking
-    ? selected === 0 && !records.showChosen
+  // Says nothing until the first selection, as a live region's first text goes unheard.
+  const selection = records.alwaysSelecting
+    ? selected === 0 && !records.showSelected
       ? results
       : [
-          `${formatCount(selected, true)}${limit === undefined ? '' : ` of ${limit}`} chosen`,
-          records.atLimit && limit !== 1 && 'remove one to choose another',
+          `${formatCount(selected, true)} selected`,
+          limitNote(selected, limit),
+          records.hiddenSelectedCount > 0 &&
+            `${formatCount(records.hiddenSelectedCount, true)} hidden by search`,
           results
         ]
           .filter(Boolean)

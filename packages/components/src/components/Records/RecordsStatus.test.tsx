@@ -14,7 +14,7 @@ function Shows({
   selectable = false,
   selectionLimit
 }: {
-  selectable?: boolean | 'pick'
+  selectable?: boolean | 'always'
   selectionLimit?: number
 }) {
   const records = useRecordsState({
@@ -67,22 +67,20 @@ describe('Records.Status', () => {
     expect(status()).toHaveTextContent('24 results')
   })
 
-  it('announces picks against the limit, and to remove one at it', () => {
-    render(<Shows selectable='pick' selectionLimit={2} />)
+  it('announces the selection, and the limit once it is reached', () => {
+    render(<Shows selectable='always' selectionLimit={2} />)
     // Nothing to say before the first pick.
     expect(status().textContent).toBe('')
     act(() => holder.records!.toggleRow('show-3'))
-    expect(status().textContent).toBe('1 of 2 chosen')
+    expect(status().textContent).toBe('1 selected')
     act(() => holder.records!.toggleRow('show-4'))
-    expect(status().textContent).toBe(
-      '2 of 2 chosen, remove one to choose another'
-    )
+    expect(status().textContent).toBe('2 selected, limit of 2 reached')
   })
 
-  it('announces a single choice without asking to remove one', () => {
-    render(<Shows selectable='pick' selectionLimit={1} />)
+  it('announces a single choice without a limit note', () => {
+    render(<Shows selectable='always' selectionLimit={1} />)
     act(() => holder.records!.toggleRow('show-3'))
-    expect(status().textContent).toBe('1 of 1 chosen')
+    expect(status().textContent).toBe('1 selected')
   })
 
   // RecordsSelectMode.test.tsx covers the announcement where Select mode shows.

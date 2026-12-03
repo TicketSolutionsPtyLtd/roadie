@@ -17,7 +17,9 @@ import { cn } from '@oztix/roadie-core/utils'
 import { isDev } from '../../utils/isDev'
 import { Button, IconButton } from '../Button'
 import { Menu } from '../Menu'
+import { Toggle } from '../Toggle'
 import { RecordsSelectionBar, fittingActions } from './RecordsSelectionBar'
+import { SelectionCount } from './RecordsSelectionCount'
 import { activeLayout, useRecordsContext } from './context'
 import type { RecordName, RecordsBulkAction } from './types'
 import { useBulkActions } from './useBulkActions'
@@ -30,46 +32,55 @@ const MORE = 'More actions'
 // The bar's inset from the records' edges, each side, in px.
 const BAR_INSET = 16
 
+const NO_ACTIONS: readonly RecordsBulkAction[] = []
+
 const width = (element: Element | null | undefined) =>
   element?.getBoundingClientRect().width ?? 0
 
 export type RecordsBulkActionsProps = {
-  actions: readonly RecordsBulkAction[]
+  /** Optional with `selectable: 'always'`, where the bar is also the count. @default [] */
+  actions?: readonly RecordsBulkAction[]
   /** Overrides the records' `recordName`. */
   recordName?: RecordName
   className?: string
 }
 
-export function RecordsBulkActions({
-  actions,
-  recordName,
-  className
-}: RecordsBulkActionsProps) {
-  const {
-    records,
-    layouts,
-    bulkSlot,
-    setBulkMounted,
-    selectControls,
-    selectMode
-  } = useRecordsContext()
-  const layout = activeLayout(layouts, records.view)
-  const { selectable, picking } = records
+/**
+ * The selection bar: the count, Select all and Clear, and the actions for
+ * the selection. With `selectable: 'always'`, Records.Content shows it
+ * without actions when this part isn't there.
+ */
+export function RecordsBulkActions(props: RecordsBulkActionsProps) {
+  const { setBulkMounted, records } = useRecordsContext()
+  const { selectable } = records
   useEffect(() => {
-    if (warnedUnselectable || !isDev()) return
-    if (selectable && !picking) return
+    if (selectable || warnedUnselectable || !isDev()) return
     warnedUnselectable = true
     console.warn(
-      picking
-        ? "[Roadie] Records.BulkActions shows nothing while useRecords picks (selectable: 'pick'): picked records are the list's output, not records to act on."
-        : '[Roadie] Records.BulkActions needs records that are selectable: pass selectable to useRecords.'
+      '[Roadie] Records.BulkActions needs records that are selectable: pass selectable to useRecords.'
     )
-  }, [selectable, picking])
+  }, [selectable])
   useLayoutEffect(() => {
     setBulkMounted(true)
     return () => setBulkMounted(false)
   }, [setBulkMounted])
-  if (!selectable || picking || records.selectedCount === 0) return null
+  return <RecordsSelectionDock {...props} />
+}
+RecordsBulkActions.displayName = 'Records.BulkActions'
+
+/** The bar itself, in the layout's header slot or floating at the foot. */
+export function RecordsSelectionDock({
+  actions = NO_ACTIONS,
+  recordName,
+  className
+}: RecordsBulkActionsProps) {
+  const { records, layouts, bulkSlot, selectControls, selectMode } =
+    useRecordsContext()
+  const layout = activeLayout(layouts, records.view)
+  const { selectable } = records
+  // Viewing the selection keeps the bar, so it can close.
+  if (!selectable || (records.selectedCount === 0 && !records.showSelected))
+    return null
   // Decided by the layout up front, so a first render never floats a bar the
   // header takes; a layout showing narrow rows has no header, and floats it,
   // unless its rows re-flow and keep the header's slot.
@@ -90,14 +101,16 @@ export function RecordsBulkActions({
     />
   )
 }
-RecordsBulkActions.displayName = 'Records.BulkActions'
 
 function StickyBulkBar({
   actions,
   recordName,
   className,
   clearable
-}: RecordsBulkActionsProps & { clearable: boolean }) {
+}: RecordsBulkActionsProps & {
+  actions: readonly RecordsBulkAction[]
+  clearable: boolean
+}) {
   const barRef = useRef<HTMLDivElement>(null)
   const {
     records,
@@ -244,9 +257,7 @@ function StickyBulkBar({
           className
         )}
       >
-        <p className='px-2 text-sm font-semibold whitespace-nowrap text-strong'>
-          {selectedLabel}
-        </p>
+        <SelectionCount label={selectedLabel} />
         {offerAll && (
           <Button
             size='sm'
@@ -314,9 +325,14 @@ function StickyBulkBar({
           <div ref={measureRef} className='flex w-max gap-2'>
             <span
               data-slot='records-bulk-fixed'
-              className='px-2 text-sm font-semibold whitespace-nowrap'
+              className='flex items-center gap-2 ps-2 text-sm font-semibold whitespace-nowrap'
             >
               {selectedLabel}
+              {records.alwaysSelecting && (
+                <Toggle size='xs' tabIndex={-1}>
+                  Viewing
+                </Toggle>
+              )}
             </span>
             {offerAll && (
               <span data-slot='records-bulk-fixed' className='flex'>

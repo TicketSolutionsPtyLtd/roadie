@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import {
   afterAll,
   afterEach,
@@ -66,7 +66,7 @@ function Picker({
         data={shows}
         getRowId={(row) => row.id}
         getRowHref={(row) => `#${row.id}`}
-        selectable='pick'
+        selectable='always'
         selectionLimit={limit}
         defaultPosition={ALL}
         layouts={[layout]}
@@ -85,14 +85,16 @@ function Picker({
 
 const pick = (show: string) =>
   screen.getByRole('checkbox', { name: `Select ${show}` })
-const chosenToggle = () => screen.getByRole('button', { name: /chosen$/ })
+// The selection bar, in a wide table's header row or floating at the foot.
+const bar = () => screen.getByLabelText('Bulk actions')
+const queryBar = () => screen.queryByLabelText('Bulk actions')
+const view = () => screen.getByRole('button', { name: 'View selected' })
 
 describe.each(LAYOUTS)(
-  '%s picking',
+  '%s always selecting',
   { timeout: 30_000 },
   (_, layout, width) => {
-    it('picks with a tap, with no Select, Select all or bulk bar', async () => {
-      vi.spyOn(console, 'warn').mockImplementation(() => {})
+    it('selects with a tap, with no Select or Select all, and the count in the bar', async () => {
       render(<Picker layout={layout} width={width} />)
       expect(
         screen.queryByRole('button', { name: /^Select( all)?$/ })
@@ -100,40 +102,44 @@ describe.each(LAYOUTS)(
       expect(
         screen.queryByRole('checkbox', { name: /^Select (page|loaded rows)$/ })
       ).toBeNull()
-      // Nothing to show until a record is picked.
-      expect(chosenToggle()).toBeDisabled()
+      // The bar shows from the first selection.
+      expect(queryBar()).toBeNull()
       await userEvent.click(pick('Ocean Alley 1'))
       expect(pick('Ocean Alley 1')).toBeChecked()
-      expect(chosenToggle()).toHaveTextContent('1 chosen')
-      // A table's bar sits in its header, so look for the action itself.
-      expect(screen.queryByRole('button', { name: 'Export' })).toBeNull()
-      // Escape doesn't leave picking.
+      await expect.poll(() => bar().textContent).toContain('1 selected')
+      // One bar: the actions sit beside the count.
+      expect(screen.getByRole('button', { name: /Export/ })).toBeVisible()
+      // Escape doesn't leave.
       await userEvent.keyboard('{Escape}')
       expect(pick('Ocean Alley 1')).toBeChecked()
     })
 
-    it('marks the records it can’t take at the limit, and takes none of them', async () => {
+    it('marks the records it can’t take at the limit, and says why when one is tapped', async () => {
       render(<Picker layout={layout} width={width} limit={2} />)
       await userEvent.click(pick('Ocean Alley 1'))
       await userEvent.click(pick('Ball Park Music 1'))
-      expect(chosenToggle()).toHaveTextContent('2 of 2 chosen')
+      await expect.poll(() => bar().textContent).toContain('Limit of 2 reached')
       expect(pick('Julia Jacklin 1')).toHaveAttribute('aria-disabled', 'true')
       expect(pick('Ocean Alley 1')).not.toHaveAttribute('aria-disabled')
       await userEvent.click(pick('Julia Jacklin 1'), { force: true })
       expect(pick('Julia Jacklin 1')).not.toBeChecked()
+      await expect
+        .poll(() => bar().textContent)
+        .toContain('That’s the limit of 2. Remove one to add another.')
     })
 
-    it('swaps the pick at a limit of 1', async () => {
+    it('swaps the selection at a limit of 1', async () => {
       render(<Picker layout={layout} width={width} limit={1} />)
       await userEvent.click(pick('Ocean Alley 1'))
       expect(pick('Julia Jacklin 1')).not.toHaveAttribute('aria-disabled')
       await userEvent.click(pick('Julia Jacklin 1'))
       expect(pick('Julia Jacklin 1')).toBeChecked()
       expect(pick('Ocean Alley 1')).not.toBeChecked()
-      expect(chosenToggle()).toHaveTextContent('1 of 1 chosen')
+      expect(bar().textContent).toContain('1 selected')
+      expect(bar().textContent).not.toContain('Limit')
     })
 
-    it('shows only the picks under a Chosen chip, and brings the search back', async () => {
+    it('says how many selected records a search hides, and View shows them', async () => {
       render(<Picker layout={layout} width={width} />)
       await userEvent.click(pick('Ocean Alley 1'))
       const search = screen.getByRole('combobox', { name: 'Search and filter' })
@@ -141,8 +147,10 @@ describe.each(LAYOUTS)(
       // Closes the suggestions, which hold the page inert while open.
       await userEvent.keyboard('{Escape}')
       await userEvent.click(pick('Julia Jacklin 1'))
-      await userEvent.click(chosenToggle())
-      expect(chosenToggle()).toHaveAttribute('aria-pressed', 'true')
+      await expect.poll(() => bar().textContent).toContain('1 hidden by search')
+      await userEvent.click(view())
+      expect(view()).toHaveAttribute('aria-pressed', 'true')
+      expect(view()).toHaveTextContent('Viewing')
       // A table renders the view's rows a frame later.
       await expect
         .poll(() =>
@@ -152,37 +160,47 @@ describe.each(LAYOUTS)(
             .sort()
         )
         .toEqual(['Select Julia Jacklin 1', 'Select Ocean Alley 1'])
-      const field = search.closest('[data-slot="query-field"]') ?? document.body
-      await userEvent.click(
-        within(field as HTMLElement).getByRole('button', {
-          name: /Remove Chosen/
-        })
-      )
+      expect(screen.getByText(/^Showing 2 selected/)).toBeVisible()
+      await userEvent.click(screen.getByRole('button', { name: 'Show all' }))
       expect(search).toHaveValue('Julia')
+      expect(view()).toHaveAttribute('aria-pressed', 'false')
     })
 
-    it('clears the search and closes the Chosen view in one press', async () => {
+    it('stops viewing the selection from View too, bringing the search back', async () => {
       render(<Picker layout={layout} width={width} />)
       const search = screen.getByRole('combobox', { name: 'Search and filter' })
       await userEvent.type(search, 'Julia')
       await userEvent.keyboard('{Escape}')
       await userEvent.click(pick('Julia Jacklin 1'))
-      await userEvent.click(chosenToggle())
-      expect(
-        screen.getByRole('button', { name: /Remove Chosen/ })
-      ).toBeVisible()
-      // A DOM click: a narrow header widens the search as Clear takes focus, moving it.
-      screen.getByRole('button', { name: 'Clear' }).click()
-      // There the widened search also takes the count's place, so look for the chip.
-      await expect
-        .poll(() => screen.queryByRole('button', { name: /Remove Chosen/ }))
-        .toBeNull()
+      await userEvent.click(view())
       expect(search).toHaveValue('')
-      await expect
-        .poll(
-          () => screen.getAllByRole('checkbox', { name: /^Select / }).length
-        )
-        .toBe(shows.length)
+      await userEvent.click(view())
+      expect(view()).toHaveTextContent('View')
+      expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
+      expect(search).toHaveValue('Julia')
     })
   }
 )
+
+describe('the selection bar with selectable: always and no Records.BulkActions', () => {
+  it('shows the count and View on its own', async () => {
+    render(
+      <div style={{ width: 720 }}>
+        <ShowRecords
+          data={shows}
+          getRowId={(row) => row.id}
+          selectable='always'
+          defaultPosition={ALL}
+          layouts={[listLayout(card)]}
+          caption='Shows'
+        >
+          <Records.Header />
+          <Records.Content />
+        </ShowRecords>
+      </div>
+    )
+    await userEvent.click(pick('Ocean Alley 1'))
+    await expect.poll(() => bar().textContent).toContain('1 selected')
+    expect(view()).toBeVisible()
+  })
+})

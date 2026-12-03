@@ -123,19 +123,20 @@ export type UseRecordsOptions<Row extends object> = {
    */
   scope?: readonly RecordFilter[]
   /**
-   * Lets people select records for bulk actions, or, with `'pick'`, pick
-   * records as the list's output, such as events to feature. Picking is
-   * always in Select mode, with no Select, Select all or bulk actions, and
-   * keeps picks a search, filter or page hides. @default false
+   * Lets people select records, for bulk actions or as the screen's output,
+   * such as events to feature. With `'always'`, every record shows its
+   * checkbox from the start, with no Select or Done, Escape doesn't leave,
+   * and a search, filter or page that hides a selected record keeps it.
+   * @default false
    */
-  selectable?: boolean | 'pick'
+  selectable?: boolean | 'always'
   /**
    * The most records the selection holds. At it, a further pick is refused,
    * except that a limit of 1 swaps the pick. Selecting a page picks up to it,
    * and Select all is off.
    */
   selectionLimit?: number
-  /** Session state, like the position. A search or filter change drops picked records it hides, except when picking. */
+  /** Session state, like the position. A search or filter change drops picked records it hides, except with `selectable: 'always'`. */
   selection?: RecordSelection
   defaultSelection?: RecordSelection
   onSelectionChange?: (selection: RecordSelection) => void
@@ -221,22 +222,24 @@ export type RecordsState<Row extends object = object> = {
   setDateWindow: (window: RecordsDateWindow | undefined) => void
   /** Every record the search and filters match, sorted, across pages. In server mode, only the page held. */
   matchingRows: readonly RecordsRow<Row>[]
-  /** Records can be selected, for bulk actions or by picking. */
+  /** Records can be selected. */
   selectable: boolean
-  /** `selectable` is `'pick'`: always selecting, and keeping picks a search hides. */
-  picking: boolean
+  /** `selectable` is `'always'`: always selecting, and keeping what a search hides selected. */
+  alwaysSelecting: boolean
   /** From `selectionLimit`. */
   selectionLimit?: number
   /** The selection holds `selectionLimit` records. */
   atLimit: boolean
-  /** A pick of this record would be taken: false only for an unpicked one at the limit, above a limit of 1. */
-  canPick: (id: string) => boolean
-  /** Picking: the list shows only the records picked when it opened, with the query set aside. */
-  showChosen: boolean
-  /** Opens the Chosen view, setting the search and filters aside, or closes it and brings them back. */
-  setShowChosen: (value: boolean) => void
+  /** Selecting this record would be taken: false only for an unselected one at the limit, above a limit of 1. */
+  canSelect: (id: string) => boolean
+  /** With `selectable: 'always'`: the list shows only the records selected when it opened, with the query set aside. */
+  showSelected: boolean
+  /** Shows only the selected records, setting the search and filters aside, or brings them back. */
+  setShowSelected: (value: boolean) => void
+  /** Selected records the search and filters hide, kept by `selectable: 'always'`. Always 0 in server mode, which can't tell, and while `showSelected`. */
+  hiddenSelectedCount: number
   selection: RecordSelection
-  /** Selected records the search and filters still match. In server mode, the ids picked, or `rowCount` less the exceptions. When picking, every id picked. */
+  /** Selected records the search and filters still match. In server mode, the ids picked, or `rowCount` less the exceptions. With `selectable: 'always'`, every id selected. */
   selectedCount: number
   /** How many records a selection holds, counted as `selectedCount` is. */
   countSelection: (selection: RecordSelection) => number
@@ -301,12 +304,13 @@ export type RecordsInstance<Row extends object = object> = Pick<
   | 'setPage'
   | 'setPageSize'
   | 'selectable'
-  | 'picking'
+  | 'alwaysSelecting'
   | 'selectionLimit'
   | 'atLimit'
-  | 'canPick'
-  | 'showChosen'
-  | 'setShowChosen'
+  | 'canSelect'
+  | 'showSelected'
+  | 'setShowSelected'
+  | 'hiddenSelectedCount'
   | 'selection'
   | 'selectedCount'
   | 'countSelection'
@@ -395,18 +399,18 @@ export function useRecordsState<Row extends object>({
   loadRange,
   onRequestChange
 }: UseRecordsOptions<Row>): RecordsState<Row> {
-  const picking = selectableOption === 'pick'
+  const alwaysSelecting = selectableOption === 'always'
   const selectable = selectableOption !== false
   const selectionLimit =
     limitOption !== undefined && Number.isFinite(limitOption)
       ? Math.max(1, Math.floor(limitOption))
       : undefined
-  // The picks the Chosen view shows, frozen as it opened, and the query it set aside.
-  const [chosen, setChosen] = useState<{
+  // The records Show selected shows, frozen as it opened, and the query it set aside.
+  const [viewing, setViewing] = useState<{
     ids: readonly string[]
     aside: Pick<RecordView['query'], 'search' | 'filters'>
   } | null>(null)
-  const chosenIds = picking ? chosen?.ids : undefined
+  const shownIds = alwaysSelecting ? viewing?.ids : undefined
   const [ownView, setOwnView] = useState(() => toView(defaultView))
   const view = controlledView ?? ownView
   const [ownPosition, setOwnPosition] = useState(defaultPosition ?? {})
@@ -555,8 +559,8 @@ export function useRecordsState<Row extends object>({
 
   // A new page size starts over, as pages asked for at the old one would block it.
   const requestKey = useMemo(
-    () => JSON.stringify([resolvedQuery, chosenIds]),
-    [resolvedQuery, chosenIds]
+    () => JSON.stringify([resolvedQuery, shownIds]),
+    [resolvedQuery, shownIds]
   )
   const key = `${requestKey}@${position.pageSize}`
   const range = useRangeLoading<Row>({
@@ -566,7 +570,7 @@ export function useRecordsState<Row extends object>({
         loadRange({
           version: RECORDS_REQUEST_VERSION,
           query: resolvedQuery,
-          ...(chosenIds && { ids: chosenIds }),
+          ...(shownIds && { ids: shownIds }),
           ...rows
         })),
     key,
@@ -633,11 +637,11 @@ export function useRecordsState<Row extends object>({
 
   const matchingRows = useMemo(() => {
     const identified = identifyRows(matching, indexesOf, getRowId)
-    // A server already kept only the chosen ids.
-    if (server || !chosenIds) return identified
-    const shown = new Set(chosenIds)
+    // A server already kept only the shown ids.
+    if (server || !shownIds) return identified
+    const shown = new Set(shownIds)
     return identified.filter((one) => shown.has(one.id))
-  }, [matching, indexesOf, getRowId, server, chosenIds])
+  }, [matching, indexesOf, getRowId, server, shownIds])
 
   const { page, pageSize, row } = position
   const settled = !busy && !error
@@ -690,10 +694,10 @@ export function useRecordsState<Row extends object>({
       () => ({
         version: RECORDS_REQUEST_VERSION,
         query: resolvedQuery,
-        ...(chosenIds && { ids: chosenIds }),
+        ...(shownIds && { ids: shownIds }),
         ...(server && !ranged && !dateWindow && { page, pageSize })
       }),
-      [resolvedQuery, chosenIds, server, ranged, dateWindow, page, pageSize]
+      [resolvedQuery, shownIds, server, ranged, dateWindow, page, pageSize]
     )
   )
   // Hydration renders the server's UTC and clockless request first.
@@ -791,7 +795,7 @@ export function useRecordsState<Row extends object>({
     setSelection(EMPTY_SELECTION)
   }
   const [selectingState, setSelectingState] = useState(false)
-  const selecting = picking || (selectable && selectingState)
+  const selecting = alwaysSelecting || (selectable && selectingState)
 
   // A selection from outside, like the URL or the parent, keys to the query as
   // set, so one set with a new search keeps it before the search applies.
@@ -812,7 +816,7 @@ export function useRecordsState<Row extends object>({
     // A search's matches exist only once it renders, so pruning waits for it.
     applied: search === view.query.search,
     server,
-    keep: picking,
+    keep: alwaysSelecting,
     matching: matchingIds
   })
   const { selection } = reconciled
@@ -829,15 +833,15 @@ export function useRecordsState<Row extends object>({
   })
   const countSelection = useMemo(
     () =>
-      server || picking
+      server || alwaysSelecting
         ? (next: RecordSelection) =>
             'allMatching' in next
               ? Math.max(0, resultCount - new Set(next.except).size)
               : new Set(next.ids).size
         : (next: RecordSelection) => countSelected(next, matchingIds),
-    [server, picking, resultCount, matchingIds]
+    [server, alwaysSelecting, resultCount, matchingIds]
   )
-  // A ref, so setShowChosen stays out of the selection's ticks, as the data does.
+  // A ref, so setShowSelected stays out of the selection's ticks, as the data does.
   const latestSelection = useRef(selection)
   useLayoutEffect(() => {
     latestSelection.current = selection
@@ -849,7 +853,13 @@ export function useRecordsState<Row extends object>({
   // A parent can hand in every match, which counts as the matches it keeps.
   const picks = pickedCount(selection) ?? selectedCount
   const atLimit = selectionLimit !== undefined && picks >= selectionLimit
-  const canPick = (id: string) =>
+  const hiddenSelectedCount = useMemo(() => {
+    if (!alwaysSelecting || server || shownIds || 'allMatching' in selection)
+      return 0
+    const shown = new Set(matchingIds)
+    return new Set(selection.ids.filter((id) => !shown.has(id))).size
+  }, [alwaysSelecting, server, shownIds, selection, matchingIds])
+  const canSelect = (id: string) =>
     !atLimit || selectionLimit === 1 || isSelected(selection, id)
 
   // A server's search waits for typing to pause, so the field shows a draft.
@@ -943,21 +953,21 @@ export function useRecordsState<Row extends object>({
     }, SEARCH_DEBOUNCE_MS)
   }
 
-  const setShowChosen = (value: boolean) => {
-    if (!picking || value === (chosen !== null)) return
+  const setShowSelected = (value: boolean) => {
+    if (!alwaysSelecting || value === (viewing !== null)) return
     if (value) {
       const { search, filters } = latestView().query
       const picked = latestSelection.current
-      setChosen({
+      setViewing({
         ids: 'ids' in picked ? picked.ids : [],
         aside: { search, filters }
       })
       replaceDraft('')
       setQuery(() => ({ search: '', filters: [] }))
-    } else if (chosen) {
-      setChosen(null)
-      replaceDraft(chosen.aside.search)
-      setQuery(() => chosen.aside)
+    } else if (viewing) {
+      setViewing(null)
+      replaceDraft(viewing.aside.search)
+      setQuery(() => viewing.aside)
     }
   }
 
@@ -978,8 +988,8 @@ export function useRecordsState<Row extends object>({
     position,
     pageCount,
     setView: (next) => {
-      // A new view replaces the Chosen view's, with nothing to bring back.
-      setChosen(null)
+      // A new view replaces the one Show selected set aside, with nothing to bring back.
+      setViewing(null)
       replaceDraft(next.query.search)
       setView(next)
     },
@@ -987,7 +997,7 @@ export function useRecordsState<Row extends object>({
     modified: baseline != null && !equalRecordViews(view, baseline),
     resetView: () => {
       if (!baseline) return
-      setChosen(null)
+      setViewing(null)
       resetTo(baseline)
     },
     skippedFilters: applied.skippedFilters,
@@ -1029,12 +1039,13 @@ export function useRecordsState<Row extends object>({
     setDateWindow,
     matchingRows,
     selectable,
-    picking,
+    alwaysSelecting,
     selectionLimit,
     atLimit,
-    canPick,
-    showChosen: chosenIds !== undefined,
-    setShowChosen,
+    canSelect,
+    showSelected: shownIds !== undefined,
+    setShowSelected,
+    hiddenSelectedCount,
     selection,
     selectedCount,
     countSelection,
@@ -1067,9 +1078,9 @@ export function useRecordsState<Row extends object>({
       )
       anchor.current = id
     },
-    // Picking is one record at a time; a limit picks a page up to it.
+    // Always selecting is one record at a time; a limit selects a page up to it.
     selectPage: (value) => {
-      if (picking) return
+      if (alwaysSelecting) return
       setSelection(
         value && selectionLimit !== undefined
           ? pickUpTo(selection, pageIds, selectionLimit)
@@ -1077,14 +1088,14 @@ export function useRecordsState<Row extends object>({
       )
     },
     selectAllMatching: () => {
-      if (picking || selectionLimit !== undefined) return
+      if (alwaysSelecting || selectionLimit !== undefined) return
       setSelection({ allMatching: true, except: [] })
     },
     clearSelection,
     selecting,
     setSelecting: (value, { keep = false } = {}) => {
-      // Picking never leaves Select mode.
-      if (picking || (value && !selectable)) return
+      // Always selecting never leaves Select mode.
+      if (alwaysSelecting || (value && !selectable)) return
       if (!value && !keep) clearSelection()
       setSelectingState(value)
     },
