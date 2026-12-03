@@ -22,7 +22,7 @@ describe('ScrollArea', () => {
     const { container } = render(
       <ScrollArea style={{ height: 80 }}>
         <ScrollArea.Viewport tabIndex={0}>
-          <p style={{ height: 400 }}>Lineup for The Corner Hotel</p>
+          <p style={{ height: 400 }}>Lineup for Kazoo Hollow Room</p>
         </ScrollArea.Viewport>
       </ScrollArea>
     )
