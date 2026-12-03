@@ -17,6 +17,9 @@ export const EM_DASH_FILES = [
   ':(exclude,glob)**/CHANGELOG.md'
 ]
 
+// npm shows a package's description, but the rest of its package.json is code.
+export const PACKAGE_DESCRIPTION_FILES = [':(glob)packages/*/package.json']
+
 export const IMAGE_FILES = [
   ':(glob)docs/src/**/*.mdx',
   ':(glob)docs/src/**/*.tsx',
@@ -40,6 +43,22 @@ export function emDashFindings(file, source) {
         ]
       : []
   )
+}
+
+export function packageDescriptionFindings(file, source) {
+  const { description = '' } = JSON.parse(source)
+  if (!description.includes(EM_DASH)) return []
+  const line =
+    source.split('\n').findIndex((text) => /^\s*"description"\s*:/.test(text)) +
+    1
+  return [
+    {
+      file,
+      line,
+      message:
+        'Em dash in the description. Use a colon, comma, full stop, or brackets.'
+    }
+  ]
 }
 
 // `src`, `srcSet`, and `poster` as JSX or HTML attributes or object keys,

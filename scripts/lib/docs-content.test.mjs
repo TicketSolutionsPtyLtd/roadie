@@ -4,8 +4,10 @@ import { describe, test } from 'node:test'
 import {
   EM_DASH_FILES,
   IMAGE_FILES,
+  PACKAGE_DESCRIPTION_FILES,
   emDashFindings,
   externalImageFindings,
+  packageDescriptionFindings,
   trackedFiles
 } from './docs-content.mjs'
 
@@ -38,6 +40,36 @@ describe('emDashFindings', () => {
     for (const file of [
       'packages/widgets/README.md',
       'packages/core/src/fonts/README.md'
+    ])
+      assert.ok(files.includes(file), file)
+  })
+})
+
+describe('packageDescriptionFindings', () => {
+  test('flags an em dash in a package description, on its line', () => {
+    const source = [
+      '{',
+      '  "name": "@oztix/roadie-widgets",',
+      '  "description": "Roadie widgets \u2014 the cart drawer"',
+      '}'
+    ].join('\n')
+    assert.deepEqual(
+      lines(packageDescriptionFindings('package.json', source)),
+      [3]
+    )
+  })
+
+  test('passes an em dash outside the description', () => {
+    const source =
+      '{\n  "description": "Roadie widgets",\n  "x": "a \u2014 b"\n}'
+    assert.deepEqual(packageDescriptionFindings('package.json', source), [])
+  })
+
+  test("reads each package's package.json", () => {
+    const files = trackedFiles(PACKAGE_DESCRIPTION_FILES)
+    for (const file of [
+      'packages/widgets/package.json',
+      'packages/core/package.json'
     ])
       assert.ok(files.includes(file), file)
   })
