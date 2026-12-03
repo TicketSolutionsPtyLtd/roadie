@@ -151,8 +151,12 @@ export type SelectionInputs = {
   applied: boolean
   /** Only the server knows what a new search matches. */
   server: boolean
-  /** `selectable: 'always'`: a selection stays when a search, filter or page hides it. */
-  keep?: boolean
+  /**
+   * What a search, filter or page that hides selected records keeps: `'all'`
+   * keeps any selection (`selectable: 'always'`), and `'ids'` keeps the ids
+   * but drops a select all, which named the search it was taken on.
+   */
+  keep?: 'all' | 'ids'
   matching: readonly string[]
 }
 
@@ -164,15 +168,7 @@ export type SelectionInputs = {
  */
 export function reconcileSelection(
   taken: TakenSelection,
-  {
-    held,
-    picked,
-    key,
-    applied,
-    server,
-    keep = false,
-    matching
-  }: SelectionInputs
+  { held, picked, key, applied, server, keep, matching }: SelectionInputs
 ): { selection: RecordSelection; taken: TakenSelection; pickRead: boolean } {
   // A selection set with its query, like one restored from the URL, keeps it.
   if (!sameSelection(taken.held, held)) {
@@ -186,7 +182,7 @@ export function reconcileSelection(
   if (applied && taken.key !== key) {
     const empty = 'ids' in held && held.ids.length === 0
     const selection =
-      empty || keep
+      empty || keep === 'all' || (keep === 'ids' && !isAll(held))
         ? held
         : server || isAll(held)
           ? EMPTY_SELECTION

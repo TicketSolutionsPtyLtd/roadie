@@ -109,10 +109,10 @@ export function useBulkActions({
     if (!action) return
     const server = records.mode !== 'browser'
     const matchingIds = records.matchingRows.map((row) => row.id)
-    // The server decides what matches; in the browser a hidden record is never
-    // acted on, except always selecting, whose bar counts every one it keeps.
+    // Every selected id is acted on, a hidden one too, as the bar counts and
+    // the confirm says. Every match is the server's to decide, or the search's.
     const submitted =
-      server || records.alwaysSelecting
+      server || !('allMatching' in records.selection)
         ? records.selection
         : withinMatching(records.selection, matchingIds)
     const except = new Set('allMatching' in submitted ? submitted.except : [])
@@ -168,6 +168,7 @@ export function useBulkActions({
     <RecordsConfirm
       action={confirmed}
       count={selected}
+      hidden={records.hiddenSelectedCount}
       exact={selectionExact(records, records.selection)}
       recordName={recordName}
       onCancel={() => setConfirming(null)}

@@ -95,7 +95,8 @@ const pick = (show: string) =>
 // The selection bar, in a wide table's header row or floating at the foot.
 const bar = () => screen.getByLabelText('Bulk actions')
 const queryBar = () => screen.queryByLabelText('Bulk actions')
-const view = () => screen.getByRole('button', { name: /^View(ing)? selected$/ })
+const view = () =>
+  screen.getByRole('button', { name: /^View(ing)? selection$/ })
 
 describe.each(LAYOUTS)(
   '%s always selecting',
@@ -157,7 +158,7 @@ describe.each(LAYOUTS)(
       await expect.poll(() => bar().textContent).toContain('1 hidden by search')
       await userEvent.click(view())
       expect(view()).toHaveAttribute('aria-pressed', 'true')
-      expect(view()).toHaveAccessibleName('Viewing selected')
+      expect(view()).toHaveAccessibleName('Viewing selection')
       // A table renders the view's rows a frame later.
       await expect
         .poll(() =>
@@ -182,7 +183,7 @@ describe.each(LAYOUTS)(
       await userEvent.click(view())
       expect(search).toHaveValue('')
       await userEvent.click(view())
-      expect(view()).toHaveAccessibleName('View selected')
+      expect(view()).toHaveAccessibleName('View selection')
       expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
       expect(search).toHaveValue('Julia')
     })

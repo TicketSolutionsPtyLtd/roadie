@@ -197,7 +197,14 @@ function StickyBulkBar({
   // A layout effect's own update lands before paint.
   useLayoutEffect(() => {
     fitRef.current?.()
-  }, [labels, compact, offerAll, clearable, selectedLabel])
+  }, [
+    labels,
+    compact,
+    offerAll,
+    clearable,
+    selectedLabel,
+    records.showSelected
+  ])
 
   const actionButton = (
     action: RecordsBulkAction,
@@ -330,9 +337,9 @@ function StickyBulkBar({
               className='flex items-center gap-2 ps-2 text-sm font-semibold whitespace-nowrap'
             >
               {selectedLabel}
-              {records.alwaysSelecting && (
+              {records.selectable && (
                 <Toggle size='xs' tabIndex={-1}>
-                  Viewing
+                  {records.showSelected ? 'Viewing' : 'View'}
                 </Toggle>
               )}
             </span>

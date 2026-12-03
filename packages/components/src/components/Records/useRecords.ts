@@ -136,7 +136,7 @@ export type UseRecordsOptions<Row extends object> = {
    * and Select all is off.
    */
   selectionLimit?: number
-  /** Session state, like the position. A search or filter change drops picked records it hides, except with `selectable: 'always'`. */
+  /** Session state, like the position. A search or filter change keeps the ids it hides, and drops a select all, except with `selectable: 'always'`, which keeps both. */
   selection?: RecordSelection
   defaultSelection?: RecordSelection
   onSelectionChange?: (selection: RecordSelection) => void
@@ -232,14 +232,14 @@ export type RecordsState<Row extends object = object> = {
   atLimit: boolean
   /** Selecting this record would be taken: false only for an unselected one at the limit, above a limit of 1. */
   canSelect: (id: string) => boolean
-  /** With `selectable: 'always'`: the list shows only the records selected when it opened, with the query set aside. */
+  /** The list shows only the records selected when it opened, with the query set aside. */
   showSelected: boolean
   /** Shows only the selected records, setting the search and filters aside, or brings them back. */
   setShowSelected: (value: boolean) => void
-  /** Selected records the search and filters hide, kept by `selectable: 'always'`. Always 0 in server mode, which can't tell, and while `showSelected`. */
+  /** Selected records the search and filters hide, which the selection keeps. Always 0 in server mode, which can't tell, and while `showSelected`. */
   hiddenSelectedCount: number
   selection: RecordSelection
-  /** Selected records the search and filters still match. In server mode, the ids picked, or `rowCount` less the exceptions. With `selectable: 'always'`, every id selected. */
+  /** Every selected id, a hidden one too. A select all counts the records the search matches less the exceptions, from `rowCount` in server mode or with `selectable: 'always'`. */
   selectedCount: number
   /** How many records a selection holds, counted as `selectedCount` is. */
   countSelection: (selection: RecordSelection) => number
@@ -410,7 +410,7 @@ export function useRecordsState<Row extends object>({
     ids: readonly string[]
     aside: Pick<RecordView['query'], 'search' | 'filters'>
   } | null>(null)
-  const shownIds = alwaysSelecting ? viewing?.ids : undefined
+  const shownIds = selectable ? viewing?.ids : undefined
   const [ownView, setOwnView] = useState(() => toView(defaultView))
   const view = controlledView ?? ownView
   const [ownPosition, setOwnPosition] = useState(defaultPosition ?? {})
@@ -808,6 +808,11 @@ export function useRecordsState<Row extends object>({
     key: queryKey,
     selection: heldSelection
   })
+  // A new scope isn't a search people can undo, so it drops the bulk ids it hides.
+  const scopeKey = matchKey({ search: '', filters: [...scope] })
+  const [seenScope, setSeenScope] = useState(scopeKey)
+  const scopeMoved = seenScope !== scopeKey
+  if (scopeMoved) setSeenScope(scopeKey)
   // Derived in render, so no paint pairs the old selection with the new query.
   const reconciled = reconcileSelection(taken, {
     held: heldSelection,
@@ -816,7 +821,11 @@ export function useRecordsState<Row extends object>({
     // A search's matches exist only once it renders, so pruning waits for it.
     applied: search === view.query.search,
     server,
-    keep: alwaysSelecting,
+    keep: alwaysSelecting
+      ? 'all'
+      : selectable && !scopeMoved
+        ? 'ids'
+        : undefined,
     matching: matchingIds
   })
   const { selection } = reconciled
@@ -833,12 +842,13 @@ export function useRecordsState<Row extends object>({
   })
   const countSelection = useMemo(
     () =>
-      server || alwaysSelecting
-        ? (next: RecordSelection) =>
-            'allMatching' in next
-              ? Math.max(0, resultCount - new Set(next.except).size)
-              : new Set(next.ids).size
-        : (next: RecordSelection) => countSelected(next, matchingIds),
+      // Every id counts, a hidden one too; every match counts within the search.
+      (next: RecordSelection) =>
+        !('allMatching' in next)
+          ? new Set(next.ids).size
+          : server || alwaysSelecting
+            ? Math.max(0, resultCount - new Set(next.except).size)
+            : countSelected(next, matchingIds),
     [server, alwaysSelecting, resultCount, matchingIds]
   )
   // A ref, so setShowSelected stays out of the selection's ticks, as the data does.
@@ -857,7 +867,7 @@ export function useRecordsState<Row extends object>({
   const hiddenSelectedCount = useMemo(() => {
     // Without a search or filter nothing hides; an id the data lacks isn't hidden.
     if (
-      !alwaysSelecting ||
+      !selectable ||
       server ||
       shownIds ||
       !narrowed ||
@@ -866,7 +876,7 @@ export function useRecordsState<Row extends object>({
       return 0
     const shown = new Set(matchingIds)
     return new Set(selection.ids.filter((id) => !shown.has(id))).size
-  }, [alwaysSelecting, server, shownIds, narrowed, selection, matchingIds])
+  }, [selectable, server, shownIds, narrowed, selection, matchingIds])
   const canSelect = (id: string) =>
     !atLimit || selectionLimit === 1 || isSelected(selection, id)
 
@@ -962,7 +972,7 @@ export function useRecordsState<Row extends object>({
   }
 
   const setShowSelected = (value: boolean) => {
-    if (!alwaysSelecting || value === (viewing !== null)) return
+    if (!selectable || value === (viewing !== null)) return
     if (value) {
       const { search, filters } = latestView().query
       const picked = latestSelection.current
@@ -1099,12 +1109,20 @@ export function useRecordsState<Row extends object>({
       if (alwaysSelecting || selectionLimit !== undefined) return
       setSelection({ allMatching: true, except: [] })
     },
-    clearSelection,
+    clearSelection: () => {
+      clearSelection()
+      // Nothing is left to view, so the search comes back.
+      setShowSelected(false)
+    },
     selecting,
     setSelecting: (value, { keep = false } = {}) => {
       // Always selecting never leaves Select mode.
       if (alwaysSelecting || (value && !selectable)) return
-      if (!value && !keep) clearSelection()
+      if (!value && !keep) {
+        clearSelection()
+        // Nothing is left to view, so the search comes back.
+        setShowSelected(false)
+      }
       setSelectingState(value)
     },
     rowActions,

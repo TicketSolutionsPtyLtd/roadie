@@ -174,7 +174,7 @@ describe('RecordTable server mode', () => {
     expect(onViewChange).toHaveBeenCalledTimes(2)
   })
 
-  it('clears the selection once a search commits', async () => {
+  it('keeps the selected ids once a search commits', async () => {
     const user = fakeTimers()
     render(<Server actions={[{ label: 'Export', onAction: vi.fn() }]} />)
     await user.click(
@@ -187,7 +187,9 @@ describe('RecordTable server mode', () => {
     )
     expect(bar()).toHaveTextContent('1 selected')
     act(() => vi.advanceTimersByTime(250))
-    expect(bar()).toBeNull()
+    // Only the server knows which ids its search hides, so the bar doesn't say.
+    expect(bar()).toHaveTextContent('1 selected')
+    expect(bar()).not.toHaveTextContent('hidden')
   })
 
   it('keeps ids picked on other pages and counts them', async () => {
@@ -621,7 +623,7 @@ describe('Records server selection in the render a query applies', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith({ ids: [] })
   })
 
-  it('clears a selection the parent passes as a new object each render', async () => {
+  it('keeps a selection the parent passes as a new object each render', async () => {
     const user = userEvent.setup()
     function Fresh() {
       const [view, setView] = React.useState(EMPTY_VIEW)
@@ -658,10 +660,10 @@ describe('Records server selection in the render a query applies', () => {
     )
     expect(bar()).toHaveTextContent('1 selected')
     await user.click(screen.getByRole('button', { name: 'Perth only' }))
-    expect(bar()).toBeNull()
+    expect(bar()).toHaveTextContent('1 selected')
     expect(
       screen.getByRole('checkbox', { name: 'Select Ocean Alley 1' })
-    ).not.toBeChecked()
+    ).toBeChecked()
   })
 
   it('keeps a selection the parent restores with its query', async () => {
@@ -973,11 +975,13 @@ describe('Records server bulk actions that settle after a query change', () => {
     await user.click(screen.getByRole('button', { name: 'Tag' }))
     await user.click(screen.getByRole('button', { name: 'Perth only' }))
     await user.click(screen.getByRole('button', { name: 'Everything' }))
+    // The search kept Ocean Alley; another record joins it while Tag runs.
     await user.click(
-      screen.getByRole('checkbox', { name: 'Select Ocean Alley 1' })
+      screen.getAllByRole('checkbox', { name: /^Select (?!page)/ })[1]!
     )
     await act(async () => finish())
-    expect(screen.getByTestId('count')).toHaveTextContent('1')
+    // The query moved on, so the settled action leaves both selected.
+    expect(screen.getByTestId('count')).toHaveTextContent('2')
   })
 
   it('clears every pick once an action on all matches settles', async () => {
@@ -1127,7 +1131,7 @@ describe('Records selection and filters the fields cannot apply', () => {
 })
 
 describe('Records server bulk bar focus when a query change clears it', () => {
-  it('moves focus to Select page rather than the page body', async () => {
+  it('keeps the bar, and focus in it, when a query change keeps the selection', async () => {
     const user = userEvent.setup()
     let finish = () => {}
     const onAction = vi.fn(
@@ -1170,8 +1174,9 @@ describe('Records server bulk bar focus when a query change clears it', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Tag' }))
     act(() => screen.getByTestId('narrow').click())
-    expect(bar()).toBeNull()
-    expect(screen.getByRole('checkbox', { name: 'Select page' })).toHaveFocus()
+    // A new search keeps the selection, so the bar and its focus stay.
+    expect(bar()).toHaveTextContent('1 selected')
+    expect(within(bar()!).getByRole('button', { name: 'Tag' })).toHaveFocus()
     await act(async () => finish())
   })
 })

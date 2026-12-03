@@ -8,13 +8,13 @@ import { useRecordsContext } from './context'
 import { formatCount } from './count'
 import { useSelectionNote } from './useSelectionNote'
 
-/** Shows only the selected records while pressed, with `selectable: 'always'`. */
+/** Shows only the selected records while pressed. */
 export function SelectionViewToggle({
   className,
   ...props
 }: Omit<ToggleProps, 'pressed' | 'onPressedChange'>) {
   const { records } = useRecordsContext()
-  if (!records.alwaysSelecting) return null
+  if (!records.selectable) return null
   return (
     <Toggle
       size='xs'
@@ -24,8 +24,8 @@ export function SelectionViewToggle({
       onPressedChange={(pressed) => records.setShowSelected(pressed)}
       className={cn('shrink-0', className)}
     >
-      {records.showSelected ? 'Viewing' : 'View'}
-      <span className='sr-only'> selected</span>
+      {records.showSelected ? 'Viewing' : 'View'}{' '}
+      <span className='sr-only'>selection</span>
     </Toggle>
   )
 }

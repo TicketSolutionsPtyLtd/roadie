@@ -86,9 +86,14 @@ export function RecordsSelectionBar({
         more: width(part('records-bulk-more')[0]),
         gap: parseFloat(getComputedStyle(bar).columnGap) || 0
       })
+      // The first action always shows, as in the floating bar; the note shrinks for it.
+      const shownNext = Math.max(
+        next,
+        Math.min(1, part('records-bulk-action').length)
+      )
       // Synchronously, so a resize never paints a frame of overflowing buttons.
-      if (sync) flushSync(() => setShown(next))
-      else setShown(next)
+      if (sync) flushSync(() => setShown(shownNext))
+      else setShown(shownNext)
     }
     // A layout effect's own update already lands before paint.
     fit(false)
@@ -165,7 +170,7 @@ export function RecordsSelectionBar({
           </Menu.Item>
         </Menu.Content>
       </Menu>
-      {records.alwaysSelecting && (
+      {records.selectable && (
         <Toolbar.Button render={<SelectionViewToggle />} />
       )}
       <SelectionNoteInline />
@@ -229,9 +234,9 @@ export function RecordsSelectionBar({
             <Button size='sm' emphasis='subtler' tabIndex={-1}>
               {count}
             </Button>
-            {records.alwaysSelecting && (
+            {records.selectable && (
               <Toggle size='xs' tabIndex={-1}>
-                Viewing
+                {records.showSelected ? 'Viewing' : 'View'}
               </Toggle>
             )}
           </span>

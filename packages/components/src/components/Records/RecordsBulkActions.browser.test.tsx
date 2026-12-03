@@ -130,7 +130,8 @@ describe('Records floating bulk actions in a browser', () => {
   it('counts the gaps between the count and its buttons when fitting', async () => {
     const { container } = render(
       <Composed
-        width={620}
+        // Room for the count, View, every action and Clear.
+        width={700}
         actions={bulkActions([
           'Export orders',
           'Archive shows',

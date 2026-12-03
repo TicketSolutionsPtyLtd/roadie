@@ -45,6 +45,8 @@ export type RecordsConfirmProps = {
   count: number
   /** False for a count the server stopped at, which reads with a +. */
   exact?: boolean
+  /** Selected records a search hides, which the action acts on too. */
+  hidden?: number
   recordName: RecordName
   onCancel: () => void
   onConfirm: () => void
@@ -54,6 +56,7 @@ export function RecordsConfirm({
   action,
   count,
   exact,
+  hidden = 0,
   recordName,
   onCancel,
   onConfirm
@@ -72,8 +75,17 @@ export function RecordsConfirm({
             {overrides.title ??
               `${action.label} ${formatCount(count, exact)} ${noun}?`}
           </Dialog.Title>
-          {overrides.description && (
-            <Dialog.Description>{overrides.description}</Dialog.Description>
+          {(overrides.description || hidden > 0) && (
+            <Dialog.Description>
+              {[
+                overrides.description,
+                // Kept selected out of sight, so the count isn't a surprise.
+                hidden > 0 &&
+                  `Includes ${formatCount(hidden, true)} hidden by your search.`
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            </Dialog.Description>
           )}
         </Dialog.Header>
         <Dialog.Footer>

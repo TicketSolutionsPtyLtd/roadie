@@ -317,7 +317,7 @@ These work as they do in the grid. `loading` shows placeholder rows, `error` rep
 - Each group is an Accordion item, a `details` element whose `summary` holds the group's heading, so the title row opens and closes the group and is announced as expanded or collapsed. Content from `groupHeading` follows the summary and hides with the group, since it can hold links.
 - The Group by selects are labelled "Group by", "Then by", and "And then by". Each appears once the one before it holds a field.
 - With `selectable: 'always'`, each record's checkbox is named "Select" and its title, and a tap anywhere on the record toggles it. At the limit, a checkbox not selected is `aria-disabled`: it stays in the tab order so people can still read it, and a tap on it puts the reason in the bar. Escape doesn't leave.
-- View is a toggle button named "View selected", and "Viewing selected" while pressed and only the selected records show. In a table header's bar, the arrow keys reach it with the bar's other buttons. Escape in the bar is left to the page.
+- View is a toggle button named "View selection", and "Viewing selection" while pressed and only the selected records show. In a table header's bar, the arrow keys reach it with the bar's other buttons. Escape in the bar is left to the page.
 - `Records.Status` announces Loading, the error, the result count, and the selection. With `selectable: 'always'`, it announces the count selected, the limit once it's reached, why a tap was refused, and how many a search hides.
 
 <PropsDefinitions component='RecordList' />
