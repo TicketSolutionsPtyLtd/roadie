@@ -10,12 +10,19 @@ import { type RecordsState, useRecordsState } from './useRecords'
 
 const holder: { records?: RecordsState<TestShow> } = {}
 
-function Shows({ selectable = false }: { selectable?: boolean }) {
+function Shows({
+  selectable = false,
+  selectionLimit
+}: {
+  selectable?: boolean | 'always'
+  selectionLimit?: number
+}) {
   const records = useRecordsState({
     data: testShows(120),
     fields: showFields,
     getRowId: (row) => row.id,
-    selectable
+    selectable,
+    selectionLimit
   })
   useEffect(() => {
     holder.records = records
@@ -58,6 +65,22 @@ describe('Records.Status', () => {
     expect(status()).toHaveTextContent('1 selected, 24 results')
     act(() => holder.records!.clearSelection())
     expect(status()).toHaveTextContent('24 results')
+  })
+
+  it('announces the selection, and the limit once it is reached', () => {
+    render(<Shows selectable='always' selectionLimit={2} />)
+    // Nothing to say before the first pick.
+    expect(status().textContent).toBe('')
+    act(() => holder.records!.toggleRow('show-3'))
+    expect(status().textContent).toBe('1 selected')
+    act(() => holder.records!.toggleRow('show-4'))
+    expect(status().textContent).toBe('2 selected, limit of 2 reached')
+  })
+
+  it('announces a single choice without a limit note', () => {
+    render(<Shows selectable='always' selectionLimit={1} />)
+    act(() => holder.records!.toggleRow('show-3'))
+    expect(status().textContent).toBe('1 selected')
   })
 
   // RecordsSelectMode.test.tsx covers the announcement where Select mode shows.

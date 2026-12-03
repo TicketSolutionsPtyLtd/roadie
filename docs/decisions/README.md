@@ -66,3 +66,4 @@ the rule and keep only the why here.
 | [0015](0015-components-animate-with-css.md)         | Components animate with CSS and Web Animations           |
 | [0016](0016-records-group-by.md)                    | Records group by one ordered list in every layout        |
 | [0017](0017-emphasis-state-is-values.md)            | Emphasis state is values one rule swaps                  |
+| [0018](0018-records-picking.md)                     | Choosing records is selection with a limit               |

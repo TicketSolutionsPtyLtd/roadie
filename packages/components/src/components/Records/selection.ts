@@ -81,6 +81,42 @@ export function toggleRange(
   return setMany(selection, order.slice(start, end + 1), value)
 }
 
+/**
+ * Ids from `anchor` to `id` in `order`, in the direction picked, so a capped
+ * range fills from where it started. Just `id` when either isn't in `order`.
+ */
+export function rangeIds(
+  order: readonly string[],
+  anchor: string | undefined,
+  id: string
+): readonly string[] {
+  const from = anchor === undefined ? -1 : order.indexOf(anchor)
+  const to = order.indexOf(id)
+  if (from === -1 || to === -1) return [id]
+  return from <= to
+    ? order.slice(from, to + 1)
+    : order.slice(to, from + 1).reverse()
+}
+
+/** Adds `ids` in order until the selection holds `limit` records. */
+export function pickUpTo(
+  selection: RecordSelection,
+  ids: readonly string[],
+  limit: number
+): RecordSelection {
+  if (isAll(selection)) return selection
+  const picked = new Set(selection.ids)
+  for (const id of ids) {
+    if (picked.size >= limit) break
+    picked.add(id)
+  }
+  return picked.size === selection.ids.length ? selection : { ids: [...picked] }
+}
+
+/** How many ids a selection of ids holds, or undefined for every match. */
+export const pickedCount = (selection: RecordSelection) =>
+  isAll(selection) ? undefined : idSet(selection).size
+
 export const deselect = (selection: RecordSelection, ids: readonly string[]) =>
   setMany(selection, ids, false)
 
@@ -115,6 +151,8 @@ export type SelectionInputs = {
   applied: boolean
   /** Only the server knows what a new search matches. */
   server: boolean
+  /** `selectable: 'always'`: a selection stays when a search, filter or page hides it. */
+  keep?: boolean
   matching: readonly string[]
 }
 
@@ -126,7 +164,15 @@ export type SelectionInputs = {
  */
 export function reconcileSelection(
   taken: TakenSelection,
-  { held, picked, key, applied, server, matching }: SelectionInputs
+  {
+    held,
+    picked,
+    key,
+    applied,
+    server,
+    keep = false,
+    matching
+  }: SelectionInputs
 ): { selection: RecordSelection; taken: TakenSelection; pickRead: boolean } {
   // A selection set with its query, like one restored from the URL, keeps it.
   if (!sameSelection(taken.held, held)) {
@@ -139,11 +185,12 @@ export function reconcileSelection(
   }
   if (applied && taken.key !== key) {
     const empty = 'ids' in held && held.ids.length === 0
-    const selection = empty
-      ? held
-      : server || isAll(held)
-        ? EMPTY_SELECTION
-        : withinMatching(held, matching)
+    const selection =
+      empty || keep
+        ? held
+        : server || isAll(held)
+          ? EMPTY_SELECTION
+          : withinMatching(held, matching)
     return { selection, taken: { held, key, selection }, pickRead: false }
   }
   return {

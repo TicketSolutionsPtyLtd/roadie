@@ -63,6 +63,9 @@ describe('recordsRequestJsonSchema', () => {
     expect(
       accepts(recordsRequestJsonSchema(), { ...unpaged, start: 0, end: 50 })
     ).toBe(true)
+    expect(
+      accepts(recordsRequestJsonSchema(), { ...unpaged, ids: ['ev-1'] })
+    ).toBe(true)
   })
 
   it('accepts keys a later release adds, at the top and in the query', () => {
@@ -111,6 +114,7 @@ describe('recordsRequestJsonSchema', () => {
     ],
     ['no zone', { ...request, query: { ...request.query, timeZone: '' } }],
     ['a negative page', { ...request, page: -1 }],
+    ['an id that is not a string', { ...request, ids: [1] }],
     ['a page without its size', { ...request, pageSize: undefined }],
     ['an end without its start', { version: 1, query: request.query, end: 50 }]
   ])('rejects a request with %s', (_, value) => {

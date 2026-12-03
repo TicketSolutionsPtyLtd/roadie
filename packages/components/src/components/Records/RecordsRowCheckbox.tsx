@@ -1,10 +1,11 @@
 'use client'
 
-import { type KeyboardEvent, type MouseEvent, useRef } from 'react'
+import { type KeyboardEvent, type MouseEvent, use, useRef } from 'react'
 
 import { cn } from '@oztix/roadie-core/utils'
 
 import { Checkbox } from '../Checkbox'
+import { RecordsLayoutContext, RecordsStableContext } from './context'
 import { useKeepFocusOnLeave } from './useBulkActions'
 
 /** A record's own checkbox, named by its title. */
@@ -31,6 +32,10 @@ export function RecordsRowCheckbox({
     shiftHeld.current = event.shiftKey
   }
   const box = useRef<HTMLElement>(null)
+  // At a limit, a record not selected stays reachable but says it's off.
+  const blocked =
+    (use(RecordsLayoutContext)?.selectBlocked ?? false) && !selected
+  const setRefusals = use(RecordsStableContext)?.setRefusals
   return (
     // A press on the label's padding, or one that slips off the box as the
     // page moves, clicks the label. Firefox skips a label's activation while
@@ -54,11 +59,19 @@ export function RecordsRowCheckbox({
       <Checkbox
         ref={box}
         aria-label={`Select ${title}`}
+        aria-disabled={blocked || undefined}
         checked={selected}
         data-interactive-target={rowTarget ? '' : undefined}
-        // The record shows hover and press; a scaling box would shrink the overlay mid-tap.
-        className={rowTarget ? 'transform-none! bg-transparent!' : undefined}
-        onCheckedChange={() => onToggle(id, shiftHeld.current)}
+        className={cn(
+          // The record shows hover and press; a scaling box would shrink the overlay mid-tap.
+          rowTarget && 'transform-none! bg-transparent!',
+          blocked && 'opacity-50'
+        )}
+        onCheckedChange={() => {
+          // A refused tap tells the selection bar, which says why.
+          if (blocked) setRefusals?.((count) => count + 1)
+          else onToggle(id, shiftHeld.current)
+        }}
       />
     </span>
   )

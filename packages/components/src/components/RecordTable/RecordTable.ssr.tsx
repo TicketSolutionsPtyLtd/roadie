@@ -76,3 +76,22 @@ export const WithTotals = () => (
     totals
   />
 )
+
+// A wide table's bar sits in its header from the first paint. A phone's table
+// re-flows once measured, as every narrow table does, and only then floats the
+// bar, as a bulk selection's does with a default selection.
+export const AlwaysSelecting = allowing(
+  () => (
+    <RecordTable
+      caption='Upcoming shows'
+      data={testShows(12)}
+      fields={showFields}
+      columns={[column.field('show', { pin: true }), ...columns]}
+      getRowId={(row) => row.id}
+      selectable='always'
+      selectionLimit={3}
+      defaultSelection={{ ids: ['show-0', 'show-1'] }}
+    />
+  ),
+  { 390: { ticket: 'INNO-1487', shift: 60 } }
+)

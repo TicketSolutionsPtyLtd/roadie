@@ -12,6 +12,8 @@ export function useLeaveSelectOnEscape() {
     if (
       event.key !== 'Escape' ||
       event.defaultPrevented ||
+      // Always selecting never leaves Select mode, so Escape stays with the page.
+      records.alwaysSelecting ||
       !isSelecting(records, selectMode)
     )
       return
