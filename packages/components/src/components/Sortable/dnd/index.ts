@@ -236,7 +236,7 @@ export function sortableDraggable({
   const press = (event: PointerEvent) => {
     giveBack()
     const target = event.target instanceof Element ? event.target : null
-    if (target?.closest(FIELDS) && element.draggable) {
+    if (target?.closest(FIELDS)) {
       element.draggable = false
       fieldPressed = true
     }

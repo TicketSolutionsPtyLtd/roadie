@@ -903,6 +903,16 @@ describe('Sortable.Item dragFrom="item"', { timeout: 30_000 }, () => {
     await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
   })
 
+  it('drags a card from its handle too', async () => {
+    const onReorder = vi.fn<SortableProps['onReorder']>()
+    render(<Cards onReorder={onReorder} />)
+    const b = screen.getByRole('link', { name: 'Story b' }).closest('li')!
+    await userEvent.dragAndDrop(handle('a'), b, {
+      targetPosition: { x: 4, y: b.getBoundingClientRect().height - 2 }
+    })
+    await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
+  })
+
   it('follows a stretched link on a click', async () => {
     onTestFinished(() => history.replaceState(null, '', location.pathname))
     render(<Cards onReorder={() => {}} />)
