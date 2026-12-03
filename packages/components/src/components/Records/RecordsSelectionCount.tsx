@@ -1,11 +1,9 @@
 'use client'
 
-import type { ComponentProps } from 'react'
-
 import { cn } from '@oztix/roadie-core/utils'
 
 import { Button } from '../Button'
-import { Toggle } from '../Toggle'
+import { Toggle, type ToggleProps } from '../Toggle'
 import { useRecordsContext } from './context'
 import { formatCount } from './count'
 import { useSelectionNote } from './useSelectionNote'
@@ -14,7 +12,7 @@ import { useSelectionNote } from './useSelectionNote'
 export function SelectionViewToggle({
   className,
   ...props
-}: Omit<ComponentProps<typeof Toggle>, 'pressed' | 'onPressedChange'>) {
+}: Omit<ToggleProps, 'pressed' | 'onPressedChange'>) {
   const { records } = useRecordsContext()
   if (!records.alwaysSelecting) return null
   return (
