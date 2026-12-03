@@ -658,8 +658,9 @@ does:
   stay `$31.00`, so the country shows once, where the reader checks what they
   paid.
 
-A price in another currency already names itself on every amount, as
-`NZD 31.00`, so an event priced in New Zealand dollars needs nothing more.
+A price in another currency already names itself on every amount, total
+included, as `NZD 31.00`, so an event priced in New Zealand dollars needs
+nothing more. Keep that code on the total, rather than switching to `NZ$`.
 
 In code, `currencyFormat` from `@oztix/roadie-core/number` gives
 `Intl.NumberFormat` and NumberFlow the symbol and the places. It shows cents on
@@ -669,17 +670,19 @@ another price in the same list has cents. Format in the `en-AU` locale for the
 commas, the symbol's place, and a code such as NZD in place of another
 currency's symbol. For a finished string, `formatCurrency(amount, options)`
 does that for you, and `showCountry: true` writes the total that names its
-currency: `A$344.90`, `NZ$50.00`, or `US$20.00`.
+currency: `A$344.90`. It changes only Australian dollars, so `NZD 50.00` reads
+the same either way.
 
 <PairTable>
 
-| Write                                 | Not                                  |
-| ------------------------------------- | ------------------------------------ |
-| Tickets from $50, $1,000              | Tickets from $50.00, $ 50, $1000     |
-| $50 to $100, from $30                 | $50&ndash;$100, $50+                 |
-| Booking fee $31.00, Subtotal $336.50  | Booking fee $31, Subtotal $336.50    |
-| $50.00 and $19.95                     | $50 and $19.95                       |
-| Booking fee $31.00, Total A$344.90    | Booking fee A$31.00, Total $344.90   |
+| Write                                   | Not                                    |
+| --------------------------------------- | -------------------------------------- |
+| Tickets from $50, $1,000                | Tickets from $50.00, $ 50, $1000       |
+| $50 to $100, from $30                   | $50&ndash;$100, $50+                   |
+| Booking fee $31.00, Subtotal $336.50    | Booking fee $31, Subtotal $336.50      |
+| $50.00 and $19.95                       | $50 and $19.95                         |
+| Booking fee $31.00, Total A$344.90      | Booking fee A$31.00, Total $344.90     |
+| Booking fee NZD 31.00, Total NZD 344.90 | Booking fee NZD 31.00, Total NZ$344.90 |
 
 </PairTable>
 

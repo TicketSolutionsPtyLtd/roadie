@@ -502,7 +502,7 @@ describe('List inside Sortable', () => {
   it('keeps a valued row a plain button outside a Sortable', () => {
     render(
       <List>
-        <List.Item value='sku' title='SKU' />
+        <List.Item value='sku' title='SKU' onClick={() => {}} />
       </List>
     )
     expect(screen.getByRole('button', { name: 'SKU' })).toHaveAttribute(
@@ -564,7 +564,9 @@ describe('Sortable Move to another list', () => {
     await user.keyboard('{ArrowRight}')
     await waitFor(() =>
       expect(
-        screen.getByRole('menuitem', { name: 'Move Date to done in Next week' })
+        screen.getByRole('menuitem', {
+          name: 'Move Date to done in Next week'
+        })
       ).toHaveFocus()
     )
     await user.keyboard('{Enter}')

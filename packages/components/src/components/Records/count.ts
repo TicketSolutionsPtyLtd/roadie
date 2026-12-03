@@ -11,3 +11,11 @@ export const selectionExact = (
   records: { resultCountExact: boolean },
   selection: RecordSelection
 ) => records.resultCountExact || !('allMatching' in selection)
+
+/** What the selection bar and status say about a limit: reached, or passed. */
+export function limitNote(selected: number, limit: number | undefined) {
+  if (limit === undefined || limit === 1 || selected < limit) return undefined
+  return selected > limit
+    ? `over the limit of ${limit}, remove ${selected - limit}`
+    : `limit of ${limit} reached`
+}

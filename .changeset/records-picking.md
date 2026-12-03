@@ -1,0 +1,5 @@
+---
+'@oztix/roadie-components': minor
+---
+
+Records can be for choosing: `useRecords({ selectable: 'always', selectionLimit })` makes a list, table, grid or board show every record's checkbox from the start, for records that become the screen's output, such as events to feature. There's no Select or Done, Escape doesn't leave, and a search, filter, page or server refetch keeps what it hides selected. The count lives in the selection bar, as for bulk actions, such as "3 selected", with View to show only the selected records and a note under the count when a search hides some (in the browser; a server can't tell). An action gets every selected record, hidden ones too. The bar shows without `Records.BulkActions`, whose `actions` are now optional. At `selectionLimit` the records not selected are `aria-disabled`, the bar says the limit is reached, and a tap on one says why; a limit of 1 swaps the selection. `useRecords` returns `alwaysSelecting`, `selectionLimit`, `atLimit`, `canSelect`, `showSelected`, `setShowSelected` and `hiddenSelectedCount`. `selectionLimit` also caps a bulk selection: the page checkbox selects up to it, and Select all is off.

@@ -326,7 +326,7 @@ describe('List', () => {
     it('can be forced on an onClick-only row with chevron', () => {
       render(
         <List>
-          <List.Item title='Open' chevron />
+          <List.Item title='Open' chevron onClick={() => {}} />
         </List>
       )
       expect(chevron('Open')).toBeTruthy()
@@ -356,13 +356,64 @@ describe('List', () => {
     })
   })
 
-  it('renders a button when there is no href', () => {
-    const { container } = render(
+  it('renders a button when there is onClick and no href', () => {
+    render(
       <List>
-        <List.Item title='Sign out' />
+        <List.Item title='Sign out' onClick={() => {}} />
       </List>
     )
-    expect(container.querySelector('button')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign out' })).toHaveAttribute(
+      'data-slot',
+      'list-item'
+    )
+  })
+
+  it('renders a static row with neither href nor onClick', () => {
+    render(
+      <List>
+        <List.Item title='Booking fee' trailing='$4.50' />
+      </List>
+    )
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(item('Booking fee')!.tagName).toBe('DIV')
+    expect(item('Booking fee')!.parentElement).toHaveAttribute('data-static')
+  })
+
+  it('warns that chevron and current need href or onClick', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(
+      <List>
+        <List.Item title='Doors' chevron />
+      </List>
+    )
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`chevron`'))
+    expect(screen.queryByRole('button')).toBeNull()
+    warn.mockRestore()
+  })
+
+  it('warns that current needs href or onClick, and drops aria-current', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(
+      <List>
+        <List.Item title='Doors' current='page' />
+      </List>
+    )
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('`current`'))
+    expect(item('Doors')).not.toHaveAttribute('aria-current')
+    warn.mockRestore()
+  })
+
+  it('stays quiet for a row with an action', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(
+      <List>
+        <List.Item title='Doors' chevron current onClick={() => {}} />
+        <List.Item title='Support' chevron current href='/support' />
+      </List>
+    )
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
   })
 
   it('routes an internal href through the provider', () => {
@@ -402,7 +453,11 @@ describe('List', () => {
     it('describes a button row rather than naming it', () => {
       render(
         <List>
-          <List.Item title='Account' description='Profile, security, sign-in' />
+          <List.Item
+            title='Account'
+            description='Profile, security, sign-in'
+            onClick={() => {}}
+          />
         </List>
       )
       const button = screen.getByRole('button')
@@ -422,7 +477,7 @@ describe('List', () => {
     it('leaves a row without a description undescribed', () => {
       render(
         <List>
-          <List.Item title='Account' />
+          <List.Item title='Account' onClick={() => {}} />
         </List>
       )
       expect(screen.getByRole('button')).not.toHaveAttribute('aria-describedby')
@@ -432,7 +487,7 @@ describe('List', () => {
   it('applies a distinct highlight and aria-current when current', () => {
     render(
       <List>
-        <List.Item title='Opal Harpoon Room' current />
+        <List.Item title='Opal Harpoon Room' current onClick={() => {}} />
       </List>
     )
     const row = item('Opal Harpoon Room')
@@ -441,23 +496,6 @@ describe('List', () => {
     // The more specific group emphasis would override the accent fill.
     expect(row).not.toHaveClass(
       'group-data-[emphasis=subtle]/list:emphasis-subtle'
-    )
-  })
-
-  it('drops the hairlines that would cut into a filled row', () => {
-    const { container } = render(
-      <List>
-        <List.Item title='First' />
-        <List.Item title='Second' current />
-      </List>
-    )
-    const group = container.querySelector('[data-slot="list"]')
-    // `:has()` can't nest, so the row-above rule is split three ways.
-    expect(group).toHaveClass(
-      '[&>li:is(:hover,:has(>:is(:focus-visible,[aria-current])))]:[--list-divider:transparent]',
-      '[&>li:has(+li:hover)]:[--list-divider:transparent]',
-      '[&>li:has(+li_:focus-visible)]:[--list-divider:transparent]',
-      '[&>li:has(+li_[aria-current])]:[--list-divider:transparent]'
     )
   })
 
@@ -479,7 +517,7 @@ describe('List', () => {
     it('marks a boolean current item with aria-current="true"', () => {
       render(
         <List>
-          <List.Item title='Channel 10' current />
+          <List.Item title='Channel 10' current onClick={() => {}} />
         </List>
       )
       expect(item('Channel 10')).toHaveAttribute('aria-current', 'true')

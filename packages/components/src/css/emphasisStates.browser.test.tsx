@@ -157,7 +157,8 @@ const statesOn = (utility: string) =>
 
 // The ticket Card drops the emphasis class and declares the preset's values
 // itself, so its parts paint the preset's fill, and it lifts and presses the
-// same. It casts its own layered shadow, read without its unseen layers.
+// same. It casts its own layered shadow from a caster each side of its join,
+// read without its unseen layers.
 const TICKETS = ['raised', 'normal', 'subtle', 'subtler'] as const
 const drop = (y: number) => `0 ${y}px ${y}px var(--card-shadow-color)`
 const TICKET_SHADOWS: Record<string, States> = {
@@ -224,9 +225,13 @@ function expectTicket(
   const probe = card.appendChild(document.createElement('span'))
   const expected = resolveOn(probe, 'box-shadow', shadow)
   probe.remove()
-  expect(seen(getComputedStyle(card).boxShadow), 'shadow').toEqual(
-    seen(expected)
-  )
+  // The casters under each side of the join cast it, and the root none.
+  expect(seen(getComputedStyle(card).boxShadow), 'root shadow').toEqual([])
+  for (const caster of ['::before', '::after'])
+    expect(
+      seen(getComputedStyle(card, caster).boxShadow),
+      `${caster} shadow`
+    ).toEqual(seen(expected))
 }
 
 const SHEETS = {

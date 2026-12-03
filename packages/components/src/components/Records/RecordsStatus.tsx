@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { errorMessage, rangeErrorMessage } from './RecordsStates'
 import { isSelecting, useRecordsContext } from './context'
 import { formatCount, selectionExact } from './count'
+import { useSelectionNote } from './useSelectionNote'
 
 // Long enough to sit between keystrokes, so a search announces its count once.
 const SETTLE_MS = 500
@@ -35,8 +36,20 @@ export function RecordsStatus() {
     // A server's count is the last search's until the new one loads.
     records.loading || Boolean(range?.loading)
   )
-  const selection =
-    selected || isSelecting(records, selectMode)
+  const { note } = useSelectionNote()
+  // Says nothing until the first selection, as a live region's first text goes unheard.
+  const selection = records.alwaysSelecting
+    ? selected === 0 && !records.showSelected
+      ? results
+      : [
+          `${formatCount(selected, true)} selected`,
+          // The bar's note: a refused tap, the limit, or what a search hides.
+          note && (note[0]!.toLowerCase() + note.slice(1)).replace(' · ', ', '),
+          results
+        ]
+          .filter(Boolean)
+          .join(', ')
+    : selected || isSelecting(records, selectMode)
       ? [
           // Entering says so; once records are picked the count is enough.
           !selected && 'Select mode',

@@ -176,7 +176,11 @@ function buildRequestSchema() {
       page: whole(0).describe('Zero-based, with pageSize'),
       pageSize: whole(1),
       start: whole(0).describe('The first row, zero-based, with end'),
-      end: whole(1).describe('The row after the last, exclusive')
+      end: whole(1).describe('The row after the last, exclusive'),
+      ids: z
+        .array(z.string())
+        .optional()
+        .describe('Only the records with these ids, as picked records show')
     })
     .refine(
       (request) =>

@@ -8,6 +8,11 @@ import { flushSync } from 'react-dom'
 
 import { Button, IconButton } from '../Button'
 import { Menu } from '../Menu'
+import { Toggle } from '../Toggle'
+import {
+  SelectionNoteInline,
+  SelectionViewToggle
+} from './RecordsSelectionCount'
 import type { RecordName, RecordsBulkAction } from './types'
 import { useBulkActions } from './useBulkActions'
 
@@ -118,6 +123,8 @@ export function RecordsSelectionBar({
         if (event.key !== 'Escape' || event.defaultPrevented) return
         // A portalled menu's keys bubble here through React; its Escape is its own.
         if (!event.currentTarget.contains(event.target as Node)) return
+        // Always selecting has no mode to leave, and keeps its selection.
+        if (records.alwaysSelecting) return
         event.preventDefault()
         // In Select mode, as a re-flowed table's bar is, Escape leaves it, as the floating bar's does.
         if (records.selecting) records.setSelecting(false)
@@ -158,6 +165,10 @@ export function RecordsSelectionBar({
           </Menu.Item>
         </Menu.Content>
       </Menu>
+      {records.alwaysSelecting && (
+        <Toolbar.Button render={<SelectionViewToggle />} />
+      )}
+      <SelectionNoteInline />
       {inline.map((action, index) => (
         <Toolbar.Button
           key={`${action.label}-${index}`}
@@ -211,10 +222,18 @@ export function RecordsSelectionBar({
         className='invisible absolute inset-0 overflow-hidden'
       >
         <div ref={measureRef} className='flex w-max gap-2'>
-          <span data-slot='records-bulk-count' className='flex'>
+          <span
+            data-slot='records-bulk-count'
+            className='flex items-center gap-2'
+          >
             <Button size='sm' emphasis='subtler' tabIndex={-1}>
               {count}
             </Button>
+            {records.alwaysSelecting && (
+              <Toggle size='xs' tabIndex={-1}>
+                Viewing
+              </Toggle>
+            )}
           </span>
           {actions.map((action, index) => (
             <span
