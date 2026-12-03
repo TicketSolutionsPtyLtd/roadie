@@ -175,6 +175,15 @@ describe('useDocHeadings', () => {
     expect(window.location.hash).toBe('#api-meter')
   })
 
+  // A browser reports the rewrite as a new current entry.
+  it('lands an old link once when it rewrites the hash', () => {
+    window.history.replaceState(null, '', '#meter-2')
+    const navigation = stubNavigation()
+    const { content } = landing(mountPage)
+    landing(() => navigation.dispatchEvent(new Event('currententrychange')))
+    expect(scrolledTo).toEqual([content.querySelector('#api-meter')])
+  })
+
   // Next's router changes the hash with pushState, which fires no hashchange.
   it('lands on a hash the router pushes', () => {
     const navigation = stubNavigation()
