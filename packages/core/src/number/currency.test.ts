@@ -105,10 +105,11 @@ describe('formatCurrency', () => {
     [{ showCountry: true }, 1_234_567.5, 'A$1,234,567.50'],
     [{ showCountry: true, trailingZeroDisplay: 'stripIfInteger' }, 50, 'A$50'],
     [{ showCountry: true, decimals: 0 }, 19.95, 'A$20'],
-    [{ showCountry: true, currency: 'nzd' }, 50, 'NZ$50.00'],
-    [{ showCountry: true, currency: 'USD' }, 20, 'US$20.00'],
-    [{ showCountry: true, currency: 'GBP' }, 12, '£12.00'],
-    [{ showCountry: true, currency: 'JPY' }, 1234.5, 'JP¥1,235'],
+    [{ showCountry: true, currency: 'nzd' }, 50, 'NZD 50.00'],
+    [{ showCountry: true, currency: 'USD' }, 20, 'USD 20.00'],
+    [{ showCountry: true, currency: 'GBP' }, 12, 'GBP 12.00'],
+    [{ showCountry: true, currency: 'EUR' }, 12, 'EUR 12.00'],
+    [{ showCountry: true, currency: 'JPY' }, 1234.5, 'JPY 1,235'],
     [{ showCountry: true, currency: 'dollars' }, 50, 'A$50.00']
   ])('reads %o %s as %s', (options, value, expected) => {
     expect(formatCurrency(value, options).replace(/\u00a0/g, ' ')).toBe(
