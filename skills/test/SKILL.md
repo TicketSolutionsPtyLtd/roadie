@@ -81,7 +81,8 @@ them for review to find:
   `selectionLimit`).
 - **During a gesture.** Mid-drag, mid-press, or mid-animation, the data
   changes, the item turns disabled or read-only, it unmounts, or another
-  pointer cancels. Each ends the gesture cleanly.
+  pointer cancels. Each ends the gesture with nothing left held or
+  highlighted.
 - **Read-only.** Every way to change it is closed, settings and menus too.
 - **Focus after a toggle.** Show all, a view switch, or a panel closing
   leaves focus on something visible, never `body`.
