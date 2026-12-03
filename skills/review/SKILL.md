@@ -55,8 +55,8 @@ For a diff that touches only docs, skills, or config, hunt the last three
 classes (checks, one setup, and docs that disagree), plus wrong commands,
 instructions that would cause harm, and broken links.
 
-- Controlled vs uncontrolled state and races: a controlled value changing
-  mid-animation or mid-drag, `defaultValue` re-read on every render, `null`
+- Controlled vs uncontrolled state and races: an "Edge states" case from
+  `/roadie:test` with no test, `defaultValue` re-read on every render, `null`
   treated as uncontrolled, buffered writes dropped on unmount, stale closures,
   async parents that skip steps, effects without cleanup.
 - SSR and hydration: `Date.now()`, time zone, locale, `window`, or
