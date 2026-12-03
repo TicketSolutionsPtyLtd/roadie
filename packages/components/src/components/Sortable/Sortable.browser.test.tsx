@@ -878,7 +878,6 @@ describe('Sortable.Item dragFrom="item"', { timeout: 30_000 }, () => {
                     <input
                       aria-label={`Rename ${value}`}
                       defaultValue={`Story ${value}`}
-                      className='relative z-10'
                     />
                   ) : null}
                 </Card.Content>
@@ -952,7 +951,7 @@ describe('Sortable.Item dragFrom="item"', { timeout: 30_000 }, () => {
     expect(input.selectionStart).toBe(0)
   })
 
-  it('leaves an item undraggable once it stops dragging, even mid-press on a field', async () => {
+  it('keeps an item undraggable once disabled after a press on its field', async () => {
     const { rerender } = render(
       <Sortable items={['a']} onReorder={() => {}} label='fields'>
         <Sortable.Item value='a' label='a' dragFrom='item'>
