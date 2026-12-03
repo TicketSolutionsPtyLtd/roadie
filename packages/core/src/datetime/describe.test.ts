@@ -125,6 +125,11 @@ describe('describeDateRange', () => {
       '1 Oct 2026 to 5 Oct 2026, 6:00pm'
     ],
     [
+      { start: '2026-10-04T18:00', end: '2026-10-04' },
+      '4 Oct 2026, 6:00pm to 11:59pm',
+      '4 Oct 2026, 6:00pm to 11:59pm'
+    ],
+    [
       { start: '2026-10-04T18:00', end: '2026-10-04T23:00' },
       '4 Oct 2026, 6:00pm to 11:00pm',
       '4 Oct 2026, 6:00pm to 11:00pm'

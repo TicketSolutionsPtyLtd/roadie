@@ -132,7 +132,12 @@ function mixedDetail(
   { timeZone, locale }: DescribeOptions
 ): string | null {
   const startPlain = isPlainDate(value.start)
-  if (range.kind !== 'instants' || startPlain === isPlainDate(value.end))
+  // One day keeps its times, as "4 Oct 2026, 6:00pm to 11:59pm".
+  if (
+    range.kind !== 'instants' ||
+    startPlain === isPlainDate(value.end) ||
+    value.start.slice(0, 10) === value.end.slice(0, 10)
+  )
     return null
   const end = (text: string, instant: number | null, plain: boolean) =>
     plain
