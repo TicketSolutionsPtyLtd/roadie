@@ -301,7 +301,8 @@ Read [Linking](https://ticketsolutionsptyltd.github.io/roadie/foundations/linkin
 - Every link-bearing component takes `href`: `Button`, `IconButton`, `Card`,
   `List.Item`, `Menu.Item`, `Breadcrumb.Link`, and `Tabs.Tab`. Internal
   hrefs route through the provider's Link, external ones open in a new tab
-  with a safe `rel`, and no `href` renders a `<button>`.
+  with a safe `rel`, and no `href` renders a `<button>`. A `List.Item` with
+  neither `href` nor `onClick` is a static row that only shows its content.
 - Never wrap a Roadie component in the router's `<Link>`, and never
   navigate from `onClick` with `router.push`. Use `href`.
 - For a text link, such as one in rendered content, use `Link`
