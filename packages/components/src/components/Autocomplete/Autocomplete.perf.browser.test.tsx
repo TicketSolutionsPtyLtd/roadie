@@ -57,7 +57,7 @@ async function openOverVenues(virtualized: boolean) {
 
 describe('Autocomplete opens at 60fps on a slowed CPU', () => {
   it('opens over 2,000 venues', async () => {
-    // Every item mounts as the popup opens: one 220 to 290ms long task here.
+    // Every item mounts as the popup opens, in one long task of 200ms or more.
     await expectFrameBudget(
       'Autocomplete, open 2,000 items',
       await openOverVenues(false),
