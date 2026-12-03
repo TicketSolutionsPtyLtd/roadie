@@ -2,10 +2,16 @@
 
 import type { ReactNode, RefObject } from 'react'
 
+import type { Icon } from '@phosphor-icons/react'
+
 import { Fieldset } from '@oztix/roadie-components/fieldset'
 import { ToggleGroup } from '@oztix/roadie-components/toggle-group'
 
-export type Choice<Value extends string> = { value: Value; label: string }
+export type Choice<Value extends string> = {
+  value: Value
+  label: string
+  icon?: Icon
+}
 
 type EditorChoiceProps<Value extends string> = {
   legend: string
@@ -43,14 +49,17 @@ export function EditorChoice<Value extends string>({
         disabled={disabled}
         className='w-full'
       >
-        {choices.map((choice) => (
+        {choices.map(({ value: choiceValue, label, icon: ChoiceIcon }) => (
           <ToggleGroup.Item
-            key={choice.value}
-            ref={choice.value === value ? chosenRef : undefined}
-            value={choice.value}
+            key={choiceValue}
+            ref={choiceValue === value ? chosenRef : undefined}
+            value={choiceValue}
             className='flex-1'
           >
-            {choice.label}
+            {ChoiceIcon ? (
+              <ChoiceIcon weight='bold' className='size-4' aria-hidden />
+            ) : null}
+            {label}
           </ToggleGroup.Item>
         ))}
       </ToggleGroup>

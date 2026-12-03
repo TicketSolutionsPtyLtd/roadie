@@ -1,10 +1,6 @@
 'use client'
 
-import {
-  EyeSlashIcon,
-  SlidersHorizontalIcon,
-  WarningIcon
-} from '@phosphor-icons/react'
+import { EyeSlashIcon, WarningIcon } from '@phosphor-icons/react'
 import { Extension } from '@tiptap/core'
 import {
   type EditorState,
@@ -16,10 +12,10 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view'
 import { createRoot } from 'react-dom/client'
 
 import { Badge } from '@oztix/roadie-components/badge'
-import { Button } from '@oztix/roadie-components/button'
 
 import { type ShowWhen, showWhenLabel, showWhenRule } from '../schema/showWhen'
 import type { EditorVariable } from '../schema/variables'
+import { EditorBlockLabel } from './EditorBlockLabel'
 import { BlockSelection } from './blockSelection'
 
 type SectionToolbarOptions = {
@@ -38,58 +34,35 @@ type Shown = {
 function SectionToolbar({ rule, label, open }: Shown) {
   const unknown = rule && label === undefined
   return (
-    // Its own floating surface, and neutral intent, so it reads on a canvas
-    // that sets the email's own colours as well as on the app's dark one.
     // With no badge it's Settings alone, so the whole pill hides with it.
-    <div
-      data-slot={rule ? undefined : 'editor-section-settings'}
-      className='flex items-center gap-1 rounded-full emphasis-floating p-0.5 intent-neutral'
-    >
-      {rule ? (
-        <Badge
-          intent={unknown ? 'warning' : 'info'}
-          emphasis='subtle'
-          size='sm'
-          title={
-            unknown
-              ? `${rule.key} isn’t one of this email’s merge tags, so it can’t send.`
-              : undefined
-          }
-        >
-          {unknown ? (
-            <WarningIcon weight='bold' aria-hidden />
-          ) : (
-            <EyeSlashIcon weight='bold' aria-hidden />
-          )}
-          {unknown
-            ? `${showWhenLabel(rule)} · unknown merge tag`
-            : showWhenLabel(rule, label)}
-        </Badge>
-      ) : null}
-      {/* Named, so it's plain which box the Settings are for. Beside a
-          badge, its unstyled wrapper is what hides, taking no room. */}
-      <span data-slot={rule ? 'editor-section-settings' : undefined}>
-        <span className='flex items-center gap-1'>
-          <span className='ps-2 text-xs font-medium text-subtle'>Section</span>
-          <Button
-            size='xs'
-            emphasis='subtler'
-            aria-label='Section settings'
-            tabIndex={-1}
-            // A press would otherwise move the caret before the click.
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={open}
+    <EditorBlockLabel
+      label='Section'
+      hidingSlot='editor-section-settings'
+      onSettings={open}
+      badge={
+        rule ? (
+          <Badge
+            intent={unknown ? 'warning' : 'info'}
+            emphasis='subtle'
+            size='sm'
+            title={
+              unknown
+                ? `${rule.key} isn’t one of this email’s merge tags, so it can’t send.`
+                : undefined
+            }
           >
-            <SlidersHorizontalIcon
-              weight='bold'
-              className='size-4'
-              aria-hidden
-            />
-            Settings
-          </Button>
-        </span>
-      </span>
-    </div>
+            {unknown ? (
+              <WarningIcon weight='bold' aria-hidden />
+            ) : (
+              <EyeSlashIcon weight='bold' aria-hidden />
+            )}
+            {unknown
+              ? `${showWhenLabel(rule)} · unknown merge tag`
+              : showWhenLabel(rule, label)}
+          </Badge>
+        ) : undefined
+      }
+    />
   )
 }
 

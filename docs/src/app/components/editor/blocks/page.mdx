@@ -1,10 +1,10 @@
 export const metadata = {
-  title: 'Blocks',
-  description: 'The blocks preset, for CMS pages built from blocks',
-  status: 'alpha',
-  category: 'Editor',
+  title: "Blocks",
+  description: "The blocks preset, for CMS pages built from blocks",
+  status: "alpha",
+  category: "Editor",
   order: 2,
-}
+};
 
 The `blocks` preset, for CMS pages built from blocks, with the insert menu,
 drag and the block menu, and custom blocks.
@@ -12,7 +12,7 @@ drag and the block menu, and custom blocks.
 ## Import
 
 ```tsx
-import { Editor } from '@oztix/roadie-editor/editor'
+import { Editor } from "@oztix/roadie-editor/editor";
 ```
 
 The [Editor](/components/editor) page covers the toolbar, emphasis, sizes,
@@ -163,17 +163,17 @@ shows only beside the caret's block; `Mod+/` opens its menu instead. The
 menu's items are `menuitem`s. Move up and Move down are disabled at
 the first and last blocks. Closing the menu puts focus back in the text.
 
-| Keys | Action |
-| --- | --- |
-| `Mod+/` | Open the menu for the block with the caret, or the selected blocks |
-| `Escape` | In the text, select the caret's block |
-| `Shift+ArrowUp`, `Shift+ArrowDown` | With blocks selected, take in the block above or below, or let one go |
+| Keys                                       | Action                                                                  |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| `Mod+/`                                    | Open the menu for the block with the caret, or the selected blocks      |
+| `Escape`                                   | In the text, select the caret's block                                   |
+| `Shift+ArrowUp`, `Shift+ArrowDown`         | With blocks selected, take in the block above or below, or let one go   |
 | `Mod+Shift+ArrowUp`, `Mod+Shift+ArrowDown` | In the text, move the caret's block, or the selected blocks, up or down |
-| `Mod+D` | In the text, duplicate the caret's block, or the selected blocks |
-| `ArrowDown`, `ArrowUp` | In the menu, move between actions |
-| `Enter` | Run the action |
-| `Delete`, `Backspace` | In the menu, delete its block |
-| `Escape` | Close the menu, back to the text |
+| `Mod+D`                                    | In the text, duplicate the caret's block, or the selected blocks        |
+| `ArrowDown`, `ArrowUp`                     | In the menu, move between actions                                       |
+| `Enter`                                    | Run the action                                                          |
+| `Delete`, `Backspace`                      | In the menu, delete its block                                           |
+| `Escape`                                   | Close the menu, back to the text                                        |
 
 ### Sections
 
@@ -183,7 +183,7 @@ in the editor as the page draws them. `catalogueSections()` from
 pass, so a page loads only those:
 
 ```tsx
-import { catalogueSections } from '@oztix/roadie-blocks/catalogue/sections'
+import { catalogueSections } from "@oztix/roadie-blocks/catalogue/sections";
 ```
 
 - Each block is a section, and each of its presets a template, listed under
@@ -270,7 +270,7 @@ plain data, so the app needs no Tiptap: the editor makes its block, draws it
 with `render`, and edits it with `settings`.
 
 ```tsx
-import type { EditorSection } from '@oztix/roadie-editor/extensions'
+import type { EditorSection } from "@oztix/roadie-editor/extensions";
 ```
 
 - `name` is its node's name, which saved pages hold, so it can't change once
@@ -283,13 +283,26 @@ import type { EditorSection } from '@oztix/roadie-editor/extensions'
   custom block in `renderEditorHtml`.
 - `settings` edit it, so it shows as the page will, not as a form, with a
   field for each:
+
   - `text`: a line, or a few with `multiline`.
   - `choice`: its `options` as buttons, or a select past three, with
-    `defaultValue` chosen while its attr is unset.
+    `defaultValue` chosen while its attr is unset. An option takes an `icon`,
+    shown in the buttons or rows but not a select, and a `description`; once
+    one has a description, the options show as a list of rows, picked with
+    a click, or the arrows and Enter or Space. A count, such as how
+    many events to show, is a `choice` of numbers, and a layout, such as
+    Card or List, a `choice` too: up to three show as a segmented control.
   - `image`: `{ src, alt }`, from a link or, with `onUploadImage`, an upload.
   - `action`: `{ label, href }`, such as a button.
   - `list`: items to add, remove, and drag or move to reorder, each in its
     own fold, of `fields`, or of an `item` that's an `image` or an `action`.
+  - `records`: records picked from the app's `data`, saved as their ids in
+    the order chosen. Each record needs a string `id`, and `fields`, `row`,
+    and `recordName` work as [RecordList](/components/record-list)'s do.
+    The ones chosen show by their title and description, to remove or drag
+    to reorder. Choose opens the records in the drawer's place, with search,
+    selecting up to `max`, and keeps what's selected across a search. Done
+    keeps them; Back or Escape goes back without them.
 
   A setting's `available` shows it only while the attrs call for it. Each
   change shows as it's made. Done, Escape, Enter in a text setting, or a
@@ -301,6 +314,7 @@ import type { EditorSection } from '@oztix/roadie-editor/extensions'
   block away. The caret goes back where it was before the block was
   selected, or after the block, so the next key types rather than replacing
   it. Opened from the keyboard with Enter, the block stays selected.
+
 - `templates` offer it more than one way, each a tile with the `attrs` it
   changes. Without them, it has one, named by its `label`.
 - `migrate(value, 'blocks', { customBlocks: ['callToAction'] })` keeps them
@@ -375,8 +389,8 @@ Roadie's version:
 import {
   Node,
   NodeViewWrapper,
-  reactNodeView
-} from '@oztix/roadie-editor/extensions'
+  reactNodeView,
+} from "@oztix/roadie-editor/extensions";
 ```
 
 - A block is an atom (`group: 'block'`, `atom: true`). Its attrs are all it
@@ -478,6 +492,159 @@ function Page() {
 render(<Page />)
 ```
 
+### Block labels and content states
+
+An app block shows a label above it while it's hovered or selected: its
+`label`, a status from `status`, and Settings. `content` decides what the
+editor shows for it from its attrs:
+
+- `{ type: 'filled' }`, or `undefined`: its view, as the page draws it.
+- `{ type: 'dynamic', label }`: a placeholder with the label, for content
+  filled later, such as for each recipient.
+- `{ type: 'empty', label, description }`: a prompt with Open settings.
+
+The label, the placeholder, and the prompt are editor-only, so nothing saves
+or renders them.
+
+```tsx-live-prose-noinline
+const names = ['Marzipan Thunderclap', 'Ochre Kite Weekender', 'Lampshade Disco', 'Raffia Spaceship', 'Nectarine Hoedown', 'Tuxedo Possum Cabaret']
+const venues = ['Kazoo Hollow Room', 'Antler Kettle Hall', 'Echidna Gaslight Theatre', 'Foxglove Tin Pavilion']
+const events = Array.from({ length: 300 }, (_, index) => ({
+  id: `event-${index}`,
+  name: `${names[index % names.length]} ${Math.floor(index / names.length) + 1}`,
+  venue: venues[index % venues.length]
+}))
+const field = recordFields()
+const fields = [field.text('name', { label: 'Event' }), field.text('venue', { label: 'Venue' })]
+
+// Stored attrs are untrusted, so only the ids of known events are drawn.
+const chosenEvents = (attrs) =>
+  (Array.isArray(attrs.events) ? attrs.events : [])
+    .map((id) => events.find((event) => event.id === id))
+    .filter(Boolean)
+    .slice(0, Number(attrs.count) || 3)
+
+function FeaturedEvents({ attrs }) {
+  return (
+    <div className={attrs.layout === 'list' ? 'grid gap-2' : 'grid grid-cols-2 gap-3'}>
+      {chosenEvents(attrs).map((event) => (
+        <div key={event.id} className='grid gap-0.5 rounded-xl emphasis-subtle p-3'>
+          <p className='font-semibold'>{event.name}</p>
+          <p className='text-sm text-subtle'>{event.venue}</p>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function FeaturedEventsView({ node }) {
+  return (
+    <NodeViewWrapper>
+      <FeaturedEvents attrs={node.attrs} />
+    </NodeViewWrapper>
+  )
+}
+
+const featuredEvents = {
+  label: 'Featured events',
+  icon: TicketIcon,
+  status: (attrs) => (attrs.source === 'recipient' ? 'Per recipient' : undefined),
+  content: (attrs) => {
+    if (attrs.source === 'recipient') return { type: 'dynamic', label: 'Filled per recipient' }
+    if (chosenEvents(attrs).length === 0) {
+      return { type: 'empty', label: 'No events chosen', description: 'Choose the events to feature.' }
+    }
+    return { type: 'filled' }
+  },
+  settings: [
+    {
+      name: 'source',
+      label: 'Events',
+      type: 'choice',
+      options: [
+        { value: 'chosen', label: 'Chosen', icon: TicketIcon, description: 'The same events for everyone.' },
+        { value: 'recipient', label: 'Per recipient', icon: UsersIcon, description: 'Each recipient’s own picks.' }
+      ]
+    },
+    {
+      name: 'events',
+      label: 'Chosen events',
+      type: 'records',
+      data: events,
+      fields,
+      row: { title: 'name', description: 'venue' },
+      recordName: { one: 'event', other: 'events' },
+      max: 6,
+      available: (attrs) => attrs.source !== 'recipient'
+    },
+    {
+      name: 'count',
+      label: 'How many',
+      type: 'choice',
+      options: [
+        { value: '2', label: '2' },
+        { value: '4', label: '4' },
+        { value: '6', label: '6' }
+      ]
+    },
+    {
+      name: 'layout',
+      label: 'Layout',
+      type: 'choice',
+      options: [
+        { value: 'card', label: 'Card', icon: SquaresFourIcon },
+        { value: 'list', label: 'List', icon: ListBulletsIcon }
+      ]
+    }
+  ],
+  node: Node.create({
+    name: 'featuredEvents',
+    group: 'block',
+    atom: true,
+    addAttributes: () => ({
+      source: { default: 'chosen' },
+      events: { default: [] },
+      count: { default: '2' },
+      layout: { default: 'card' }
+    }),
+    renderHTML: ({ HTMLAttributes }) => ['div', mergeAttributes(HTMLAttributes)],
+    addNodeView: () => reactNodeView(FeaturedEventsView)
+  })
+}
+
+const nodeMapping = { featuredEvents: FeaturedEvents }
+
+function Page() {
+  const [value, setValue] = useState({
+    version: 1,
+    preset: 'blocks',
+    doc: {
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'On this month' }] },
+        { type: 'featuredEvents', attrs: { events: ['event-0', 'event-7'] } },
+        { type: 'featuredEvents', attrs: { source: 'recipient' } },
+        { type: 'featuredEvents' },
+        { type: 'paragraph' }
+      ]
+    }
+  })
+  return (
+    <>
+      <Editor
+        aria-label='Page'
+        extensions={[featuredEvents]}
+        value={value}
+        onValueChange={setValue}
+      />
+      {renderEditorValue(value, { nodeMapping })}
+    </>
+  )
+}
+
+render(<Page />)
+```
+
 ## Accessibility
 
 - In the blocks preset, `/` opens a `listbox` named Insert under the caret.
@@ -485,12 +652,20 @@ render(<Page />)
   option and `aria-controls` at the list.
 - The grip and its menu, with their keys, are under
   [Block handle](#block-handle).
+- A block's label is for the pointer: its Settings button is out of the tab
+  order, and Enter on the selected block opens the same drawer.
+- A choice shown as a list is a `radiogroup` named by its label, and one
+  tab stop, the row chosen. Each row is a `radio`, and the arrows choose.
+- Choose's step keeps the drawer's name in step with its title, Choose
+  events, and puts focus on Back. Leaving it puts focus back on Choose.
 
-| Keys | Action |
-| --- | --- |
-| `/` | Open the insert menu, in the blocks preset |
-| `Enter` | With a block that has settings selected, open them |
-| `Escape` | In a block's settings, keep the changes and close them |
+| Keys                               | Action                                                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ |
+| `/`                                | Open the insert menu, in the blocks preset                                                 |
+| `Enter`                            | With a block that has settings selected, open them                                         |
+| `Escape`                           | In a block's settings, keep the changes and close them; in Choose, go back to the settings |
+| `ArrowUp` `ArrowDown` `Home` `End` | In a choice shown as a list, choose the row before, after, first or last                   |
+| `Enter` `Space`                    | In a choice shown as a list, pick the row                                                  |
 
 Every preset's other keys are on the [Editor](/components/editor#accessibility)
 page.

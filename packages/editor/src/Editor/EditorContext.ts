@@ -9,6 +9,7 @@ import {
 
 import type { EditorContent, Editor as TiptapEditor } from '@tiptap/react'
 
+import type { EditorNodeViewProps } from '../extensions'
 import type { EditorVariable, EmbedProvider, Preset } from '../schema'
 import type { EditorBubbleMenuProps } from './EditorBubbleMenu'
 import type { EditorToolbarProps } from './EditorToolbar'
@@ -54,6 +55,11 @@ export type EditorContextValue = {
   openBlocks: (() => void) | undefined
   /** Whether a block, by node name, has a Settings drawer. */
   hasSettings: (name: string) => boolean
+  /**
+   * Wraps an app block's view with its label, or swaps it for its content
+   * state; a node that isn't an app block keeps its view.
+   */
+  frameBlock: (props: EditorNodeViewProps, view: ReactNode) => ReactNode
   /** Selects the block at `pos` and opens its Settings drawer. */
   editSettingsAt: (pos: number) => void
   /** The list item open in the selected block's Settings drawer, by its path. */
