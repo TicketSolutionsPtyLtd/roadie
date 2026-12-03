@@ -19,7 +19,7 @@ and PR workflow win over anything here.
   A known rule often names the bug.
 - Read the whole error and the code it names. For CI, read the failing job's
   log (`gh run view <id> --log-failed`), not just the title. For a red `main`,
-  first look for an open fix (PR workflow section 7).
+  first look for an open fix (Roadie: PR workflow section 7).
 
 ## 2. Reproduce
 
