@@ -50,7 +50,8 @@ is done (Roadie: PR workflow section 1).
 ## 3. Build at the seams
 
 - Each behaviour in the spec's test seams goes through `/roadie:test`: one
-  failing test, just enough code, then the next.
+  failing test, just enough code, then the next. Where the change has state
+  or a gesture, that includes `/roadie:test`'s "Edge states".
 - Skills, docs text, and config have no unit seam. Run the trial or check the
   spec names instead.
 - A failure you can't explain goes to `/roadie:debug`, not a retry or a
@@ -62,11 +63,10 @@ is done (Roadie: PR workflow section 1).
 Check `uptime` before every install, build, test run, and preview, and wait
 while the 1-minute load is over the host's limit (Roadie: PR workflow section
 5). Roadie's pre-push hook waits for load itself; elsewhere check before every
-push too. Run tests through the host's gated runner as `/roadie:test` says
-(in Roadie, `pnpm test:gated`), never `vitest` or the whole suite directly.
-The ready run in CI runs Chromium, plus WebKit and Firefox only with the
-`full-browsers` label (Roadie: PR workflow sections 5 and 7), so the browser
-tests you touched need WebKit and Firefox before the push. Roadie's pre-push
+push too. Run tests as `/roadie:test` says. The ready run in CI runs
+Chromium, plus WebKit and Firefox only with the `full-browsers` label
+(Roadie: PR workflow sections 5 and 7), so the browser tests you touched
+need WebKit and Firefox before the push. Roadie's pre-push
 hook runs them in all three engines and names each engine it ran; elsewhere
 run them yourself in each engine before the demo.
 
