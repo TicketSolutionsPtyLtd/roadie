@@ -173,7 +173,7 @@ still takes a caret and selects text. Only a drag moves the item. Keep the
 `Sortable.Handle`: it is still a drag handle, and the keyboard and screen
 readers reach the Move menu through it.
 
-```tsx-live-noinline
+```tsx-live-noinline width=140
 function Stories() {
   const stories = {
     browse: { title: 'Browse events near me', detail: 'Discovery · 3 points' },
@@ -183,7 +183,7 @@ function Stories() {
   const [order, setOrder] = useState(Object.keys(stories))
   return (
     <Sortable items={order} onReorder={setOrder} label='stories'>
-      <ol className='grid max-w-md gap-2'>
+      <ol className='grid gap-2'>
         {order.map((value) => (
           <Sortable.Item
             key={value}
