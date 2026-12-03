@@ -72,8 +72,9 @@ sections 5 and 7).
 
 ### Edge states
 
-Where the change has state or a gesture, test each of these that applies
-with the main path, rather than leave them for review to find:
+Where the change has state or a gesture, test each of these that applies in
+the same change as the main path, one at a time after it, rather than leave
+them for review to find:
 
 - **Controlled and uncontrolled.** Each stateful prop works both ways, and a
   rule such as a limit holds in both (a controlled select all still stops at
