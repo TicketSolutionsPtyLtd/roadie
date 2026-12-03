@@ -303,7 +303,12 @@ function StickyBulkBar({
         >
           <div ref={measureRef} className='flex w-max gap-2'>
             <span data-slot='records-bulk-fixed' className='flex'>
-              <Button size='sm' emphasis='subtler' tabIndex={-1}>
+              <Button
+                size='sm'
+                emphasis='subtler'
+                tabIndex={-1}
+                className='shrink-0 text-strong tabular-nums'
+              >
                 {selectedLabel}
                 <CaretDownIcon weight='bold' className='size-4' aria-hidden />
               </Button>

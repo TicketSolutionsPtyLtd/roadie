@@ -229,7 +229,12 @@ export function RecordsSelectionBar({
             data-slot='records-bulk-count'
             className='flex items-center gap-2'
           >
-            <Button size='sm' emphasis='subtler' tabIndex={-1}>
+            <Button
+              size='sm'
+              emphasis='subtler'
+              tabIndex={-1}
+              className='shrink-0 text-strong tabular-nums'
+            >
               {count}
             </Button>
           </span>
