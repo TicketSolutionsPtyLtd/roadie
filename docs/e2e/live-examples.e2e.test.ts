@@ -282,7 +282,10 @@ describe('live examples', () => {
         width
       )
 
-      expect(await examples(page)).toMatchObject({ rendered: 1, pending: 0 })
+      // The example's code loads lazily, after the page settles.
+      await expect
+        .poll(() => examples(page))
+        .toMatchObject({ rendered: 1, pending: 0 })
       expect(await page.title()).toBe(
         'Default example, Number field | Roadie Design System'
       )
