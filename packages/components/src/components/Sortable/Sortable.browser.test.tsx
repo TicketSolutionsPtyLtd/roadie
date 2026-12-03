@@ -20,6 +20,7 @@ import { STILL, useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 import { Sortable, type SortableMove, type SortableProps } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { releaseDragPointer } from '../../css/testUtils'
+import { Card } from '../Card'
 import { List } from '../List'
 import { Popover } from '../Popover'
 import { Lanes, type Transfer, listed } from './lanesTestUtils'
@@ -846,5 +847,87 @@ describe('Sortable.Item dragFrom="item"', { timeout: 30_000 }, () => {
       targetPosition: below
     })
     await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
+  })
+  function Cards({
+    onReorder,
+    rename = false
+  }: {
+    onReorder: SortableProps['onReorder']
+    rename?: boolean
+  }) {
+    return (
+      <Sortable items={['a', 'b']} onReorder={onReorder} label='cards'>
+        <ul className='grid gap-2'>
+          {['a', 'b'].map((value) => (
+            <Sortable.Item
+              key={value}
+              value={value}
+              label={value}
+              dragFrom='item'
+              render={<li />}
+            >
+              <Card emphasis='raised'>
+                <Card.Content className='flex items-center gap-2'>
+                  <Sortable.Handle />
+                  <Card.Title>
+                    <Card.Link href={`#card-${value}`}>Story {value}</Card.Link>
+                  </Card.Title>
+                  {rename ? (
+                    <input
+                      aria-label={`Rename ${value}`}
+                      defaultValue={`Story ${value}`}
+                      className='relative z-10'
+                    />
+                  ) : null}
+                </Card.Content>
+              </Card>
+            </Sortable.Item>
+          ))}
+        </ul>
+      </Sortable>
+    )
+  }
+
+  it('drags a card from its stretched link', async () => {
+    const onReorder = vi.fn<SortableProps['onReorder']>()
+    render(<Cards onReorder={onReorder} />)
+    const b = screen.getByRole('link', { name: 'Story b' }).closest('li')!
+    await userEvent.dragAndDrop(screen.getByRole('link', { name: 'Story a' }), b, {
+      targetPosition: { x: 4, y: b.getBoundingClientRect().height - 2 }
+    })
+    await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
+  })
+
+  it('follows a stretched link on a click', async () => {
+    onTestFinished(() => history.replaceState(null, '', location.pathname))
+    render(<Cards onReorder={() => {}} />)
+    await userEvent.click(screen.getByRole('link', { name: 'Story a' }))
+    expect(location.hash).toBe('#card-a')
+  })
+
+  it('opens the Move menu from the handle on a click', async () => {
+    render(<Cards onReorder={() => {}} />)
+    await userEvent.click(handle('a'))
+    expect(
+      await screen.findByRole('menuitem', { name: 'Move a down' })
+    ).toBeInTheDocument()
+  })
+
+  it('leaves a text field its own press: a click places the caret, and a drag starts no move', async () => {
+    const onReorder = vi.fn<SortableProps['onReorder']>()
+    render(<Cards onReorder={onReorder} rename />)
+    const input = screen.getByRole<HTMLInputElement>('textbox', {
+      name: 'Rename a'
+    })
+    await userEvent.click(input, { position: { x: 2, y: 4 } })
+    expect(document.activeElement).toBe(input)
+    expect(input.selectionStart).toBe(0)
+    await userEvent.keyboard('New ')
+    expect(input.value).toBe('New Story a')
+    const b = screen.getByRole('link', { name: 'Story b' }).closest('li')!
+    await userEvent.dragAndDrop(input, b, {
+      targetPosition: { x: 4, y: b.getBoundingClientRect().height - 2 }
+    })
+    expect(onReorder).not.toHaveBeenCalled()
   })
 })
