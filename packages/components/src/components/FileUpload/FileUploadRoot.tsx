@@ -265,7 +265,9 @@ export function FileUploadRoot({
     () => writeInput(inputRef.current, files),
     [files]
   )
-  useEffect(syncInput, [syncInput])
+  // Moves on a form reset, which empties the input under an unchanged value.
+  const [resets, setResets] = useState(0)
+  useEffect(syncInput, [syncInput, resets])
 
   // Picks, drops and pastes all come through here. With one file allowed,
   // the first replaces it; with more, files join until the field is full.
@@ -379,16 +381,18 @@ export function FileUploadRoot({
       next.length === files.length &&
       next.every((file, index) => file === files[index])
     if (!same || error !== null || checking.length) commit(next)
-    // The browser empties the native input after this event, and an
-    // unchanged value doesn't render again to fill it. A task, not a
-    // microtask: after a Reset button's click, microtasks (and React's
-    // render) run before the browser empties the input.
-    setTimeout(() => writeInput(inputRef.current, latest.current))
+    // The browser has emptied the native input, so the render fills it
+    // again, with whatever value a controlling parent kept.
+    setResets((count) => count + 1)
   })
   useEffect(() => {
     const form = inputRef.current?.form
     if (!form) return
-    const onReset = () => reset()
+    // A task later, once every listener has had the event and the browser
+    // has reset the form's controls, or not, if one cancelled it. Microtasks
+    // (and React's render) run before that after a Reset button's click.
+    const onReset = (event: Event) =>
+      setTimeout(() => event.defaultPrevented || reset())
     form.addEventListener('reset', onReset)
     return () => form.removeEventListener('reset', onReset)
   }, [])

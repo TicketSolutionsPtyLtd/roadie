@@ -179,7 +179,7 @@ describe('FileUpload in a form', () => {
     await waitFor(() => expect(postedFiles()).toEqual(['april.csv']))
     screen.getByRole<HTMLFormElement>('form').reset()
     await waitFor(() => expect(screen.getByText('march.csv')).toBeVisible())
-    expect(postedFiles()).toEqual(['march.csv'])
+    await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
   })
 
   it.each([
@@ -205,6 +205,32 @@ describe('FileUpload in a form', () => {
       await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
     }
   )
+
+  it('keeps its files when the form cancels its reset', async () => {
+    const { container } = render(
+      <form aria-label='Import' onReset={(event) => event.preventDefault()}>
+        <FileUpload name='payments'>
+          <FileUpload.Trigger>Choose a CSV</FileUpload.Trigger>
+          <FileUpload.Value />
+        </FileUpload>
+        <button type='reset'>Reset</button>
+      </form>
+    )
+    const input = container.querySelector('input[type=file]')!
+    await userEvent.upload(input, csv('march.csv'))
+    await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
+    // Queued after the field's own reset task, so it has run by then.
+    const handled = new Promise((resolve) =>
+      screen
+        .getByRole('form')
+        .addEventListener('reset', () => setTimeout(resolve), { once: true })
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    await handled
+    await new Promise(requestAnimationFrame)
+    expect(screen.getByText('march.csv')).toBeVisible()
+    expect(postedFiles()).toEqual(['march.csv'])
+  })
 
   it('keeps posting an untouched defaultValue after a form reset', async () => {
     const onValueChange = vi.fn()
@@ -236,7 +262,7 @@ describe('FileUpload in a form', () => {
     screen.getByRole<HTMLFormElement>('form').reset()
     await waitFor(() => expect(onValueChange).toHaveBeenCalledWith([]))
     // The parent kept its value, so the field still posts it.
-    expect(postedFiles()).toEqual(['march.csv'])
+    await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
   })
 
   it('moves focus to the Trigger when a required field stops a submit', async () => {
