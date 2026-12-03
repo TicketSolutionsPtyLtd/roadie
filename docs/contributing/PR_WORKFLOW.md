@@ -125,9 +125,13 @@ agents alike. Read `AGENTS.md` first; this page is the process around it.
   name. Then a comma and what it is, which becomes the card's description:
   "Add `Calendar` (`@oztix/roadie-components/calendar`), a month grid for
   choosing a date." After the names, only a comma or other punctuation,
-  "component", "compound", or "for" keeps it a card. Anything else reads
-  as a part of the component, so "Add `Badge` `tag` variant." and "Add
-  `Badge` support for icons." list as changes.
+  "component", "compound", "for", or "to" or "in" before a name in
+  backticks ("Add `Calendar` to `@oztix/roadie-components`") keeps it a
+  card.
+  Anything else reads as a part of the component, so "Add `Badge` `tag`
+  variant." and "Add `Badge` support for icons." list as changes. "For"
+  is there on purpose: straight after the names, it says what the
+  component is for, as in "Add `Badge` for scanning tickets."
   A new package opens "First release of
   `@oztix/roadie-name`", with a paragraph after that sentence to describe
   it, and needs entries in `RELEASED_PACKAGES` and `PACKAGE_PAGES` in
