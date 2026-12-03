@@ -401,6 +401,14 @@ describe('parseDatePhrase: a month', () => {
     expect(may!.label).toBe('2027年5月')
   })
 
+  // A year already says which one, so "last may 2027" is a contradiction.
+  it.each(['next may 2027', 'last may 2027', 'this may 2027', 'in may 2027'])(
+    'reads nothing for a month word and a year in %j',
+    (text) => {
+      expect(parseDatePhrase(text, SYDNEY)).toEqual([])
+    }
+  )
+
   it.each(['jan 0000', '14 jan 0000', '0000-01-14'])(
     'reads nothing for year 0 in %j',
     (text) => {
