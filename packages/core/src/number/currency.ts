@@ -19,7 +19,7 @@ export type CurrencyFormatOptions = {
 // A finished amount is never compact: Intl's $118.4K isn't the house $118.4k,
 // which formatValue writes.
 export type FormatCurrencyOptions = Omit<CurrencyFormatOptions, 'compact'> & {
-  /** Names which dollars: A$344.90, NZ$50.00, US$20.00. For the total of a tax invoice, receipt, or order email, or of a page where the event or the buyer is outside Australia. @default false */
+  /** Names Australian dollars as A$344.90 rather than $344.90. Any other currency already names itself (NZD 50.00) and is unchanged. For the total of a tax invoice, receipt, or order email, or of a page where the event or the buyer is outside Australia. @default false */
   showCountry?: boolean
 }
 
@@ -100,17 +100,15 @@ function moneyOptions(
   return { ...symbol, ...fractionDigits(places, trailingZeroDisplay) }
 }
 
-// International English names each dollar by its country (A$, NZ$, US$) and
-// keeps £ and €, as the Australian Government Style Manual writes them; en-AU
-// has no form that writes A$.
+// International English writes Australian dollars as A$, as the Australian
+// Government Style Manual does; en-AU has no form that writes A$.
 const HOUSE_LOCALE = 'en-AU'
 const COUNTRY_LOCALE = 'en-001'
 
 /**
  * An amount as the house writes it: $344.90 by default, or A$344.90 with
- * `showCountry`. Any other currency names itself (NZD 50.00), or with
- * `showCountry` reads as International English writes it: NZ$50.00, £12.00,
- * SGD 50.00. An amount that isn't a finite number reads "Not available".
+ * `showCountry`. Any other currency names itself either way (NZD 50.00). An
+ * amount that isn't a finite number reads "Not available".
  */
 export function formatCurrency(
   amount: number,
@@ -122,11 +120,15 @@ export function formatCurrency(
   }: FormatCurrencyOptions = {}
 ): string {
   if (!Number.isFinite(amount)) return 'Not available'
-  const country = showCountry === true
+  const money = { currency, decimals, trailingZeroDisplay }
+  const house = moneyOptions(money, false)
+  // Every other currency already names itself on every amount (NZD 50.00),
+  // so the country only changes Australian dollars.
+  const country = showCountry === true && house.currency === HOUSE_CURRENCY
   return intlFormatter(
     Intl.NumberFormat,
     country ? COUNTRY_LOCALE : HOUSE_LOCALE,
-    moneyOptions({ currency, decimals, trailingZeroDisplay }, country)
+    country ? moneyOptions(money, true) : house
   ).format(amount)
 }
 
