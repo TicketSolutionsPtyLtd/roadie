@@ -194,9 +194,10 @@ Every PR is checked against these before review. Fix every real hit.
 
 ## 5. Verify locally
 
-- `pnpm build && pnpm typecheck && pnpm lint && pnpm test`, the browser
-  tests for the files you touched, and the `size` script of every
-  touched package that has one (`pnpm --filter <package> size`; `docs`
+- `pnpm build && pnpm typecheck && pnpm lint`, then
+  `pnpm test:gated <package>` for each touched package, which runs the
+  browser tests for the files you touched too, and the `size` script of
+  every touched package that has one (`pnpm --filter <package> size`; `docs`
   has none). `pnpm build` builds the packages only, so also run
   `pnpm build:docs` when the change touches anything the docs site reads:
   a docs page, a docs component, or a package's exports or CSS. When a
