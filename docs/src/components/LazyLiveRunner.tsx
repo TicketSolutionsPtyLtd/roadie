@@ -1,6 +1,12 @@
 'use client'
 
-import { type ReactNode, Suspense, lazy, useState } from 'react'
+import {
+  type ReactNode,
+  Suspense,
+  lazy,
+  useLayoutEffect,
+  useState
+} from 'react'
 
 import { type ErrorInfo, catchError } from 'next/error'
 
@@ -27,7 +33,18 @@ const LoadBoundary = catchError(function LiveRunnerFailed(
   return failed(reset)
 })
 
-function LiveExampleError({ onRetry }: { onRetry: () => void }) {
+function LiveExampleError({
+  onRetry,
+  onFailed
+}: {
+  onRetry: () => void
+  onFailed?: (failed: boolean) => void
+}) {
+  // Before paint, so the header never offers Full width over the error.
+  useLayoutEffect(() => {
+    onFailed?.(true)
+    return () => onFailed?.(false)
+  }, [onFailed])
   return (
     <EmptyState intent='danger' size='sm'>
       <EmptyState.IconTile aria-hidden>
@@ -56,10 +73,13 @@ function LiveExampleError({ onRetry }: { onRetry: () => void }) {
 export function LazyLiveRunner({
   loading,
   frame = (error) => error,
+  onFailed,
   ...props
 }: LiveRunnerProps & {
   loading: ReactNode
   frame?: (error: ReactNode) => ReactNode
+  /** Called with true while the error state shows, and false once it goes. */
+  onFailed?: (failed: boolean) => void
 }) {
   const [Runner, setRunner] = useState(() => LiveRunner)
 
@@ -68,6 +88,7 @@ export function LazyLiveRunner({
       failed={(reset) =>
         frame(
           <LiveExampleError
+            onFailed={onFailed}
             onRetry={() => {
               LiveRunner = lazy(loadLiveRunner)
               setRunner(() => LiveRunner)

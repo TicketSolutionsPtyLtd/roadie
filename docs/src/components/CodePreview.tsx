@@ -123,6 +123,7 @@ function LiveExample({
   const device = picked ?? viewportDevice
   const [fullWidth, setFullWidth] = useState(false)
   const [rendered, setRendered] = useState(false)
+  const [failed, setFailed] = useState(false)
   const onRendered = useCallback(() => {
     setRendered(true)
     onMounted()
@@ -155,7 +156,8 @@ function LiveExample({
         onDeviceChange={setPicked}
         exampleHref={exampleHref}
         fullWidth={
-          expandable && (
+          expandable &&
+          !failed && (
             <Button
               size='sm'
               emphasis='subtler'
@@ -179,6 +181,7 @@ function LiveExample({
               error={<div className='bg-normal px-4 sm:px-6'>{error}</div>}
             />
           )}
+          onFailed={setFailed}
           editorOpened={editorOpened}
           onMounted={onRendered}
           previewLayout={previewLayout}

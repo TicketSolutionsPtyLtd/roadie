@@ -76,7 +76,7 @@ function Page() {
   return (
     <main>
       <h1>Number field</h1>
-      <CodePreview language='tsx-live' eager>
+      <CodePreview language='tsx-live-expand' eager>
         {'<NumberField />'}
       </CodePreview>
       <p>Accessibility notes</p>
@@ -90,6 +90,7 @@ describe('CodePreview', () => {
     renderWithToasts(<Page />)
 
     await screen.findByText("We couldn't load this example")
+    expect(screen.queryByRole('button', { name: 'Full width' })).toBeNull()
     screen.getByRole('heading', { name: 'Number field' })
     screen.getByText('Accessibility notes')
     expect(document.body.textContent).toContain('<NumberField />')
@@ -104,6 +105,7 @@ describe('CodePreview', () => {
 
     await screen.findByText('Example rendered')
     expect(screen.queryByText("We couldn't load this example")).toBeNull()
+    screen.getByRole('button', { name: 'Full width' })
 
     renderWithToasts(<Page />)
     expect(await screen.findAllByText('Example rendered')).toHaveLength(2)
