@@ -80,6 +80,10 @@ describe('roadie.compiled.css', () => {
         (name) => !safelisted.has(name) && !OWN_SELECTORS.includes(name)
       )
     ).toEqual([])
+    // A safelisted name with no rule is a typo or a class that went away.
+    expect([...safelisted].filter((name) => !classes.includes(name))).toEqual(
+      []
+    )
   })
 
   // Every supported browser draws oklch(), so a hex copy of a colour step is

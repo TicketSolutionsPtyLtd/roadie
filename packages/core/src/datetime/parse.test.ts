@@ -378,7 +378,15 @@ describe('parseDatePhrase: a month', () => {
     ],
     ['october', [month('October 2026', '2026-10-01', '2026-10-31')]],
     ['may 2027', [month('May 2027', '2027-05-01', '2027-05-31')]],
-    ['feb 2028', [month('February 2028', '2028-02-01', '2028-02-29')]]
+    ['feb 2028', [month('February 2028', '2028-02-01', '2028-02-29')]],
+    ['next may', [month('May 2027', '2027-05-01', '2027-05-31')]],
+    ['in may', [month('May 2027', '2027-05-01', '2027-05-31')]],
+    ['last may', [month('May 2026', '2026-05-01', '2026-05-31')]],
+    ['this may', [month('May 2026', '2026-05-01', '2026-05-31')]],
+    ['next october', [month('October 2027', '2027-10-01', '2027-10-31')]],
+    ['last october', [month('October 2025', '2025-10-01', '2025-10-31')]],
+    ['in october', [month('October 2026', '2026-10-01', '2026-10-31')]],
+    ['last december', [month('December 2025', '2025-12-01', '2025-12-31')]]
   ])('%j', (text, expected) => {
     expect(parseDatePhrase(text, SYDNEY)).toEqual(expected)
   })
