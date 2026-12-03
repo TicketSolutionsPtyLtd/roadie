@@ -348,6 +348,11 @@ describe('RecordTable narrow rows, CPU 4x', () => {
       { longestTask: 50 }
     )
     expect(checkbox.getAttribute('aria-checked')).toBe('true')
+    expect(
+      container.querySelector(
+        '[data-slot="record-table-head"] [data-slot="records-bulk-actions"]'
+      )
+    ).not.toBeNull()
   })
 
   // A re-flowed table's bar takes its sticky header row.
