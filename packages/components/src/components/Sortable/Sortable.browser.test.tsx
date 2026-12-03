@@ -850,10 +850,12 @@ describe('Sortable.Item dragFrom="item"', { timeout: 30_000 }, () => {
   })
   function Cards({
     onReorder,
-    rename = false
+    rename = false,
+    dragFrom = 'item'
   }: {
     onReorder: SortableProps['onReorder']
     rename?: boolean
+    dragFrom?: 'handle' | 'item'
   }) {
     return (
       <Sortable items={['a', 'b']} onReorder={onReorder} label='cards'>
@@ -863,7 +865,7 @@ describe('Sortable.Item dragFrom="item"', { timeout: 30_000 }, () => {
               key={value}
               value={value}
               label={value}
-              dragFrom='item'
+              dragFrom={dragFrom}
               render={<li />}
             >
               <Card emphasis='raised'>
@@ -892,9 +894,13 @@ describe('Sortable.Item dragFrom="item"', { timeout: 30_000 }, () => {
     const onReorder = vi.fn<SortableProps['onReorder']>()
     render(<Cards onReorder={onReorder} />)
     const b = screen.getByRole('link', { name: 'Story b' }).closest('li')!
-    await userEvent.dragAndDrop(screen.getByRole('link', { name: 'Story a' }), b, {
-      targetPosition: { x: 4, y: b.getBoundingClientRect().height - 2 }
-    })
+    await userEvent.dragAndDrop(
+      screen.getByRole('link', { name: 'Story a' }),
+      b,
+      {
+        targetPosition: { x: 4, y: b.getBoundingClientRect().height - 2 }
+      }
+    )
     await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
   })
 
@@ -925,9 +931,46 @@ describe('Sortable.Item dragFrom="item"', { timeout: 30_000 }, () => {
     await userEvent.keyboard('New ')
     expect(input.value).toBe('New Story a')
     const b = screen.getByRole('link', { name: 'Story b' }).closest('li')!
-    await userEvent.dragAndDrop(input, b, {
-      targetPosition: { x: 4, y: b.getBoundingClientRect().height - 2 }
-    })
+    const below = { x: 4, y: b.getBoundingClientRect().height - 2 }
+    await userEvent.dragAndDrop(input, b, { targetPosition: below })
     expect(onReorder).not.toHaveBeenCalled()
+    // The next press outside the field drags the card again.
+    await userEvent.dragAndDrop(
+      screen.getByRole('link', { name: 'Story a' }),
+      b,
+      { targetPosition: below }
+    )
+    await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
+  })
+
+  it('places the caret where a field is pressed in an item dragged by its handle', async () => {
+    render(<Cards onReorder={() => {}} rename dragFrom='handle' />)
+    const input = screen.getByRole<HTMLInputElement>('textbox', {
+      name: 'Rename a'
+    })
+    await userEvent.click(input, { position: { x: 2, y: 4 } })
+    expect(input.selectionStart).toBe(0)
+  })
+
+  it('leaves an item undraggable once it stops dragging, even mid-press on a field', async () => {
+    const { rerender } = render(
+      <Sortable items={['a']} onReorder={() => {}} label='fields'>
+        <Sortable.Item value='a' label='a' dragFrom='item'>
+          <input aria-label='Rename a' />
+        </Sortable.Item>
+      </Sortable>
+    )
+    const field = screen.getByRole('textbox', { name: 'Rename a' })
+    await userEvent.click(field)
+    rerender(
+      <Sortable items={['a']} onReorder={() => {}} label='fields' disabled>
+        <Sortable.Item value='a' label='a' dragFrom='item'>
+          <input aria-label='Rename a' />
+        </Sortable.Item>
+      </Sortable>
+    )
+    expect(
+      field.closest('[data-slot="sortable-item"]')!.hasAttribute('draggable')
+    ).toBe(false)
   })
 })
