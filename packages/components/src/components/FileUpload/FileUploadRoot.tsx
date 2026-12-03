@@ -74,6 +74,15 @@ export type FileUploadRootProps = Omit<
     ) => Promise<unknown>
   }
 
+/** Puts files in the native input, so a form posts them. */
+function writeInput(input: HTMLInputElement | null, files: File[]) {
+  // jsdom has no DataTransfer.
+  if (!input || typeof DataTransfer === 'undefined') return
+  const transfer = new DataTransfer()
+  for (const file of files) transfer.items.add(file)
+  input.files = transfer.files
+}
+
 /** Starts queued uploads until three are running. */
 function promote(map: Map<File, Upload>) {
   let running = [...map.values()].filter(
@@ -252,14 +261,10 @@ export function FileUploadRoot({
     }
   }, [])
 
-  const syncInput = useCallback(() => {
-    const input = inputRef.current
-    // jsdom has no DataTransfer.
-    if (!input || typeof DataTransfer === 'undefined') return
-    const transfer = new DataTransfer()
-    for (const file of files) transfer.items.add(file)
-    input.files = transfer.files
-  }, [files])
+  const syncInput = useCallback(
+    () => writeInput(inputRef.current, files),
+    [files]
+  )
   useEffect(syncInput, [syncInput])
 
   // Picks, drops and pastes all come through here. With one file allowed,
@@ -365,6 +370,26 @@ export function FileUploadRoot({
     setChecking([])
     update(next, keepError)
   }
+
+  // A form reset takes the field back to defaultValue, as it does a native
+  // input, and clears any rejection.
+  const reset = useEffectEvent(() => {
+    const next = defaultValue ?? []
+    const same =
+      next.length === files.length &&
+      next.every((file, index) => file === files[index])
+    if (!same || error !== null || checking.length) commit(next)
+    // The browser empties the native input after this event, and an
+    // unchanged value doesn't render again to fill it.
+    queueMicrotask(() => writeInput(inputRef.current, latest.current))
+  })
+  useEffect(() => {
+    const form = inputRef.current?.form
+    if (!form) return
+    const onReset = () => reset()
+    form.addEventListener('reset', onReset)
+    return () => form.removeEventListener('reset', onReset)
+  }, [])
 
   const isDisabled = Boolean(disabled || field.disabled)
   const full = maxFiles > 1 && files.length >= maxFiles
