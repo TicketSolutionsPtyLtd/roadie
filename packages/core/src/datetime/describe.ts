@@ -1,5 +1,5 @@
 import { formatDateRange, formatDateTime } from './format'
-import { plainDateParts } from './plainDate'
+import { isPlainDate, plainDateParts } from './plainDate'
 import {
   type AbsoluteRange,
   type Comparison,
@@ -122,8 +122,6 @@ export function formatResolved(
   return formatDateRange(new Date(start), new Date(end), opts) ?? ''
 }
 
-const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}$/
-
 /**
  * A range with a time on one end and a plain date on the other reads each
  * end as given, so a date-only end isn't read as 11:59pm.
@@ -133,8 +131,8 @@ function mixedDetail(
   range: ResolvedDateRange,
   { timeZone, locale }: DescribeOptions
 ): string | null {
-  const startPlain = PLAIN_DATE.test(value.start)
-  if (range.kind !== 'instants' || startPlain === PLAIN_DATE.test(value.end))
+  const startPlain = isPlainDate(value.start)
+  if (range.kind !== 'instants' || startPlain === isPlainDate(value.end))
     return null
   const end = (text: string, instant: number | null, plain: boolean) =>
     plain
