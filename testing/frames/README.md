@@ -43,7 +43,8 @@ it('scrolls 10,000 rows at 60fps', async () => {
   shows it and CI doesn't fail. Today that's the full-page backdrop blur
   behind Dialog and Drawer, which costs more than a frame to draw in
   software raster, and long lists drawn without virtualisation: a Select past
-  its ~15-item guideline, and a Combobox of thousands without `virtualized`.
+  its ~15-item guideline, and a Combobox or Autocomplete of thousands without
+  `virtualized`.
 - An excused run doesn't fail, so the file prints a line for each one when
   its tests end, met or missed. `note: '…'` keeps a short remark with a run,
   such as its style time. A run with a note prints the same way, and the
