@@ -131,26 +131,27 @@ describe('twins carry the data their pages render', () => {
     '%s %s table',
     async (route, slot) => {
       const page = await open(route)
-      const { listed, rows } = await page
-        .locator(`[data-slot=${slot}]`)
-        .evaluate((root) => {
-          const listed = !root.querySelector('tr')
-          const rows = root.querySelectorAll(listed ? '[data-twin-row]' : 'tr')
-          return {
-            listed,
-            rows: [...rows].map((row) =>
-              [
-                ...row.querySelectorAll(listed ? '[data-twin-cell]' : 'th, td')
-              ].map((cell) => {
-                if (cell.matches('code')) return `\`${cell.textContent}\``
-                const copy = cell.cloneNode(true) as Element
-                for (const code of copy.querySelectorAll('code'))
-                  code.replaceWith(`\`${code.textContent}\``)
-                return copy.textContent!.trim()
-              })
-            )
-          }
-        })
+      const table = page.locator(`[data-slot=${slot}]`)
+      // The page streams a slot in twice for a moment; wait for the one left.
+      await expect.poll(() => table.count()).toBe(1)
+      const { listed, rows } = await table.evaluate((root) => {
+        const listed = !root.querySelector('tr')
+        const rows = root.querySelectorAll(listed ? '[data-twin-row]' : 'tr')
+        return {
+          listed,
+          rows: [...rows].map((row) =>
+            [
+              ...row.querySelectorAll(listed ? '[data-twin-cell]' : 'th, td')
+            ].map((cell) => {
+              if (cell.matches('code')) return `\`${cell.textContent}\``
+              const copy = cell.cloneNode(true) as Element
+              for (const code of copy.querySelectorAll('code'))
+                code.replaceWith(`\`${code.textContent}\``)
+              return copy.textContent!.trim()
+            })
+          )
+        }
+      })
       expect(rows.length).toBeGreaterThan(1)
       // A list has no header row, so it matches a table's body.
       const tables = markdownTables(await twin(route)).map((table) =>

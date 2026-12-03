@@ -12,11 +12,13 @@ export const routerReady = (page: Page) =>
   )
 
 /**
- * Waits for a page `goto` loaded to settle: nothing left to fetch, and
- * hydrated. Before hydration the layout can differ, such as guideline cards
- * stacked one to a row.
+ * Waits for a page `goto` loaded to settle: hydrated, with its fonts ready.
+ * Before hydration the layout can differ, such as guideline cards stacked one
+ * to a row. It doesn't wait for network idle, which a slow request can hold
+ * past the timeout and which says nothing about hydration. A test that needs
+ * an image waits for that element itself.
  */
 export async function settled(page: Page) {
-  await page.waitForLoadState('networkidle')
   await routerReady(page)
+  await page.evaluate(() => document.fonts.ready)
 }
