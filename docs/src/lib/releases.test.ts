@@ -1076,7 +1076,15 @@ describe('cardOf', () => {
       'Add `DateField` and `TimeField`, typed fields.'
     ],
     ['Badge', 'Add `Badge` for scanning tickets at the gate.'],
-    ['Card', 'Add `Card` compound built on Base UI.']
+    ['Card', 'Add `Card` compound built on Base UI.'],
+    [
+      'OTP field',
+      'Add `OTPField` to `@oztix/roadie-components`, a field for one-time codes.'
+    ],
+    [
+      'Date field',
+      'Add `DateField` in `@oztix/roadie-components`, a typed date input.'
+    ]
   ])('cards %s, named and then said what it is', (title, summary) => {
     expect(cardOf(change(summary), pages, pageInfo)?.title).toBe(title)
   })
