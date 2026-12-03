@@ -101,7 +101,7 @@ describe('CodePreview', () => {
     renderWithToasts(<Page />)
 
     const retry = await screen.findByRole('button', { name: 'Try again' })
-    act(() => fireEvent.click(retry))
+    fireEvent.click(retry)
 
     await screen.findByText('Example rendered')
     expect(screen.queryByText("We couldn't load this example")).toBeNull()
@@ -151,14 +151,14 @@ describe('CodePreview', () => {
     )
     await screen.findByText('Example rendered')
 
-    act(() => fireEvent.click(screen.getByRole('button', { name: 'Phone' })))
+    fireEvent.click(screen.getByRole('button', { name: 'Phone' }))
 
     expect(runner.props?.frameDevice).toBe('phone')
     expect(
       screen.getByRole('button', { name: 'Phone' }).getAttribute('aria-pressed')
     ).toBe('true')
 
-    act(() => fireEvent.click(screen.getByRole('button', { name: 'Desktop' })))
+    fireEvent.click(screen.getByRole('button', { name: 'Desktop' }))
 
     expect(runner.props?.frameDevice).toBeUndefined()
   })
@@ -177,7 +177,7 @@ describe('CodePreview', () => {
     ).toBe('true')
     expect(runner.props?.frameDevice).toBeUndefined()
 
-    act(() => fireEvent.click(screen.getByRole('button', { name: 'Desktop' })))
+    fireEvent.click(screen.getByRole('button', { name: 'Desktop' }))
 
     expect(runner.props?.frameDevice).toBe('desktop')
   })
@@ -192,7 +192,7 @@ describe('CodePreview', () => {
 
     expect(runner.props?.frameDevice).toBe('desktop')
 
-    act(() => fireEvent.click(screen.getByRole('button', { name: 'Phone' })))
+    fireEvent.click(screen.getByRole('button', { name: 'Phone' }))
 
     expect(runner.props?.frameDevice).toBe('phone')
   })
@@ -234,9 +234,7 @@ describe('CodePreview', () => {
     await screen.findByText('Example rendered')
     expect(runner.props?.fullWidth).toBe(false)
 
-    act(() =>
-      fireEvent.click(screen.getByRole('button', { name: 'Full width' }))
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'Full width' }))
 
     expect(runner.props?.fullWidth).toBe(true)
   })
@@ -250,9 +248,7 @@ describe('CodePreview', () => {
     )
     await screen.findByText('Example rendered')
 
-    act(() =>
-      fireEvent.click(screen.getByRole('button', { name: 'Full width' }))
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'Full width' }))
 
     expect(runner.props?.fullWidth).toBe(false)
   })
