@@ -17,7 +17,8 @@ setting mean the same in every layout. `'always'` only shows every checkbox
 from the start, with no Select or Done, and keeps what a search, filter, page
 or server refetch hides selected. It uses the word "selected" and the
 selection bar, as bulk actions do: the bar holds the count ("3 selected"),
-View, which shows only the selected records, and a note under the count for
+a View selected item in the count's menu, which shows only the selected
+records, and a note under the count for
 the limit or for selected records a search hides. Every product we reviewed
 says "selected", and none counts against a limit ("3 of 6"), so the limit
 goes in the app's prompt and the bar says only when it's reached. At a

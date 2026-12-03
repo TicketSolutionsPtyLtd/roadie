@@ -185,10 +185,6 @@ describe('RecordTable selection bar', () => {
     within(toolbar).getByRole('button', { name: '1 selected' }).focus()
     await user.keyboard('{ArrowRight}')
     expect(
-      within(toolbar).getByRole('button', { name: 'View selection' })
-    ).toHaveFocus()
-    await user.keyboard('{ArrowRight}')
-    expect(
       within(toolbar).getByRole('button', { name: 'Export' })
     ).toHaveFocus()
     await user.keyboard('{ArrowRight}')

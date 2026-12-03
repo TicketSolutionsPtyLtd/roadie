@@ -8,11 +8,7 @@ import { flushSync } from 'react-dom'
 
 import { Button, IconButton } from '../Button'
 import { Menu } from '../Menu'
-import { Toggle } from '../Toggle'
-import {
-  SelectionNoteInline,
-  SelectionViewToggle
-} from './RecordsSelectionCount'
+import { SelectionMenu, SelectionNoteInline } from './RecordsSelectionCount'
 import type { RecordName, RecordsBulkAction } from './types'
 import { useBulkActions } from './useBulkActions'
 
@@ -68,8 +64,6 @@ export function RecordsSelectionBar({
     allLabel
   } = useBulkActions({ actions, recordName, barRef })
   const [shown, setShown] = useState(actions.length)
-  // Cleared once the menu has closed: clearing unmounts the trigger its focus returns to.
-  const clearing = useRef(false)
   const labels = actions.map((action) => action.label).join('\n')
 
   useLayoutEffect(() => {
@@ -144,46 +138,13 @@ export function RecordsSelectionBar({
       }}
       className='relative flex h-full min-w-0 flex-1 items-center gap-2 pe-2 text-sm font-normal'
     >
-      <Menu
-        onOpenChangeComplete={(open) => {
-          if (open || !clearing.current) return
-          clearing.current = false
-          clearSelection()
-        }}
-      >
-        <Menu.Trigger
-          render={
-            <Toolbar.Button
-              render={
-                <Button
-                  size='sm'
-                  emphasis='subtler'
-                  className='shrink-0 text-strong'
-                >
-                  {count}
-                </Button>
-              }
-            />
-          }
-        />
-        <Menu.Content align='start'>
-          {offerAll && (
-            <Menu.Item onClick={records.selectAllMatching}>
-              {allLabel}
-            </Menu.Item>
-          )}
-          <Menu.Item
-            onClick={() => {
-              clearing.current = true
-            }}
-          >
-            Clear selection
-          </Menu.Item>
-        </Menu.Content>
-      </Menu>
-      {records.selectable && (
-        <Toolbar.Button render={<SelectionViewToggle />} />
-      )}
+      <SelectionMenu
+        label={selectedLabel}
+        offerAll={offerAll}
+        allLabel={allLabel}
+        onClear={clearSelection}
+        renderTrigger={(button) => <Toolbar.Button render={button} />}
+      />
       <SelectionNoteInline />
       {inline.map((action, index) => (
         <Toolbar.Button
@@ -252,11 +213,6 @@ export function RecordsSelectionBar({
             <Button size='sm' emphasis='subtler' tabIndex={-1}>
               {count}
             </Button>
-            {records.selectable && (
-              <Toggle size='xs' tabIndex={-1}>
-                {records.showSelected ? 'Viewing' : 'View'}
-              </Toggle>
-            )}
           </span>
           {actions.map((action, index) => (
             <span

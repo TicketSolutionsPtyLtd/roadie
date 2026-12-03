@@ -10,6 +10,7 @@ import {
 } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
+import { pickMenuItem } from '@oztix/roadie-browser-testing'
 import {
   loadBrandFont,
   useStylesheet
@@ -95,8 +96,10 @@ const pick = (show: string) =>
 // The selection bar, in a wide table's header row or floating at the foot.
 const bar = () => screen.getByLabelText('Bulk actions')
 const queryBar = () => screen.queryByLabelText('Bulk actions')
-const view = () =>
-  screen.getByRole('button', { name: /^View(ing)? selection$/ })
+const countMenu = () => screen.getByRole('button', { name: /^\d+ selected$/ })
+// View lives in the count's menu.
+const pickFromMenu = (item: string) =>
+  pickMenuItem(userEvent, { from: countMenu(), item })
 
 describe.each(LAYOUTS)(
   '%s always selecting',
@@ -156,9 +159,7 @@ describe.each(LAYOUTS)(
       await userEvent.keyboard('{Escape}')
       await userEvent.click(pick('Julia Jacklin 1'))
       await expect.poll(() => bar().textContent).toContain('1 hidden by search')
-      await userEvent.click(view())
-      expect(view()).toHaveAttribute('aria-pressed', 'true')
-      expect(view()).toHaveAccessibleName('Viewing selection')
+      await pickFromMenu('View selected')
       // A table renders the view's rows a frame later.
       await expect
         .poll(() =>
@@ -171,19 +172,18 @@ describe.each(LAYOUTS)(
       expect(screen.getByText(/^Showing 2 selected/)).toBeVisible()
       await userEvent.click(screen.getByRole('button', { name: 'Show all' }))
       expect(search).toHaveValue('Julia')
-      expect(view()).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.queryByText(/^Showing/)).toBeNull()
     })
 
-    it('stops viewing the selection from View too, bringing the search back', async () => {
+    it('stops viewing the selection from the count menu too, bringing the search back', async () => {
       render(<Picker layout={layout} width={width} />)
       const search = screen.getByRole('combobox', { name: 'Search and filter' })
       await userEvent.type(search, 'Julia')
       await userEvent.keyboard('{Escape}')
       await userEvent.click(pick('Julia Jacklin 1'))
-      await userEvent.click(view())
+      await pickFromMenu('View selected')
       expect(search).toHaveValue('')
-      await userEvent.click(view())
-      expect(view()).toHaveAccessibleName('View selection')
+      await pickFromMenu('Show all')
       expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull()
       expect(search).toHaveValue('Julia')
     })
@@ -209,7 +209,10 @@ describe('the selection bar with selectable: always and no Records.BulkActions',
     )
     await userEvent.click(pick('Ocean Alley 1'))
     await expect.poll(() => bar().textContent).toContain('1 selected')
-    expect(view()).toBeVisible()
+    await userEvent.click(countMenu())
+    expect(
+      await screen.findByRole('menuitem', { name: 'View selected' })
+    ).toBeVisible()
   })
 })
 
@@ -228,15 +231,15 @@ describe('selectable: always, beyond the layouts', { timeout: 30_000 }, () => {
     expect(sent.ids).toHaveLength(2)
   })
 
-  it('returns focus to View when Show all closes the view', async () => {
+  it('returns focus to the count when Show all closes the view', async () => {
     render(<Picker layout={listLayout(card)} width={720} />)
     await userEvent.click(pick('Ocean Alley 1'))
-    await userEvent.click(view())
+    await pickFromMenu('View selected')
     await userEvent.click(screen.getByRole('button', { name: 'Show all' }))
-    await expect.poll(() => document.activeElement).toBe(view())
+    await expect.poll(() => document.activeElement).toBe(countMenu())
   })
 
-  it('reaches View with the arrows in a table header’s bar', async () => {
+  it('reaches the actions with the arrows in a table header’s bar', async () => {
     render(<Picker layout={tableLayout(wideColumns)} width={720} />)
     await userEvent.click(pick('Ocean Alley 1'))
     const count = await expect
@@ -245,7 +248,9 @@ describe('selectable: always, beyond the layouts', { timeout: 30_000 }, () => {
     void count
     screen.getByRole('button', { name: /1 selected/ }).focus()
     await userEvent.keyboard('{ArrowRight}')
-    expect(document.activeElement).toBe(view())
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: /Export/ })
+    )
   })
 
   it('leaves Escape to the page from the bar', async () => {
@@ -256,7 +261,7 @@ describe('selectable: always, beyond the layouts', { timeout: 30_000 }, () => {
       </div>
     )
     await userEvent.click(pick('Ocean Alley 1'))
-    view().focus()
+    countMenu().focus()
     await userEvent.keyboard('{Escape}')
     expect(onKeyDown).toHaveBeenLastCalledWith(false)
     expect(pick('Ocean Alley 1')).toBeChecked()

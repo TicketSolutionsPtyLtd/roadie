@@ -10,6 +10,7 @@ import {
 } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
+import { pickMenuItem } from '@oztix/roadie-browser-testing'
 import {
   loadBrandFont,
   useStylesheet
@@ -82,8 +83,10 @@ function Bulk({
 const box = (show: string) =>
   screen.getByRole('checkbox', { name: `Select ${show}` })
 const bar = () => screen.getByLabelText('Bulk actions')
-const view = () =>
-  screen.getByRole('button', { name: /^View(ing)? selection$/ })
+const countMenu = () => screen.getByRole('button', { name: /^\d+ selected$/ })
+// View lives in the count's menu.
+const pickFromMenu = (item: string) =>
+  pickMenuItem(userEvent, { from: countMenu(), item })
 
 async function selectThenHide(selectMode: boolean) {
   if (selectMode)
@@ -106,7 +109,7 @@ describe.each(LAYOUTS)(
       const search = await selectThenHide(selectMode)
       await expect.poll(() => bar().textContent).toContain('2 selected')
       expect(bar().textContent).toContain('1 hidden by search')
-      await userEvent.click(view())
+      await pickFromMenu('View selected')
       await expect
         .poll(() =>
           screen

@@ -208,7 +208,10 @@ describe('RecordTable bulk actions', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select page' }))
     expect(await countMenuItems(user)).toContain('Select all 120 shows')
     await user.click(screen.getByRole('button', { name: 'Next page' }))
-    expect(await countMenuItems(user)).toEqual(['Clear selection'])
+    expect(await countMenuItems(user)).toEqual([
+      'View selected',
+      'Clear selection'
+    ])
   })
 
   it('confirms a non-danger action that sets confirm', async () => {
