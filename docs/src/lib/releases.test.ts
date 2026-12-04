@@ -16,6 +16,7 @@ import {
   cardOf,
   classify,
   getReleaseHistory,
+  getReleaseViews,
   groupReleases,
   linkPages,
   pageCreatedDates,
@@ -1023,6 +1024,19 @@ describe('cardOf', () => {
     })
   })
 
+  it('titles a long breaking change with no page or code by its opening clause', () => {
+    expect(
+      cardOf(
+        change(
+          'Breaking: bulk selection keeps what a search hides, as choosing records does. A search change keeps the selected ids: the bar says so.',
+          { kind: 'changed', breaking: true }
+        ),
+        pages,
+        pageInfo
+      )
+    ).toMatchObject({ title: 'Bulk selection keeps what a search hides' })
+  })
+
   it("cards a package's first release under its name and docs page", () => {
     expect(
       cardOf(
@@ -1381,6 +1395,20 @@ describe('applyNote', () => {
       'x.md lists "Avtar", which is not one of this release\'s highlights: Avatar.'
     )
   })
+  it('fails the build when a note card copies an automatic card under another title', () => {
+    expect(() =>
+      applyNote(
+        [card('Phone field', { href: '/components/phone-field' })],
+        {
+          highlights: [{ title: 'PhoneField', href: '/components/phone-field' }]
+        },
+        ['components'],
+        'x.md'
+      )
+    ).toThrow(
+      'x.md: "PhoneField" opens /components/phone-field, the page of the automatic card "Phone field". Title it "Phone field" to rewrite that card rather than show it twice.'
+    )
+  })
 })
 
 describe('toReleaseView', () => {
@@ -1414,6 +1442,49 @@ describe('toReleaseView', () => {
       core: { title: 'Fixes', summary: '1 fix.' }
     })
     expect(view.href).toBe('/overview/changelog/components-2-15-0')
+  })
+
+  it('cards each subject once, listing the other changes to it below', () => {
+    const table = { title: 'Badge', href: '/components/badge' }
+    const view = toReleaseView(
+      {
+        slug: '2026-12-04',
+        date: '2026-12-04',
+        pending: false,
+        versions: [
+          { package: 'components', label: 'Components', version: '2.21.0' }
+        ],
+        changes: [
+          change('A `Badge` wraps.', {
+            kind: 'changed',
+            breaking: true,
+            pages: [table]
+          }),
+          change('A `Badge` with an icon wraps.', {
+            id: 'second',
+            kind: 'changed',
+            breaking: true,
+            pages: [table]
+          }),
+          change('Remove the `tone` prop.', {
+            kind: 'removed',
+            breaking: true
+          }),
+          change('Drop `legacy`.', {
+            id: 'other',
+            kind: 'removed',
+            breaking: true
+          })
+        ]
+      },
+      { index: pages, pageInfo: () => undefined }
+    )
+    expect(view.cards.map((card) => card.title)).toEqual([
+      'Badge',
+      'Remove the `tone` prop',
+      'Drop `legacy`'
+    ])
+    expect(view.items.map((item) => item.id)).toEqual(['second'])
   })
 
   it("routes a release's old package-named slug to its dated page", () => {
@@ -1524,6 +1595,25 @@ describe('getReleaseHistory', () => {
         )
       )
       expect(release?.date).toBe('2026-10-20')
+    }
+  )
+  it.skipIf(shallow)(
+    'shows no release with two cards of one title or page',
+    () => {
+      for (const view of getReleaseViews()) {
+        const titles = view.cards.map((card) => card.title.toLowerCase())
+        expect(
+          titles.filter((title, at) => titles.indexOf(title) !== at),
+          view.slug
+        ).toEqual([])
+        const hrefs = view.cards.flatMap((card) =>
+          card.href ? [card.href] : []
+        )
+        expect(
+          hrefs.filter((href, at) => hrefs.indexOf(href) !== at),
+          view.slug
+        ).toEqual([])
+      }
     }
   )
 })
