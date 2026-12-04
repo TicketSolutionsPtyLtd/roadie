@@ -81,8 +81,14 @@ hydration, when the cards stack one to a row. Once hydrated, two share the
 row at 260px.
 
 So every e2e file's `open` ends with `await settled(page)` (in
-`docs/e2e/routerReady.ts`): network idle, then Next's router in charge. It
+`docs/e2e/routerReady.ts`): Next's router in charge, then the fonts ready. It
 waits for Next to patch `pushState`, which it does after hydrating and writing
 its own history entry. The `__NA` flag Next writes into `history.state` isn't
 enough on its own: it outlives a reload, and it comes before the patch. Wait
 for `settled` after any `goto`, not just network idle.
+
+`settled` once waited for `networkidle` first. That wait timed out at 30
+seconds in Firefox (docs-search and live-examples) when a request lingered, and
+it never meant hydrated, so it was dropped. A test that needs an image or a lazy
+chunk waits for that element, as `offline.e2e.test.ts` polls each image's
+`naturalWidth`.

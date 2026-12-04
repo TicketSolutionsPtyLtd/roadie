@@ -162,11 +162,13 @@ function Disclosure() {
 
 function FocusRing({
   width,
-  opacity,
+  opacity = 'var(--focus-ring-opacity)',
+  color = `color-mix(in oklch, var(--color-accent-9) ${opacity}, transparent)`,
   dark
 }: {
   width: string
-  opacity: string
+  opacity?: string
+  color?: string
   dark?: boolean
 }) {
   return (
@@ -179,7 +181,7 @@ function FocusRing({
       <span
         className='size-7 rounded-md bg-raised'
         style={{
-          outline: `${width} solid color-mix(in oklch, var(--intent-9) ${opacity}, transparent)`
+          outline: `${width} solid ${color}`
         }}
       />
     </span>
@@ -249,6 +251,8 @@ function variablePreview(token: TokenEntry) {
         />
       )
     case 'Focus ring':
+      if (name.startsWith('--focus-ring-color'))
+        return <FocusRing width='4px' color={v(name)} />
       if (name === '--focus-ring-width')
         return <FocusRing width={literal(token)} opacity='100%' />
       return name.endsWith('-dark') ? (

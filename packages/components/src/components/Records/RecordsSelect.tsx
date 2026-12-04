@@ -25,10 +25,12 @@ export type RecordsSelectProps = {
 /**
  * Select and Done, with Select all, for a layout that selects through Select
  * mode. Renders nothing while the shown layout gives each record a checkbox.
+ * Renders nothing with `selectable: 'always'`, whose checkboxes always show.
  */
 export function RecordsSelect({ className }: RecordsSelectProps) {
   const { selectMode, layouts } = useRecordsLayoutValue()
-  const { selectable, view } = useRecordsData()
+  const { selectable, alwaysSelecting, view } = useRecordsData()
+  if (alwaysSelecting) return null
   // Records.Header is the container that hides it above 40rem; elsewhere it waits for the layout to measure.
   const inHeader = use(SearchFocusContext) !== null
   const upFront = inHeader && selectModeApplies(layouts, view, false)

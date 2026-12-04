@@ -29,7 +29,8 @@ describe('commentEmDashFindings', () => {
       `const b = /[${DASH}]/`,
       `it('reads well ${DASH} always', () => {})`,
       `const c = <p>Text ${DASH} here</p>`,
-      `const d = <div>{/* note ${DASH} here */}</div>`
+      `const d = <div>{/* note ${DASH} here */}</div>`,
+      `const e = <p>// see ${DASH} here</p>`
     ].join('\n')
     assert.deepEqual(lines('a.tsx', source), [5])
   })
@@ -46,7 +47,8 @@ describe('commentEmDashFindings', () => {
       `// Script ${DASH} comment`,
       `const a = '${DASH}'`,
       `</script>`,
-      `<style>/* Style ${DASH} comment */</style>`
+      `<style>/* Style ${DASH} comment */</style>`,
+      `<style>.a { background: url(//cdn.example.com/a${DASH}b.png) }</style>`
     ].join('\n')
     assert.deepEqual(lines('a.vue', source), [1, 3, 6])
   })

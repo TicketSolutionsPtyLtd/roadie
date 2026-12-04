@@ -176,6 +176,31 @@ describe('toMeilisearch', () => {
     ).toThrow(RangeError)
   })
 
+  it('keeps only the records a request names by id, under the index primary key', () => {
+    expect(
+      toMeilisearch({ ...request({}), ids: ['ev-1', 'ev "2"'] }, eventFields)
+        .filter
+    ).toEqual(['id IN ["ev-1", "ev \\"2\\""]'])
+    expect(
+      toMeilisearch(
+        {
+          ...request({
+            filters: [
+              {
+                field: 'venue',
+                operator: 'is',
+                values: ['quilted-walrus-room']
+              }
+            ]
+          }),
+          ids: ['ev-1']
+        },
+        eventFields,
+        { idKey: 'eventId' }
+      ).filter
+    ).toEqual(['eventId IN ["ev-1"]', 'venue = "quilted-walrus-room"'])
+  })
+
   it('refuses a request version it cannot read', () => {
     expect(() =>
       toMeilisearch({ ...request({}), version: 2 as 1 }, eventFields)

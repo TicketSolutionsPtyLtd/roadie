@@ -383,7 +383,11 @@ export function RecordsSearch({
         const index = chipIds.indexOf(id)
         if (index >= 0) records.removeFilter(index)
       }}
-      onClear={() => records.clearQuery()}
+      onClear={() => {
+        // Show selected set the query aside; it comes back, and Clear clears it.
+        records.setShowSelected(false)
+        records.clearQuery()
+      }}
       onSelectChip={selectChip}
       pendingChip={
         pendingField

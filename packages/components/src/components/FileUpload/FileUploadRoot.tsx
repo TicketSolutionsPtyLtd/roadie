@@ -74,6 +74,15 @@ export type FileUploadRootProps = Omit<
     ) => Promise<unknown>
   }
 
+/** Puts files in the native input, so a form posts them. */
+function writeInput(input: HTMLInputElement | null, files: File[]) {
+  // jsdom has no DataTransfer.
+  if (!input || typeof DataTransfer === 'undefined') return
+  const transfer = new DataTransfer()
+  for (const file of files) transfer.items.add(file)
+  input.files = transfer.files
+}
+
 /** Starts queued uploads until three are running. */
 function promote(map: Map<File, Upload>) {
   let running = [...map.values()].filter(
@@ -252,15 +261,13 @@ export function FileUploadRoot({
     }
   }, [])
 
-  const syncInput = useCallback(() => {
-    const input = inputRef.current
-    // jsdom has no DataTransfer.
-    if (!input || typeof DataTransfer === 'undefined') return
-    const transfer = new DataTransfer()
-    for (const file of files) transfer.items.add(file)
-    input.files = transfer.files
-  }, [files])
-  useEffect(syncInput, [syncInput])
+  const syncInput = useCallback(
+    () => writeInput(inputRef.current, files),
+    [files]
+  )
+  // Moves on a form reset, which empties the input under an unchanged value.
+  const [resets, setResets] = useState(0)
+  useEffect(syncInput, [syncInput, resets])
 
   // Picks, drops and pastes all come through here. With one file allowed,
   // the first replaces it; with more, files join until the field is full.
@@ -365,6 +372,30 @@ export function FileUploadRoot({
     setChecking([])
     update(next, keepError)
   }
+
+  // A form reset takes the field back to defaultValue, as it does a native
+  // input, and clears any rejection.
+  const reset = useEffectEvent(() => {
+    const next = defaultValue ?? []
+    const same =
+      next.length === files.length &&
+      next.every((file, index) => file === files[index])
+    if (!same || error !== null || checking.length) commit(next)
+    // The browser has emptied the native input, so the render fills it
+    // again, with whatever value a controlling parent kept.
+    setResets((count) => count + 1)
+  })
+  useEffect(() => {
+    const form = inputRef.current?.form
+    if (!form) return
+    // A task later, once every listener has had the event and the browser
+    // has reset the form's controls, or not, if one cancelled it. Microtasks
+    // (and React's render) run before that after a Reset button's click.
+    const onReset = (event: Event) =>
+      setTimeout(() => event.defaultPrevented || reset())
+    form.addEventListener('reset', onReset)
+    return () => form.removeEventListener('reset', onReset)
+  }, [])
 
   const isDisabled = Boolean(disabled || field.disabled)
   const full = maxFiles > 1 && files.length >= maxFiles

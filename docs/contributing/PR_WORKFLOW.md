@@ -125,9 +125,13 @@ agents alike. Read `AGENTS.md` first; this page is the process around it.
   name. Then a comma and what it is, which becomes the card's description:
   "Add `Calendar` (`@oztix/roadie-components/calendar`), a month grid for
   choosing a date." After the names, only a comma or other punctuation,
-  "component", "compound", or "for" keeps it a card. Anything else reads
-  as a part of the component, so "Add `Badge` `tag` variant." and "Add
-  `Badge` support for icons." list as changes.
+  "component", "compound", "for", or "to" or "in" before a name in
+  backticks ("Add `Calendar` to `@oztix/roadie-components`") keeps it a
+  card.
+  Anything else reads as a part of the component, so "Add `Badge` `tag`
+  variant." and "Add `Badge` support for icons." list as changes. "For"
+  is there on purpose: straight after the names, it says what the
+  component is for, as in "Add `Badge` for scanning tickets."
   A new package opens "First release of
   `@oztix/roadie-name`", with a paragraph after that sentence to describe
   it, and needs entries in `RELEASED_PACKAGES` and `PACKAGE_PAGES` in
@@ -190,9 +194,10 @@ Every PR is checked against these before review. Fix every real hit.
 
 ## 5. Verify locally
 
-- `pnpm build && pnpm typecheck && pnpm lint && pnpm test`, the browser
-  tests for the files you touched, and the `size` script of every
-  touched package that has one (`pnpm --filter <package> size`; `docs`
+- `pnpm build && pnpm typecheck && pnpm lint`, then
+  `pnpm test:gated <package>` for each touched package, which runs the
+  browser tests for the files you touched too, and the `size` script of
+  every touched package that has one (`pnpm --filter <package> size`; `docs`
   has none). `pnpm build` builds the packages only, so also run
   `pnpm build:docs` when the change touches anything the docs site reads:
   a docs page, a docs component, or a package's exports or CSS. When a
@@ -353,9 +358,12 @@ the PR only when the review is clean.
 - **Flaky tests**: a known flake may be re-run once. A flake seen on two
   unrelated PRs gets fixed at its root in its own PR. Until then it can go on
   the quarantine list in `vitest.browsers.config.ts`, with its ticket. CI
-  retries browser tests twice and flags any that pass on a retry.
+  retries browser tests twice and flags passes on a retry.
 - If `main` moves under you, update the branch and wait for CI again,
   especially after changes to shared CSS or the lockfile.
+- **A red `main`** may already have a fix. Search open PRs and recent `main`
+  commits for the failing test (`gh pr list --search "<test name>"`) and build
+  on that fix, not a second one.
 - **Stacked PRs** merge `main` in after their base squash-merges, never
   rebase, taking `--ours` for each file where `main` equals the base's final
   head

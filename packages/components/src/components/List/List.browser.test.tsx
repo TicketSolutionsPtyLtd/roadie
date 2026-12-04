@@ -6,6 +6,7 @@ import { STILL, useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 
 import { List } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
+import { NumberField } from '../NumberField'
 import { listItemVariants } from './variants'
 
 let removeStylesheets = () => {}
@@ -39,7 +40,7 @@ describe('List dividers', () => {
     render(
       <List>
         {titles.map((title) => (
-          <List.Item key={title} title={title} />
+          <List.Item key={title} title={title} onClick={() => {}} />
         ))}
       </List>
     )
@@ -50,7 +51,7 @@ describe('List dividers', () => {
     render(
       <List>
         {titles.map((title) => (
-          <List.Item key={title} title={title} />
+          <List.Item key={title} title={title} onClick={() => {}} />
         ))}
       </List>
     )
@@ -75,7 +76,7 @@ describe('List dividers', () => {
     render(
       <List>
         {titles.map((title) => (
-          <List.Item key={title} title={title} />
+          <List.Item key={title} title={title} onClick={() => {}} />
         ))}
       </List>
     )
@@ -177,5 +178,108 @@ describe('List width', () => {
     const frame = screen.getByTestId('frame').getBoundingClientRect()
     const count = screen.getByText('1,284').getBoundingClientRect()
     expect(count.right).toBeLessThanOrEqual(frame.right)
+  })
+})
+
+describe('List.Item with neither href nor onClick', () => {
+  it.each([
+    ['subtler', false],
+    ['subtle', false],
+    ['normal', false],
+    ['subtler', true],
+    ['subtle', true],
+    ['normal', true]
+  ] as const)(
+    'rests like an actionable row on %s (contained: %s)',
+    (emphasis, contained) => {
+      render(
+        <List emphasis={emphasis} contained={contained}>
+          <List.Item title='Shows' onClick={() => {}} />
+          <List.Item title='Booking fee' />
+        </List>
+      )
+      expect(getComputedStyle(row('Booking fee')).backgroundColor).toBe(
+        getComputedStyle(row('Shows')).backgroundColor
+      )
+    }
+  )
+
+  const titles = ['Shows', 'Booking fee', 'Payouts']
+
+  it('is not a button or link and takes no focus', async () => {
+    render(
+      <List>
+        <List.Item title='Shows' onClick={() => {}} />
+        <List.Item title='Booking fee' trailing='$4.50' />
+        <List.Item title='Payouts' onClick={() => {}} />
+      </List>
+    )
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Shows',
+      'Payouts'
+    ])
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(row('Booking fee').closest('li')).not.toBeNull()
+    row('Shows').focus()
+    await userEvent.tab()
+    expect(document.activeElement).toBe(row('Payouts'))
+  })
+
+  it('neither tints nor drops its dividers on hover', async () => {
+    render(
+      <List>
+        <List.Item title='Shows' />
+        <List.Item title='Booking fee' />
+        <List.Item title='Payouts' />
+      </List>
+    )
+    const rest = getComputedStyle(row('Booking fee')).backgroundColor
+    await userEvent.hover(row('Booking fee'))
+    expect(getComputedStyle(row('Booking fee')).backgroundColor).toBe(rest)
+    expect(getComputedStyle(row('Booking fee')).cursor).not.toBe('pointer')
+    expect(dividers(titles)).toEqual([true, true, false])
+  })
+
+  it('holds a NumberField without nesting it in a button', async () => {
+    render(
+      <List contained emphasis='subtle'>
+        <List.Item
+          title='General admission'
+          description='$65.00 each'
+          trailing={
+            <NumberField aria-label='Quantity' defaultValue={2} min={0} />
+          }
+        />
+      </List>
+    )
+    const input = screen.getByRole('textbox', { name: 'Quantity' })
+    expect(input.closest('[data-slot="list-item"]')).not.toBeNull()
+    for (const button of screen.getAllByRole('button')) {
+      expect(button.parentElement!.closest('button')).toBeNull()
+    }
+    expect(row('General admission').closest('button')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: /increase/i }))
+    expect(input).toHaveValue('3')
+  })
+
+  it('keeps the dividers either side when a control inside it has focus', async () => {
+    render(
+      <List>
+        <List.Item title='Shows' />
+        <List.Item
+          title='Booking fee'
+          trailing={
+            <NumberField aria-label='Quantity' defaultValue={2} min={0} />
+          }
+        />
+        <List.Item title='Payouts' />
+      </List>
+    )
+    await userEvent.tab()
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', { name: 'Quantity' })
+    )
+    expect(document.activeElement!.matches(':focus-visible')).toBe(true)
+    expect(dividers(titles)).toEqual([true, true, false])
   })
 })

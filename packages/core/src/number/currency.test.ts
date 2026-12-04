@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import { normalizeMinusSign } from '../dataviz/format'
-import { type CurrencyFormatOptions, currencyFormat } from './currency'
+import {
+  type CurrencyFormatOptions,
+  type FormatCurrencyOptions,
+  currencyFormat,
+  formatCurrency
+} from './currency'
 
 describe('currencyFormat', () => {
   afterEach(() => vi.restoreAllMocks())
@@ -85,6 +90,48 @@ describe('currencyFormat', () => {
     // Untyped callers can pass null from a record.
     const untyped = { currency: null } as unknown as CurrencyFormatOptions
     expect(currencyFormat(untyped)).toEqual(currencyFormat())
+  })
+})
+
+describe('formatCurrency', () => {
+  it.each<[FormatCurrencyOptions, number, string]>([
+    [{}, 344.9, '$344.90'],
+    [{}, -344.9, '-$344.90'],
+    [{ currency: 'NZD' }, 50, 'NZD 50.00'],
+    [{ showCountry: false }, 344.9, '$344.90'],
+    [{ showCountry: true }, 344.9, 'A$344.90'],
+    [{ showCountry: true }, -344.9, '-A$344.90'],
+    [{ showCountry: true }, -0.001, 'A$0.00'],
+    [{ showCountry: true }, 1_234_567.5, 'A$1,234,567.50'],
+    [{ showCountry: true, trailingZeroDisplay: 'stripIfInteger' }, 50, 'A$50'],
+    [{ showCountry: true, decimals: 0 }, 19.95, 'A$20'],
+    [{ showCountry: true, currency: 'nzd' }, 50, 'NZD 50.00'],
+    [{ showCountry: true, currency: 'USD' }, 20, 'USD 20.00'],
+    [{ showCountry: true, currency: 'GBP' }, 12, 'GBP 12.00'],
+    [{ showCountry: true, currency: 'EUR' }, 12, 'EUR 12.00'],
+    [{ showCountry: true, currency: 'JPY' }, 1234.5, 'JPY 1,235'],
+    [{ showCountry: true, currency: 'dollars' }, 50, 'A$50.00']
+  ])('reads %o %s as %s', (options, value, expected) => {
+    expect(formatCurrency(value, options).replace(/\u00a0/g, ' ')).toBe(
+      expected
+    )
+  })
+
+  it('keeps the house symbol when an untyped caller passes a truthy string', () => {
+    const untyped = { showCountry: 'yes' } as unknown as FormatCurrencyOptions
+    expect(formatCurrency(344.9, untyped)).toBe('$344.90')
+  })
+
+  it('never writes a compact amount', () => {
+    const untyped = { compact: true } as unknown as FormatCurrencyOptions
+    expect(formatCurrency(118_400, untyped)).toBe('$118,400.00')
+  })
+
+  it('reads an amount that is not a finite number as not available', () => {
+    expect(formatCurrency(Number.NaN)).toBe('Not available')
+    expect(formatCurrency(Infinity, { showCountry: true })).toBe(
+      'Not available'
+    )
   })
 })
 

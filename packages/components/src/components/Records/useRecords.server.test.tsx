@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { RecordSelection, RecordView } from '@oztix/roadie-core/records'
+import type { RecordFilter, RecordView } from '@oztix/roadie-core/records'
 
 import { type TestShow, showFields, testShows } from './testUtils'
 import { type UseRecordsOptions, useRecordsState } from './useRecords'
@@ -101,29 +101,28 @@ describe('useRecords server mode', () => {
     ).toBe(0)
   })
 
-  it.each<[string, RecordSelection]>([
-    ['picked ids', { ids: ['show-0'] }],
-    ['every match', { allMatching: true, except: [] }]
-  ])(
-    'drops %s once a filter changes, as only the server knows what matches',
-    async (_, selection) => {
-      const onSelectionChange = vi.fn()
-      const { result } = setup({
-        selectable: true,
-        defaultSelection: selection,
-        onSelectionChange
-      })
-      await act(() =>
-        result.current.addFilter({
-          field: 'city',
-          operator: 'is',
-          values: ['Brisbane']
-        })
-      )
-      expect(result.current.selection).toEqual({ ids: [] })
-      expect(onSelectionChange).toHaveBeenLastCalledWith({ ids: [] })
+  it('keeps picked ids once a filter changes, and drops every match', async () => {
+    const filter: RecordFilter = {
+      field: 'city',
+      operator: 'is',
+      values: ['Brisbane']
     }
-  )
+    const ids = setup({
+      selectable: true,
+      defaultSelection: { ids: ['show-0'] }
+    })
+    await act(() => ids.result.current.addFilter(filter))
+    expect(ids.result.current.selection).toEqual({ ids: ['show-0'] })
+    const onSelectionChange = vi.fn()
+    const all = setup({
+      selectable: true,
+      defaultSelection: { allMatching: true, except: [] },
+      onSelectionChange
+    })
+    await act(() => all.result.current.addFilter(filter))
+    expect(all.result.current.selection).toEqual({ ids: [] })
+    expect(onSelectionChange).toHaveBeenLastCalledWith({ ids: [] })
+  })
 
   it('keeps the selection when the sort or page changes', async () => {
     const { result } = setup({

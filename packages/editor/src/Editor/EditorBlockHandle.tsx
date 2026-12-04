@@ -50,7 +50,7 @@ import { cn } from '@oztix/roadie-core/utils'
 
 import { EditorBlockSheet } from './EditorBlockSheet'
 import { hideBubbleMenu } from './EditorBubbleMenuEngine'
-import { EditorColumnHandle } from './EditorColumnHandle'
+import { type ColumnDrag, EditorColumnHandle } from './EditorColumnHandle'
 import {
   BLOCK_ACTION_KEYS,
   type BlockContainers,
@@ -397,6 +397,9 @@ export function EditorBlockHandle({
   const [hovered, setHovered] = useState<number | null>(null)
   const [menuAt, setMenuAt] = useState<number | null>(null)
   const [columnMenuAt, setColumnMenuAt] = useState<number | null>(null)
+  // The column being dragged by its grip, held here as the pointer crosses
+  // other blocks, whose grips would otherwise take its place.
+  const [columnDrag, setColumnDrag] = useState<ColumnDrag | null>(null)
   const [place, setPlace] = useState<{ top: number; left: number } | null>(null)
   const { caretBlock, doc } = useEditorState({
     editor,
@@ -536,6 +539,10 @@ export function EditorBlockHandle({
       setHovered(map)
       setMenuAt(map)
       setColumnMenuAt(map)
+      setColumnDrag((drag) => {
+        const at = drag && map(drag.at)
+        return at == null ? null : { ...drag!, at }
+      })
     }
     editor.on('transaction', follow)
     return () => {
@@ -605,15 +612,18 @@ export function EditorBlockHandle({
         column={column}
         menuAt={columnMenuAt}
         onMenuAtChange={setColumnMenuAt}
+        drag={columnDrag}
+        onDragChange={setColumnDrag}
       />
     ) : null
 
   if (!wrapper || !editable || shown == null || !place) {
-    // A moved column takes its block's grip with it, but keeps its menu.
+    // A moved column takes its block's grip with it, but keeps its menu, and
+    // a dragged one its grip.
     return (
       <>
         {status}
-        {editable && host && columnMenuAt !== null
+        {editable && host && (columnMenuAt !== null || columnDrag !== null)
           ? createPortal(columnHandle(null), host)
           : null}
       </>

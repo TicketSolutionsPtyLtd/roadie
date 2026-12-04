@@ -349,6 +349,19 @@ describe('RecordTable bulk bar focus in a browser', () => {
     expect(within(bar).getByRole('button', { name: 'Export' })).toBeVisible()
   })
 
+  it('keeps a tight header bar inside the table', async () => {
+    const { container } = render(
+      <NarrowShows width={260} selection={['show-0']} more={['Archive']} />
+    )
+    await frame()
+    await frame()
+    const bar = bulkBar()!
+    expect(rect(bar).right).toBeLessThanOrEqual(
+      rect(slot(container, 'record-table-frame')).right + 1
+    )
+    expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth)
+  })
+
   it('hands focus to Select page, not the hidden Select, as the bar goes above 40rem', async () => {
     render(<NarrowShows width={WIDE_BOX} />)
     await userEvent.click(

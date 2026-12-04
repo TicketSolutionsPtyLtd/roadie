@@ -38,6 +38,22 @@ describe('toElasticsearch', () => {
     })
   })
 
+  it('keeps only the records a request names by id', () => {
+    expect(
+      toElasticsearch({ ...request({}), ids: ['ev-1', 'ev-2'] }, eventFields)
+        .query
+    ).toEqual({ bool: { filter: [{ ids: { values: ['ev-1', 'ev-2'] } }] } })
+    expect(
+      toElasticsearch(
+        { ...request({ filters: [venueIs] }), ids: ['ev-1'] },
+        eventFields,
+        { idKey: 'eventId' }
+      ).query
+    ).toEqual({
+      bool: { filter: [{ terms: { eventId: ['ev-1'] } }, venueTerm] }
+    })
+  })
+
   it('searches every word over the searchable fields', () => {
     const { query } = toElasticsearch(
       request({ search: '  lampshade disco ' }),

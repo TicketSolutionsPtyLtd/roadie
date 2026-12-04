@@ -1,5 +1,30 @@
 # @oztix/roadie-editor
 
+## 0.4.0
+
+### Minor Changes
+
+- af58270: Update the `Editor`'s stylesheet rules for its own parts to sit in the components layer, so a utility class that reaches one, such as an arbitrary variant in the editor's `className`, now wins over them as it does over Roadie's other classes. That covers the placeholder and hint text, a selected block's ring, an embed and its cover, a selected table cell, the gap cursor's place, a section's name and hover ring, and the toolbar's hiding while previewing. An invalid editor's edge and fill and the gap cursor's line stay outside a layer.
+- 0746a6d: Update the email canvas's stylesheet rules to sit in the components layer where they don't have to beat a class, so a utility class that reaches them now wins: the email's colours, its links, rules and selection, the handle gutter, a section look's colours, heading sizes, and a section's Settings. The block spacing, the email's padding, the emphasis and merge tag colours, and the phone layout of the grip and add button stay outside a layer, since they beat Prose's flow, the text's padding, and the `emphasis-*`, `intent-*`, and `btn` classes.
+- 8651968: Add settings patterns for an app's blocks in the `blocks` editor.
+
+  - An app block shows a label above it while it's hovered or selected: its name, a status from the new `EditorBlock.status`, and Settings. An email section's Settings pill is the same component.
+  - `EditorBlock.content` decides from its attrs what the editor shows for it: its view (`filled`), a placeholder with a label such as "Filled per recipient" (`dynamic`), or a prompt with Open settings (`empty`). The label, placeholder, and prompt are never saved or rendered.
+  - A `choice` option takes an `icon` and a `description`. Once an option has a description, the choice shows as a list of rows that act as a radio group: a click picks a row, and the arrows, Home and End pick as they move.
+  - A new `records` setting picks records from the app's `data` and saves their ids. The drawer lists the ones chosen, to remove or reorder, and Choose opens a searchable `RecordList` in its place, picking up to `max`. Done keeps the picks; Back or Escape drops them.
+
+- 7161da3: Draw email buttons as Roadie draws a large button: a bold pill 48px tall, in the editor and in what `renderEmail` sends (it sent 8px corners and a shorter button). Add `buttonRadius` to `EmailTheme` for squarer corners, in pixels, such as `'6px'`. Selecting a whole section no longer turns the text in it, a strong button's label included, the email's text colour, and selecting a strong button's label keeps it legible on its fill. `renderEmail` gives each strong button's cell the `roadie-button-strong` class, which Preview's Dark uses to keep a strong button's fill and label, as most mail apps that force dark mode do.
+
+### Patch Changes
+
+- 3eab0bc: An app's production build now drops Roadie's dev-only warnings and component `displayName`s, as it already does Base UI's. Each is behind a `process.env.NODE_ENV !== 'production'` check written in place, which every mainstream bundler removes. In production, React DevTools shows the components' function names rather than names such as `Card.Root`.
+- a5e3b84: The editor's settings popovers and its docked toolbar do less work on each render. The React Compiler skipped the two hooks behind them, over a `??=` and a `&&=` it can't compile, and now memoises both.
+- 0dbdf58: Fix an invalid boxless email editor moving to the frame's start in a frame wider than the email; it stays centred, with its danger edge just outside the email. A block-selected section also keeps its selection ring under the pointer, rather than the quieter hover ring.
+- 3ebf44d: In the email preset, only the column holding the caret is outlined, and its grip sits on its top edge, clear of the section's toolbar. Drag the grip to move the column along its row; a click still opens its menu. The columns' toolbar shows once the row is selected, not over the text you're typing, and a section's Settings steps back while the caret is in one of its columns.
+- 727ea16: Make a section, or columns, in the `email` preset easier to select and set up. A click on a section's own padding, or between its columns, selects it whole rather than putting the caret in the nearest text. Escape on a selected block selects the one holding it, such as an image's columns, then their section, and passes on only at the top. A section's toolbar names it beside a labelled Settings button, which shows while the section is selected too.
+- 6798b60: Fix the `email` preset's Preview overflowing a narrow editor. Its bar now wraps before it would overflow, its labels give way to icons below the width they need, and the frame scales to the editor's width rather than the bar's. The canvas also leaves the frame showing under the Preview text and at its foot.
+- 95a4b30: Show Preview as a labelled button at the end of the `email` preset's docked toolbar, where it never moves into More, and move Import HTML or MJML into More, so the bar holds only editing controls. On a docked bar narrower than 448 pixels, Blocks and Preview show only their icons, and below 320 pixels the bar drops its dividers, so it keeps to one row.
+
 ## 0.3.0
 
 ### Minor Changes

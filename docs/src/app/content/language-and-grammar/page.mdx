@@ -642,22 +642,47 @@ Whether a price shows cents depends on what the reader does with it:
 - **Show cents on every price in a list once one of them has cents.** Write
   `$50.00 and $19.95`, not `$50 and $19.95`.
 
+A dollar sign alone reads as the reader's own dollars, so someone in New
+Zealand reads `$344.90` as New Zealand dollars. Put the country before the
+dollar sign on the total where that matters, as the
+[Style Manual](https://www.stylemanual.gov.au/grammar-punctuation-and-conventions/numbers-and-measurements/currency)
+does:
+
+- **Name it on the total of a tax invoice, receipt, or order email.** These
+  get forwarded, printed, and kept, so the total says which dollars it means,
+  in Australia too: `Total A$344.90`.
+- **Name it on the total of any page where the event or the buyer is outside
+  Australia.** An order page for a buyer in Auckland, or an event in
+  Queenstown, names its currency.
+- **Keep the symbol on every other amount.** Line items, fees, and subtotals
+  stay `$31.00`, so the country shows once, where the reader checks what they
+  paid.
+
+A price in another currency already names itself on every amount, total
+included, as `NZD 31.00`, so an event priced in New Zealand dollars needs
+nothing more. Keep that code on the total, rather than switching to `NZ$`.
+
 In code, `currencyFormat` from `@oztix/roadie-core/number` gives
 `Intl.NumberFormat` and NumberFlow the symbol and the places. It shows cents on
 every amount by default. For copy, pass
 `trailingZeroDisplay: 'stripIfInteger'` so a round price has none, unless
-another price in the same list has cents. Format in the
-`en-AU` locale for the commas, the symbol's place, and a code such as NZD in
-place of another currency's symbol.
+another price in the same list has cents. Format in the `en-AU` locale for the
+commas, the symbol's place, and a code such as NZD in place of another
+currency's symbol. For a finished string, `formatCurrency(amount, options)`
+does that for you, and `showCountry: true` writes the total that names its
+currency: `A$344.90`. It changes only Australian dollars, so `NZD 50.00` reads
+the same either way.
 
 <PairTable>
 
-| Write                                 | Not                                  |
-| ------------------------------------- | ------------------------------------ |
-| Tickets from $50, $1,000              | Tickets from $50.00, $ 50, $1000     |
-| $50 to $100, from $30                 | $50&ndash;$100, $50+                 |
-| Booking fee $31.00, Subtotal $336.50  | Booking fee $31, Subtotal $336.50    |
-| $50.00 and $19.95                     | $50 and $19.95                       |
+| Write                                   | Not                                    |
+| --------------------------------------- | -------------------------------------- |
+| Tickets from $50, $1,000                | Tickets from $50.00, $ 50, $1000       |
+| $50 to $100, from $30                   | $50&ndash;$100, $50+                   |
+| Booking fee $31.00, Subtotal $336.50    | Booking fee $31, Subtotal $336.50      |
+| $50.00 and $19.95                       | $50 and $19.95                         |
+| Booking fee $31.00, Total A$344.90      | Booking fee A$31.00, Total $344.90     |
+| Booking fee NZD 31.00, Total NZD 344.90 | Booking fee NZD 31.00, Total NZ$344.90 |
 
 </PairTable>
 

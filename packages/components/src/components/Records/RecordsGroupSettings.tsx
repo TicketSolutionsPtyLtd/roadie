@@ -17,13 +17,20 @@ const levelNames = ['Group by', 'Then by', 'And then by'] as const
 /**
  * A layout's Group by, Then by and And then by in `Records.Options`. `levels`
  * are the keys it groups by, outermost first; `onLevels` writes the next ones.
+ * `names` labels each level and caps how many there are, as a board's Columns
+ * and Lanes; `required` takes None off the first, for a layout that can't go
+ * ungrouped.
  */
 export function RecordsGroupSettings({
   levels,
-  onLevels
+  onLevels,
+  names = levelNames,
+  required = false
 }: {
   levels: readonly string[]
   onLevels: (levels: string[]) => void
+  names?: readonly string[]
+  required?: boolean
 }) {
   const { fields, range } = useRecordsData()
   const headingId = useId()
@@ -41,9 +48,9 @@ export function RecordsGroupSettings({
     if (next.join() !== levels.join()) onLevels(next)
   }
   // A level appears once the one before it is picked.
-  const shown = levelNames.slice(
+  const shown = names.slice(
     0,
-    Math.min(levels.length + 1, groupable.length, levelNames.length)
+    Math.min(levels.length + 1, groupable.length, names.length)
   )
   return (
     <section aria-labelledby={headingId} className='grid gap-2'>
@@ -62,7 +69,9 @@ export function RecordsGroupSettings({
               <Select.Icon />
             </Select.Trigger>
             <Select.Content>
-              <Select.Item value={null}>None</Select.Item>
+              {!(required && index === 0) && (
+                <Select.Item value={null}>None</Select.Item>
+              )}
               {groupable
                 .filter(({ key }) => !levels.slice(0, index).includes(key))
                 .map(({ key, label }) => (

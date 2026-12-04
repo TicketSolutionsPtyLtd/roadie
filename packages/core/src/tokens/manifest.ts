@@ -134,7 +134,11 @@ const UTILITY_RULES: Rule[] = [
     'emphasis',
     'Emphasis presets'
   ],
-  [/^is-(interactive|focusable(-overlay)?$)/, 'emphasis', 'Interaction states'],
+  [
+    /^is-(interactive|focusable(-overlay)?$|focus-ring)/,
+    'emphasis',
+    'Interaction states'
+  ],
   [/^surface-floating$/, 'emphasis', 'Internal surfaces'],
   [/^rim-light$/, 'elevation', 'Rim light'],
   [/^text-display-/, 'typography', 'Display styles'],

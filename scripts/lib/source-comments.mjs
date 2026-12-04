@@ -27,16 +27,21 @@ function scriptComments(source, kind) {
     kind
   )
   const ranges = new Map()
+  const jsxText = []
   const collect = (list) => {
     for (const { pos, end } of list ?? []) ranges.set(pos, [pos, end])
   }
   const visit = (node) => {
+    if (node.kind === ts.SyntaxKind.JsxText) jsxText.push([node.pos, node.end])
     collect(ts.getLeadingCommentRanges(source, node.pos))
     collect(ts.getTrailingCommentRanges(source, node.end))
     for (const child of node.getChildren(file)) visit(child)
   }
   visit(file)
-  return [...ranges.values()]
+  // The scanner reads JSX text such as `<p>// see</p>` as a comment.
+  return [...ranges.values()].filter(
+    ([start]) => !jsxText.some(([from, to]) => start >= from && start < to)
+  )
 }
 
 const regexComments = (source, pattern, offset = 0) =>

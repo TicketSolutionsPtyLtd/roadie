@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import {
   afterAll,
   afterEach,
@@ -101,6 +101,169 @@ describe('FileUpload in a form', () => {
       await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
     }
   )
+
+  it('empties on a form reset, with its rejection gone', async () => {
+    const { container } = render(
+      <form aria-label='Import'>
+        <FileUpload name='payments' accept='.csv'>
+          <FileUpload.Trigger>Choose a CSV</FileUpload.Trigger>
+          <FileUpload.Value />
+        </FileUpload>
+      </form>
+    )
+    const input = container.querySelector('input[type=file]')!
+    await userEvent.upload(input, csv('march.csv'))
+    await userEvent.upload(input, new File(['%PDF'], 'march.pdf'))
+    const root = container.querySelector('[data-slot=file-upload]')!
+    await waitFor(() => expect(root).toHaveAttribute('data-invalid'))
+    screen.getByRole<HTMLFormElement>('form').reset()
+    await waitFor(() => expect(root).not.toHaveAttribute('data-invalid'))
+    expect((input as HTMLInputElement).files).toHaveLength(0)
+    expect(screen.queryByText('march.csv')).not.toBeInTheDocument()
+  })
+
+  it('clears a rejection on a form reset when its files already match', async () => {
+    const { container } = render(
+      <form aria-label='Import'>
+        <FileUpload name='payments' accept='.csv' />
+      </form>
+    )
+    const input = container.querySelector('input[type=file]')!
+    await userEvent.upload(input, new File(['%PDF'], 'march.pdf'))
+    const root = container.querySelector('[data-slot=file-upload]')!
+    await waitFor(() => expect(root).toHaveAttribute('data-invalid'))
+    screen.getByRole<HTMLFormElement>('form').reset()
+    await waitFor(() => expect(root).not.toHaveAttribute('data-invalid'))
+  })
+
+  it('drops a check still running on a form reset', async () => {
+    let pass = () => {}
+    const { container } = render(
+      <form aria-label='Import'>
+        <FileUpload
+          name='payments'
+          validate={() =>
+            new Promise<null>((resolve) => {
+              pass = () => resolve(null)
+            })
+          }
+        >
+          <FileUpload.Trigger>Choose a CSV</FileUpload.Trigger>
+          <FileUpload.Value />
+        </FileUpload>
+      </form>
+    )
+    const input = container.querySelector('input[type=file]')!
+    await userEvent.upload(input, csv('march.csv'))
+    const root = container.querySelector('[data-slot=file-upload]')!
+    await waitFor(() => expect(root).toHaveAttribute('data-checking'))
+    screen.getByRole<HTMLFormElement>('form').reset()
+    await waitFor(() => expect(root).not.toHaveAttribute('data-checking'))
+    act(() => pass())
+    await new Promise(requestAnimationFrame)
+    expect(screen.queryByText('march.csv')).not.toBeInTheDocument()
+    expect((input as HTMLInputElement).files).toHaveLength(0)
+  })
+
+  it('goes back to its defaultValue on a form reset, and posts it', async () => {
+    const { container } = render(
+      <form aria-label='Import'>
+        <FileUpload name='payments' defaultValue={[csv('march.csv')]}>
+          <FileUpload.Trigger>Choose a CSV</FileUpload.Trigger>
+          <FileUpload.Value />
+        </FileUpload>
+      </form>
+    )
+    const input = container.querySelector('input[type=file]')!
+    await userEvent.upload(input, csv('april.csv'))
+    await waitFor(() => expect(postedFiles()).toEqual(['april.csv']))
+    screen.getByRole<HTMLFormElement>('form').reset()
+    await waitFor(() => expect(screen.getByText('march.csv')).toBeVisible())
+    await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
+  })
+
+  it.each([
+    { pick: 'a new pick', files: [csv('april.csv')] },
+    { pick: 'no pick', files: [] }
+  ])(
+    'posts its defaultValue after a Reset button, with $pick',
+    async ({ files }) => {
+      const { container } = render(
+        <form aria-label='Import'>
+          <FileUpload name='payments' defaultValue={[csv('march.csv')]} />
+          <button type='reset'>Reset</button>
+        </form>
+      )
+      const input = container.querySelector('input[type=file]')!
+      if (files.length) {
+        await userEvent.upload(input, files)
+        await waitFor(() => expect(postedFiles()).toEqual(['april.csv']))
+      }
+      // A trusted click runs the reset outside any script, so work queued
+      // as a microtask runs before the browser empties the input.
+      await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
+      await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
+    }
+  )
+
+  it('keeps its files when the form cancels its reset', async () => {
+    const { container } = render(
+      <form aria-label='Import' onReset={(event) => event.preventDefault()}>
+        <FileUpload name='payments'>
+          <FileUpload.Trigger>Choose a CSV</FileUpload.Trigger>
+          <FileUpload.Value />
+        </FileUpload>
+        <button type='reset'>Reset</button>
+      </form>
+    )
+    const input = container.querySelector('input[type=file]')!
+    await userEvent.upload(input, csv('march.csv'))
+    await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
+    // Queued after the field's own reset task, so it has run by then.
+    const handled = new Promise((resolve) =>
+      screen
+        .getByRole('form')
+        .addEventListener('reset', () => setTimeout(resolve), { once: true })
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Reset' }))
+    await handled
+    await new Promise(requestAnimationFrame)
+    expect(screen.getByText('march.csv')).toBeVisible()
+    expect(postedFiles()).toEqual(['march.csv'])
+  })
+
+  it('keeps posting an untouched defaultValue after a form reset', async () => {
+    const onValueChange = vi.fn()
+    render(
+      <form aria-label='Import'>
+        <FileUpload
+          name='payments'
+          defaultValue={[csv('march.csv')]}
+          onValueChange={onValueChange}
+        />
+      </form>
+    )
+    screen.getByRole<HTMLFormElement>('form').reset()
+    await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
+    expect(onValueChange).not.toHaveBeenCalled()
+  })
+
+  it('tells a controlling parent the reset value', async () => {
+    const onValueChange = vi.fn()
+    render(
+      <form aria-label='Import'>
+        <FileUpload
+          name='payments'
+          value={[csv('march.csv')]}
+          onValueChange={onValueChange}
+        />
+      </form>
+    )
+    screen.getByRole<HTMLFormElement>('form').reset()
+    await waitFor(() => expect(onValueChange).toHaveBeenCalledWith([]))
+    // The parent kept its value, so the field still posts it.
+    await waitFor(() => expect(postedFiles()).toEqual(['march.csv']))
+  })
 
   it('moves focus to the Trigger when a required field stops a submit', async () => {
     render(
@@ -315,9 +478,10 @@ describe('FileUpload list', () => {
         />
       </>
     )
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Remove march.csv' })
-    )
+    // A native click in act, so the row is read as it starts to leave: a
+    // loaded runner can take longer than the transition over a userEvent
+    // round trip.
+    act(() => screen.getByRole('button', { name: 'Remove march.csv' }).click())
     const row = screen.getByRole('listitem', { hidden: true })
     expect(row).toHaveAttribute('data-leaving')
     const expected = getComputedStyle(screen.getByTestId('reference'))

@@ -9,10 +9,12 @@ export const listSectionClass = [
   '[&>li:last-child>*>[data-slot=list-item-content]]:after:bg-transparent',
   // The divider hides beside a hovered, current or :focus-visible row (which a
   // click doesn't leave behind); child combinators skip nested groups.
-  '[&>li:is(:hover,:has(>:is(:focus-visible,[aria-current])))]:[--list-divider:transparent]',
+  // A static row (`data-static`) never hovers, and a control inside it shows
+  // its own focus.
+  '[&>li:is(:hover:not([data-static]),:has(>:is(:focus-visible,[aria-current])))]:[--list-divider:transparent]',
   // `:has()` can't nest, and `:is()` hides the error, so these stay split.
-  '[&>li:has(+li:hover)]:[--list-divider:transparent]',
-  '[&>li:has(+li_:focus-visible)]:[--list-divider:transparent]',
+  '[&>li:has(+li:hover:not([data-static]))]:[--list-divider:transparent]',
+  '[&>li:has(+li:not([data-static])_:focus-visible)]:[--list-divider:transparent]',
   '[&>li:has(+li_[aria-current])]:[--list-divider:transparent]'
 ].join(' ')
 

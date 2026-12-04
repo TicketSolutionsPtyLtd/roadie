@@ -81,6 +81,42 @@ export function toggleRange(
   return setMany(selection, order.slice(start, end + 1), value)
 }
 
+/**
+ * Ids from `anchor` to `id` in `order`, in the direction picked, so a capped
+ * range fills from where it started. Just `id` when either isn't in `order`.
+ */
+export function rangeIds(
+  order: readonly string[],
+  anchor: string | undefined,
+  id: string
+): readonly string[] {
+  const from = anchor === undefined ? -1 : order.indexOf(anchor)
+  const to = order.indexOf(id)
+  if (from === -1 || to === -1) return [id]
+  return from <= to
+    ? order.slice(from, to + 1)
+    : order.slice(to, from + 1).reverse()
+}
+
+/** Adds `ids` in order until the selection holds `limit` records. */
+export function pickUpTo(
+  selection: RecordSelection,
+  ids: readonly string[],
+  limit: number
+): RecordSelection {
+  if (isAll(selection)) return selection
+  const picked = new Set(selection.ids)
+  for (const id of ids) {
+    if (picked.size >= limit) break
+    picked.add(id)
+  }
+  return picked.size === selection.ids.length ? selection : { ids: [...picked] }
+}
+
+/** How many ids a selection of ids holds, or undefined for every match. */
+export const pickedCount = (selection: RecordSelection) =>
+  isAll(selection) ? undefined : idSet(selection).size
+
 export const deselect = (selection: RecordSelection, ids: readonly string[]) =>
   setMany(selection, ids, false)
 
@@ -101,6 +137,8 @@ export type TakenSelection = {
   held: RecordSelection
   /** The `matchKey` of the query it belongs to. */
   key: string
+  /** The `matchKey` of the scope it was taken under. */
+  scope?: string
   /** What it narrowed to, or `held` itself. */
   selection: RecordSelection
 }
@@ -111,10 +149,18 @@ export type SelectionInputs = {
   picked: { selection: RecordSelection; key: string } | null
   /** The `matchKey` of the query as set, which may run ahead of the rows. */
   key: string
+  /** The `matchKey` of the scope; a new one drops the ids it hides, as `keep` never keeps them. */
+  scope?: string
   /** The query as set has applied, so its matches exist. */
   applied: boolean
   /** Only the server knows what a new search matches. */
   server: boolean
+  /**
+   * What a search, filter or page that hides selected records keeps: `'all'`
+   * keeps any selection (`selectable: 'always'`), and `'ids'` keeps the ids
+   * but drops a select all, which named the search it was taken on.
+   */
+  keep?: 'all' | 'ids'
   matching: readonly string[]
 }
 
@@ -126,25 +172,31 @@ export type SelectionInputs = {
  */
 export function reconcileSelection(
   taken: TakenSelection,
-  { held, picked, key, applied, server, matching }: SelectionInputs
+  { held, picked, key, scope, applied, server, keep, matching }: SelectionInputs
 ): { selection: RecordSelection; taken: TakenSelection; pickRead: boolean } {
   // A selection set with its query, like one restored from the URL, keeps it.
   if (!sameSelection(taken.held, held)) {
     const own = picked !== null && sameSelection(picked.selection, held)
     return {
       selection: held,
-      taken: { held, key: own ? picked.key : key, selection: held },
+      taken: { held, key: own ? picked.key : key, scope, selection: held },
       pickRead: picked !== null
     }
   }
-  if (applied && taken.key !== key) {
+  if (applied && (taken.key !== key || taken.scope !== scope)) {
     const empty = 'ids' in held && held.ids.length === 0
-    const selection = empty
-      ? held
-      : server || isAll(held)
-        ? EMPTY_SELECTION
-        : withinMatching(held, matching)
-    return { selection, taken: { held, key, selection }, pickRead: false }
+    const scoped = taken.scope === scope
+    const selection =
+      empty || keep === 'all' || (keep === 'ids' && scoped && !isAll(held))
+        ? held
+        : server || isAll(held)
+          ? EMPTY_SELECTION
+          : withinMatching(held, matching)
+    return {
+      selection,
+      taken: { held, key, scope, selection },
+      pickRead: false
+    }
   }
   return {
     selection: taken.selection === taken.held ? held : taken.selection,

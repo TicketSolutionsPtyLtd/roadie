@@ -493,12 +493,15 @@ export function RecordTableContent({
                         : undefined
                     }
                   >
-                    <RecordTablePageCheckbox
-                      label={range ? 'Select loaded rows' : undefined}
-                      state={pageState(records.selection, pageIds)}
-                      onChange={records.selectPage}
-                      disabled={rows.length === 0 || Boolean(records.error)}
-                    />
+                    {/* Always selecting is one record at a time, so the column keeps its place, unnamed. */}
+                    {!records.alwaysSelecting && (
+                      <RecordTablePageCheckbox
+                        label={range ? 'Select loaded rows' : undefined}
+                        state={pageState(records.selection, pageIds)}
+                        onChange={records.selectPage}
+                        disabled={rows.length === 0 || Boolean(records.error)}
+                      />
+                    )}
                   </div>
                 )}
                 {columns.map((column, index) => {

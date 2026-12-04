@@ -39,6 +39,8 @@ async function open(width = 1280) {
 
 /** A code block's full text; a long one renders only its first lines until opened. */
 async function codeIn(block: Locator) {
+  // The page streams a slot in twice for a moment; wait for the one left.
+  await expect.poll(() => block.count()).toBe(1)
   await block.scrollIntoViewIfNeeded()
   const viewCode = block.getByRole('button', { name: 'View code' })
   if (await viewCode.count()) await viewCode.click()

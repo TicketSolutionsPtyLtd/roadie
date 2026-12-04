@@ -150,6 +150,64 @@ render(<StoryMap />)
 
 A view's `groupBy` wins over the layout's, so a view grouped by one field draws no lanes. A third level stays in the view for other layouts, but the board doesn't draw it.
 
+### Columns and lanes from settings
+
+People change what the columns and lanes come from in the board's settings, under Configure board, without a view built for it. Columns lists every field with options that holds one value, as a move writes the card's value, and always holds one. Lanes lists the rest, or None, and appears once there's a second such field. Each writes the view's `groupBy`, as Group by does for a table, grid or list, so a saved view keeps it and the URL holds it as `groupBy=status,slice`. Picking the lanes' field for the columns drops the lanes. A third level in the view stays while the lanes do, for the other layouts. Collapsed lanes stay collapsed for the session, so a lane field picked again comes back as it was left, and a card still saving shows where it's going under any grouping.
+
+```tsx-live-noinline-expand
+const stories = [
+  ['Search shows near me', 'discovery', 'done'],
+  ['Save a show for later', 'discovery', 'todo'],
+  ['Pick seats on a map', 'checkout', 'doing'],
+  ['Pay with a saved card', 'checkout', 'done'],
+  ['Split tickets with friends', 'checkout', 'todo'],
+  ['Show my ticket at the door', 'entry', 'doing']
+].map(([story, slice, status], index) => ({ id: `story-${index}`, story, slice, status }))
+
+const field = recordFields()
+const fields = [
+  field.text('story', { label: 'Story' }),
+  field.option('slice', {
+    label: 'Slice',
+    options: [
+      { value: 'discovery', label: 'Discovery' },
+      { value: 'checkout', label: 'Checkout' },
+      { value: 'entry', label: 'Entry' }
+    ]
+  }),
+  field.option('status', {
+    label: 'Status',
+    options: [
+      { value: 'todo', label: 'To do' },
+      { value: 'doing', label: 'In progress' },
+      { value: 'done', label: 'Done' }
+    ]
+  })
+]
+
+function Stories() {
+  const [data, setData] = useState(stories)
+  const [layouts] = useState(() => [
+    boardLayout({
+      // By slice until someone picks other columns or lanes from Configure.
+      groupBy: 'slice',
+      title: 'story',
+      onMove: (story, changes) =>
+        setData((all) => all.map((row) => (row.id === story.id ? { ...row, ...changes } : row)))
+    })
+  ])
+  const records = useRecords({ data, fields, getRowId: (row) => row.id, recordName: { one: 'story', other: 'stories' } })
+  return (
+    <Records records={records} layouts={layouts} caption='Stories'>
+      <Records.Header />
+      <Records.Content />
+    </Records>
+  )
+}
+
+render(<Stories />)
+```
+
 ### Moves the app turns down
 
 Return a promise from `onMove` while you save. Reject it with an `Error` whose message people can read, and the card goes back to its column with that message above the board. Without `onMove`, cards have no handle and don't move.
@@ -175,6 +233,10 @@ const layouts = [
   boardLayout({ groupBy: 'status', title: 'name', onMove })
 ]
 ```
+
+### Choosing records
+
+A board chooses cards as a list does, with `selectable: 'always'` and `selectionLimit`; see [Choosing records](/components/record-list#choosing-records). Cards don't move while their checkboxes show, as in Select mode.
 
 ### On a phone
 
@@ -209,3 +271,4 @@ Each column and lane counts the records loaded into it. With a server, that's th
 - A move from the menu is announced in the column the card left, as in "Search shows near me moved to position 1 of 1 Buy tickets in Launch". A dragged card's new column announces it. A rejected move shows its message in an alert.
 - A card moved into a collapsed lane leaves the lane collapsed, and focus goes to the lane's title.
 - Each card's title links to its record through `getRowHref`.
+- The settings' selects are labelled "Columns" and "Lanes". Lanes appears once there's a second field to make lanes from.

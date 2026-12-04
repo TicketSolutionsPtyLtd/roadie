@@ -107,6 +107,23 @@ describe('Calendar keyboard', () => {
     expect(document.activeElement).toHaveAttribute('tabindex', '0')
   })
 
+  it.each([
+    ['{ArrowLeft}', '2027-03-11'],
+    ['{ArrowRight}', '2027-03-09']
+  ])(
+    'reads %s by what it points at in a right-to-left container',
+    async (keys, expected) => {
+      render(
+        <div dir='rtl'>
+          <Calendar today={TODAY} />
+        </div>
+      )
+      await tabIntoGrid()
+      await userEvent.keyboard(keys)
+      expect(focused()).toBe(expected)
+    }
+  )
+
   it('crosses into the next month a day at a time, skipping nothing', async () => {
     render(<Calendar today='2027-03-30' showOutsideDays />)
     await tabIntoGrid()
@@ -558,6 +575,34 @@ describe('Calendar layout', () => {
         .querySelector('[data-slot="calendar"]')!
         .getBoundingClientRect().height
       expect(Math.abs(height - frame)).toBeLessThan(tolerance)
+    }
+  )
+
+  // December 2026 fills five weeks, so its sixth holds only outside days.
+  it.each([
+    ['days', 'w-97.5', {}],
+    ['days', 'w-200', {}],
+    ['tiles', 'w-97.5', { getDayContent: price }],
+    ['tiles', 'w-200', { getDayContent: price }]
+  ] as const)(
+    'holds six weeks of %s without outside days in a five-week month at %s',
+    (_, width, props) => {
+      const frame = serverHeight(width, <Calendar fixedWeeks {...props} />)
+      render(
+        <div className={width}>
+          <Calendar fixedWeeks {...props} today='2026-12-01' />
+        </div>
+      )
+      const height = document
+        .querySelector('[data-slot="calendar"]')!
+        .getBoundingClientRect().height
+      expect(Math.abs(height - frame)).toBeLessThan(1)
+      // The sixth week's cells hold their room but show nothing.
+      const lastWeek = Array.from(screen.getAllByRole('row')).at(-1)!
+      const shown = Array.from(lastWeek.querySelectorAll('td *')).filter(
+        (element) => element.checkVisibility({ visibilityProperty: true })
+      )
+      expect(shown).toEqual([])
     }
   )
 

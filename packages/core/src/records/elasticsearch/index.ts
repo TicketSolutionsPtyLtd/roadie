@@ -40,6 +40,8 @@ export type ElasticsearchOptions = {
   searchFields?: readonly string[]
   /** A field key whose chips are left out, to count that field's values against every other filter. */
   except?: string
+  /** Where a request's `ids` match. Defaults to the document's `_id`, through an `ids` query. */
+  idKey?: string
 }
 
 export type ElasticsearchQuery = {
@@ -231,7 +233,8 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
  * A records request as an Elasticsearch `query`, `sort`, `from` and `size`,
  * to post as a search body, adding any `aggs`, `highlight` or
  * `track_total_hits` the page needs. Filters mean the same as
- * `matchesRecordQuery` in the browser, one clause per chip in `bool.filter`.
+ * `matchesRecordQuery` in the browser, one clause per chip in `bool.filter`,
+ * after one for a request's `ids`.
  * Search is a `simple_query_string` that needs every word, in `bool.must`,
  * ranked by the index's analysers. Missing values sort last either way, but
  * a keyword sorts by its stored text, "" lowest, not by label. With
@@ -242,7 +245,7 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
 export function toElasticsearch(
   request: RecordsRequest | RecordsPageRequest | RecordsRangeRequest,
   fields: readonly RecordField[],
-  { paths = {}, searchFields, except }: ElasticsearchOptions = {}
+  { paths = {}, searchFields, except, idKey }: ElasticsearchOptions = {}
 ): ElasticsearchQuery {
   if (request.version !== RECORDS_REQUEST_VERSION) {
     throw new RangeError(
@@ -268,9 +271,19 @@ export function toElasticsearch(
         }
       ]
     : []
-  const filter = query.filters
-    .filter(({ field }) => field !== except)
-    .map((chip) => filterClause(chip, knownField(byKey, chip.field), pathOf))
+  const ids: ElasticsearchClause[] = request.ids
+    ? [
+        idKey === undefined
+          ? { ids: { values: [...request.ids] } }
+          : { terms: { [idKey]: [...request.ids] } }
+      ]
+    : []
+  const filter = [
+    ...ids,
+    ...query.filters
+      .filter(({ field }) => field !== except)
+      .map((chip) => filterClause(chip, knownField(byKey, chip.field), pathOf))
+  ]
   return {
     query: {
       bool: {

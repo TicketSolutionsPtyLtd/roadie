@@ -15,8 +15,9 @@ export function ListItemStatic({
       data-slot='list-item'
       className={cn(
         listItemVariants({ interactive: false }),
-        // A static subtler row would keep its tint, where a plain row paints nothing at rest.
-        'group-data-[contained=subtler]/list:bg-transparent group-data-[emphasis=subtler]/list:bg-transparent',
+        // Rest as `is-interactive` does, or a subtler row keeps the tint a
+        // clickable one drops, and stacks it on a contained card's fill.
+        '[--emphasis-fill-state:var(--emphasis-fill-interactive)]',
         className
       )}
     >

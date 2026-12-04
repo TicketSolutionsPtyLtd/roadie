@@ -1,6 +1,13 @@
 'use client'
 
-import { type Context, type RefObject, createContext, use } from 'react'
+import {
+  type Context,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  createContext,
+  use
+} from 'react'
 
 import type { RecordView } from '@oztix/roadie-core/records'
 
@@ -28,6 +35,11 @@ export type RecordsContextValue = {
   setBulkSlot: (slot: HTMLElement | null) => void
   /** Whether Select mode's own controls are showing, which clear the selection. */
   selectControls: boolean
+  /** The selection is at a limit above 1, so a record not selected can't be. */
+  selectBlocked: boolean
+  /** Taps on a record the limit refused, so the selection bar can say why. */
+  refusals: number
+  setRefusals: Dispatch<SetStateAction<number>>
   setSelectControls: (shown: boolean) => void
   /** The running and confirming bulk action, by index, shared so a bar that moves keeps them. */
   bulkRunning: number | null
@@ -54,6 +66,7 @@ export type RecordsStableValue = Pick<
   | 'setSelectControls'
   | 'setBulkRunning'
   | 'setBulkConfirming'
+  | 'setRefusals'
   | 'latestRecords'
   | 'queryRevision'
 >
@@ -67,6 +80,8 @@ export type RecordsLayoutValue = Pick<
   | 'bulkMounted'
   | 'bulkSlot'
   | 'selectControls'
+  | 'selectBlocked'
+  | 'refusals'
   | 'bulkRunning'
   | 'bulkConfirming'
 >
@@ -79,7 +94,9 @@ export const SELECTION_KEYS = [
   'toggleRow',
   'selectPage',
   'selecting',
-  'setSelecting'
+  'setSelecting',
+  'atLimit',
+  'canSelect'
 ] as const satisfies readonly (keyof RecordsState)[]
 /** The records without their selection, which keep their identity through a tick. */
 export type RecordsData = Omit<RecordsState, (typeof SELECTION_KEYS)[number]>

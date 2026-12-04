@@ -8,10 +8,14 @@ import { flushSync } from 'react-dom'
 
 import { Button, IconButton } from '../Button'
 import { Menu } from '../Menu'
+import { SelectionMenu, SelectionNoteInline } from './RecordsSelectionCount'
 import type { RecordName, RecordsBulkAction } from './types'
 import { useBulkActions } from './useBulkActions'
+import { useSelectionNote } from './useSelectionNote'
 
 const MORE = 'More actions'
+// The narrowest a cut-short action button gets, in px.
+const MIN_ACTION = 72
 
 const width = (element: Element | null | undefined) =>
   element?.getBoundingClientRect().width ?? 0
@@ -61,8 +65,9 @@ export function RecordsSelectionBar({
     allLabel
   } = useBulkActions({ actions, recordName, barRef })
   const [shown, setShown] = useState(actions.length)
-  // Cleared once the menu has closed: clearing unmounts the trigger its focus returns to.
-  const clearing = useRef(false)
+  // Where the note fits: beside the count, or at the top of its menu.
+  const [noteInline, setNoteInline] = useState(true)
+  const { note } = useSelectionNote()
   const labels = actions.map((action) => action.label).join('\n')
 
   useLayoutEffect(() => {
@@ -72,18 +77,42 @@ export function RecordsSelectionBar({
     const fit = (sync: boolean) => {
       const part = (slot: string) =>
         measure.querySelectorAll(`[data-slot="${slot}"]`)
-      const next = fittingActions({
-        available:
-          width(bar) -
-          (parseFloat(getComputedStyle(bar).paddingInlineEnd) || 0),
-        count: width(part('records-bulk-count')[0]),
-        actions: [...part('records-bulk-action')].map(width),
-        more: width(part('records-bulk-more')[0]),
-        gap: parseFloat(getComputedStyle(bar).columnGap) || 0
-      })
+      const available =
+        width(bar) - (parseFloat(getComputedStyle(bar).paddingInlineEnd) || 0)
+      const count = width(part('records-bulk-count')[0])
+      const noteWidth = width(part('records-bulk-note')[0])
+      const more = width(part('records-bulk-more')[0])
+      const gap = parseFloat(getComputedStyle(bar).columnGap) || 0
+      const actionWidths = [...part('records-bulk-action')].map(width)
+      const fits = (fixed: number) =>
+        fittingActions({
+          available,
+          count: fixed,
+          actions: actionWidths,
+          more,
+          gap
+        })
+      // The note stays beside the count while the first action fits too;
+      // otherwise it moves into the count's menu, so the action keeps its label.
+      const withNote =
+        noteWidth > 0 ? fits(count + gap + noteWidth) : fits(count)
+      const inlineNext =
+        noteWidth === 0 || actionWidths.length === 0 || withNote > 0
+      const next = inlineNext ? withNote : fits(count)
+      // The first action stays, cut short, wherever a short button still fits.
+      const shownNext =
+        next > 0 ||
+        actionWidths.length === 0 ||
+        count + 2 * gap + more + MIN_ACTION > available
+          ? next
+          : 1
+      const apply = () => {
+        setShown(shownNext)
+        setNoteInline(inlineNext)
+      }
       // Synchronously, so a resize never paints a frame of overflowing buttons.
-      if (sync) flushSync(() => setShown(next))
-      else setShown(next)
+      if (sync) flushSync(apply)
+      else apply()
     }
     // A layout effect's own update already lands before paint.
     fit(false)
@@ -118,6 +147,8 @@ export function RecordsSelectionBar({
         if (event.key !== 'Escape' || event.defaultPrevented) return
         // A portalled menu's keys bubble here through React; its Escape is its own.
         if (!event.currentTarget.contains(event.target as Node)) return
+        // Always selecting has no mode to leave, and keeps its selection.
+        if (records.alwaysSelecting) return
         event.preventDefault()
         // In Select mode, as a re-flowed table's bar is, Escape leaves it, as the floating bar's does.
         if (records.selecting) records.setSelecting(false)
@@ -125,39 +156,15 @@ export function RecordsSelectionBar({
       }}
       className='relative flex h-full min-w-0 flex-1 items-center gap-2 pe-2 text-sm font-normal'
     >
-      <Menu
-        onOpenChangeComplete={(open) => {
-          if (open || !clearing.current) return
-          clearing.current = false
-          clearSelection()
-        }}
-      >
-        <Menu.Trigger
-          render={
-            <Toolbar.Button
-              render={
-                <Button size='sm' emphasis='subtler' className='text-strong'>
-                  {count}
-                </Button>
-              }
-            />
-          }
-        />
-        <Menu.Content align='start'>
-          {offerAll && (
-            <Menu.Item onClick={records.selectAllMatching}>
-              {allLabel}
-            </Menu.Item>
-          )}
-          <Menu.Item
-            onClick={() => {
-              clearing.current = true
-            }}
-          >
-            Clear selection
-          </Menu.Item>
-        </Menu.Content>
-      </Menu>
+      <SelectionMenu
+        label={selectedLabel}
+        offerAll={offerAll}
+        allLabel={allLabel}
+        onClear={clearSelection}
+        renderTrigger={(button) => <Toolbar.Button render={button} />}
+        note={noteInline ? undefined : note}
+      />
+      {noteInline && <SelectionNoteInline />}
       {inline.map((action, index) => (
         <Toolbar.Button
           key={`${action.label}-${index}`}
@@ -165,8 +172,15 @@ export function RecordsSelectionBar({
           aria-busy={running === index || undefined}
           onClick={() => start(index)}
           render={
-            <Button size='sm' emphasis='subtle' intent={action.intent}>
-              {actionContent(action)}
+            // A first action kept in a tight bar shrinks, its label cut short.
+            <Button
+              size='sm'
+              emphasis='subtle'
+              intent={action.intent}
+              className='min-w-0'
+            >
+              {action.icon}
+              <span className='truncate'>{action.label}</span>
             </Button>
           }
         />
@@ -211,11 +225,27 @@ export function RecordsSelectionBar({
         className='invisible absolute inset-0 overflow-hidden'
       >
         <div ref={measureRef} className='flex w-max gap-2'>
-          <span data-slot='records-bulk-count' className='flex'>
-            <Button size='sm' emphasis='subtler' tabIndex={-1}>
+          <span
+            data-slot='records-bulk-count'
+            className='flex items-center gap-2'
+          >
+            <Button
+              size='sm'
+              emphasis='subtler'
+              tabIndex={-1}
+              className='shrink-0 text-strong tabular-nums'
+            >
               {count}
             </Button>
           </span>
+          {note && (
+            <span
+              data-slot='records-bulk-note'
+              className='text-xs whitespace-nowrap'
+            >
+              {note}
+            </span>
+          )}
           {actions.map((action, index) => (
             <span
               key={`${action.label}-${index}`}

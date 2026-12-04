@@ -70,10 +70,14 @@ describe('pages under test, with no network', () => {
     const { page, errors } = await openOffline('/debug/prose')
     const images = page.locator('img[src^="https://assets.oztix.com.au/"]')
     await expect.poll(() => images.count()).toBeGreaterThan(0)
-    const widths = await images.evaluateAll((all) =>
-      (all as HTMLImageElement[]).map((image) => image.naturalWidth)
-    )
-    expect(widths.every((width) => width > 0)).toBe(true)
+    // Images load after the page settles, so wait for each to draw.
+    await expect
+      .poll(() =>
+        images.evaluateAll((all) =>
+          (all as HTMLImageElement[]).every((image) => image.naturalWidth > 0)
+        )
+      )
+      .toBe(true)
     expect(errors).toEqual([])
   })
 })

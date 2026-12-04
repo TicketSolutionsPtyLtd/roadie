@@ -27,11 +27,11 @@ type Quarantined = {
 // on two PRs that didn't touch it, and leaves once its root cause is fixed.
 export const quarantined: Quarantined[] = [
   {
-    browser: 'webkit',
-    file: 'packages/components/src/components/Calendar/Calendar.browser.test.tsx',
-    test: 'Calendar dragged with a mouse > still chooses a range by clicks, with its preview',
-    why: 'No data-range-preview right after the hover, on #283 and #290',
-    ticket: 'https://oztix.atlassian.net/browse/INNO-1498'
+    browser: 'firefox',
+    file: 'packages/components/src/components/DataTable/DataTable.groups.browser.test.tsx',
+    test: 'DataTable grouped rows > toggles a group from anywhere on its row, with a small muted caret',
+    why: 'The row stays unhovered after a forced hover once another file runs first in its shard, on #1167 twice',
+    ticket: 'https://oztix.atlassian.net/browse/INNO-1787'
   }
 ]
 

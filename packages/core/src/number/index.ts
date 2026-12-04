@@ -1,1 +1,6 @@
-export { type CurrencyFormatOptions, currencyFormat } from './currency'
+export {
+  type CurrencyFormatOptions,
+  type FormatCurrencyOptions,
+  currencyFormat,
+  formatCurrency
+} from './currency'

@@ -22,6 +22,12 @@ export type RecordsRequestPaging =
 export type RecordsRequest = {
   version: typeof RECORDS_REQUEST_VERSION
   query: ResolvedRecordQuery
+  /**
+   * Only the records with these ids, which the query then searches, filters
+   * and sorts, such as the picked records a Chosen view shows. Left out, the
+   * query reads every record.
+   */
+  ids?: readonly string[]
 }
 
 /** One page of a paged list. */

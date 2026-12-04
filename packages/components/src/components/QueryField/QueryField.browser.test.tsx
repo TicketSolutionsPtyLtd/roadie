@@ -19,6 +19,8 @@ import { QueryField, type QueryFieldProps } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { setHoverCapable } from '../../css/testUtils'
 import { pointAt } from '../../utils/pointerTestUtils'
+import { Dialog } from '../Dialog'
+import { Field } from '../Field'
 import { Tooltip } from '../Tooltip'
 import type {
   QueryFieldChip,
@@ -153,6 +155,43 @@ describe('QueryField', () => {
     for (const chip of document.querySelectorAll('[data-slot=combobox-chip]')) {
       expect(box(chip).right).toBeLessThanOrEqual(field.right)
     }
+  })
+
+  it('truncates a chip longer than the dialog its field is in', () => {
+    const label =
+      'Event is Kelpie Moon Festival of Bonfires and Strange Machines 2026 Opening Night general admission'
+    render(
+      <Tooltip.Provider delay={0}>
+        <Dialog defaultOpen>
+          <Dialog.Content size='lg'>
+            <Dialog.Header>
+              <Dialog.Title>Find orders</Dialog.Title>
+            </Dialog.Header>
+            <Dialog.Body>
+              <Field data-testid='field'>
+                <Field.Label>Orders</Field.Label>
+                <QueryField
+                  aria-label='Search orders'
+                  chips={[{ id: 'event', label }]}
+                  onRemoveChip={() => {}}
+                  suggest={suggest}
+                />
+              </Field>
+            </Dialog.Body>
+          </Dialog.Content>
+        </Dialog>
+      </Tooltip.Provider>
+    )
+    const dialog = screen.getByRole('dialog')
+    expect(box(dialog).width).toBe(512)
+    expect(dialog.scrollWidth).toBe(dialog.clientWidth)
+    // The dialog's 512px less its 24px padding on each side.
+    expect(box(screen.getByTestId('field')).width).toBe(464)
+    const field = box(group())
+    expect(field.width).toBe(464)
+    expect(
+      box(document.querySelector('[data-slot=combobox-chip]')!).right
+    ).toBeLessThanOrEqual(field.right)
   })
 
   it('shows the shortcut hint until the field has focus', async () => {

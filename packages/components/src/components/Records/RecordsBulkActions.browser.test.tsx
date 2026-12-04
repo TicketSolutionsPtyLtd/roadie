@@ -139,9 +139,6 @@ describe('Records floating bulk actions in a browser', () => {
       />
     )
     await settle()
-    expect(
-      within(floating()).getByRole('button', { name: 'Clear selection' })
-    ).toBeVisible()
     expect(more()).toBeNull()
     const natural = rect(floating()).width
     const gap = parseFloat(getComputedStyle(floating()).columnGap)

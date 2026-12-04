@@ -244,11 +244,18 @@
    button's, and a section's look of tint or accent. Unlayered, over the
    emphasis-* classes they restyle. */
 [data-email] [data-type='button'].emphasis-strong {
+  border-width: 0;
   background-color: var(--email-button);
   color: var(--email-button-text);
 }
 
+[data-email] [data-type='button'] {
+  border-radius: var(--email-button-radius);
+}
+
+/* Its padding less its border, so every button is one size, as it sends. */
 [data-email] [data-type='button'].emphasis-normal {
+  padding: calc(var(--spacing) * 3 - 1px) calc(var(--spacing) * 6 - 1px);
   background-color: var(--email-background);
   border-color: var(--email-border);
   color: var(--email-text);
@@ -263,6 +270,7 @@
 }
 
 [data-email] [data-type='button'].emphasis-subtle {
+  border-width: 0;
   background-color: var(--email-tint);
   color: var(--email-text);
 }
@@ -318,6 +326,7 @@
       )
     );
     --email-divider: var(--email-theme-divider, var(--color-neutral-light-5));
+    --email-button-radius: var(--email-theme-button-radius, 9999px);
   }
 
   [data-email] a:not([data-type]) {
@@ -331,14 +340,29 @@
   }
 
   /* The app's selection colour is for the app's own surface, and on the email
-     it can be a dark fill under dark text. */
-  [data-email] ::selection {
+     it can be a dark fill under dark text. A strong button's label keeps its
+     own colour on its fill. Not while a whole block is selected, where
+     ProseMirror hides the text selection, so its text keeps its colours. */
+  [data-email]:not(.ProseMirror-hideselection) ::selection {
     background-color: color-mix(
       in oklch,
       var(--email-link) 22%,
       var(--email-background)
     );
     color: var(--email-text);
+  }
+
+  [data-email]:not(.ProseMirror-hideselection)
+    [data-type='button'].emphasis-strong::selection,
+  [data-email]:not(.ProseMirror-hideselection)
+    [data-type='button'].emphasis-strong
+    ::selection {
+    background-color: color-mix(
+      in oklch,
+      var(--email-button-text) 30%,
+      var(--email-button)
+    );
+    color: var(--email-button-text);
   }
 
   /* The grip and add button sit in a 32px gutter beside the email. Where the
@@ -422,10 +446,15 @@
     outline-color: var(--intent-border-subtle);
   }
 
+  /* One box at a time: the column holding the caret, or the section whose
+     toolbar shows, hovered or holding the caret outside its columns. The
+     section's toolbar is a child it marks, keyed on its slot. */
+  [data-email] :where([data-type='column']):where(:has([data-focused-block])),
   [data-email]
-    :where([data-type='section'], [data-type='column']):where(
-      :hover,
-      :has([data-focused-block])
+    :where([data-type='section']):where(
+      :has(
+        > [data-slot='editor-section-toolbar']:is([data-active], [data-hovered])
+      )
     ) {
     outline-color: var(--intent-border-normal);
   }
@@ -436,18 +465,14 @@
     outline-offset: 0;
   }
 
-  /* A section's Settings shows while it holds the caret, or is hovered, and
-     never in an editor that can't be edited. */
+  /* A section's Settings shows while it holds the caret outside its columns,
+     or is hovered there, and never in an editor that can't be edited. */
   [data-email] [data-slot='editor-section-settings'] {
     visibility: hidden;
   }
 
   [data-email]
-    [data-type='section']:hover
-    > [data-slot='editor-section-toolbar']
-    [data-slot='editor-section-settings'],
-  [data-email]
-    [data-slot='editor-section-toolbar'][data-active]
+    [data-slot='editor-section-toolbar']:is([data-active], [data-hovered])
     [data-slot='editor-section-settings'] {
     visibility: visible;
   }
@@ -456,6 +481,45 @@
     [data-type='section']
     > [data-slot='editor-section-toolbar']
     [data-slot='editor-section-settings'] {
+    visibility: hidden;
+  }
+
+  /* Beside a rule's badge, Settings takes no room while it hides, so the pill
+     is the badge's width. Its wrapper is a span with no classes of its own. */
+  [data-email] span[data-slot='editor-section-settings'] {
+    display: none;
+  }
+
+  [data-email]
+    [data-slot='editor-section-toolbar']:is([data-active], [data-hovered])
+    span[data-slot='editor-section-settings'] {
+    display: contents;
+  }
+
+  [data-email][contenteditable='false']
+    [data-type='section']
+    > [data-slot='editor-section-toolbar']
+    span[data-slot='editor-section-settings'] {
+    display: none;
+  }
+}
+
+@layer components {
+  /* An app block's label, from EditorBlockFrame, shows while the block is
+     hovered or selected, and never in an editor that can't be edited. */
+  [data-slot='editor-block-label'] {
+    visibility: hidden;
+  }
+
+  [data-slot='editor-content']
+    .react-renderer:is(:hover, .ProseMirror-selectednode, [data-selected-block])
+    > [data-slot='editor-block-label'] {
+    visibility: visible;
+  }
+
+  [data-slot='editor-content']
+    .ProseMirror[contenteditable='false']
+    [data-slot='editor-block-label'] {
     visibility: hidden;
   }
 }

@@ -3,7 +3,10 @@
 import { type ReactElement, use } from 'react'
 
 import { useDevWarning } from '../../utils/useDevWarning'
-import { SortableRootContext } from '../Sortable/SortableContext'
+import {
+  SortableItemContext,
+  SortableRootContext
+} from '../Sortable/SortableContext'
 import type { ListItemContentProps } from './ListItemContent'
 import { ListItemStatic } from './ListItemStatic'
 
@@ -31,7 +34,9 @@ export function ListItemSortable({
   actionable,
   fallback
 }: ListItemSortableProps) {
-  const sortable = use(SortableRootContext)
+  // A List inside another Sortable's item is a plain list, not its items.
+  const root = use(SortableRootContext)
+  const sortable = use(SortableItemContext) ? null : root
   useDevWarning(
     sortable !== null &&
       actionable &&
@@ -40,7 +45,7 @@ export function ListItemSortable({
   useDevWarning(
     sortable !== null &&
       label === undefined &&
-      `Roadie: List.Item "${value}" has a title that isn't plain text, so its Reorder handle has no name. Give it a label.`
+      `Roadie: List.Item "${value}" has no label and no plain text title, so its Reorder handle has no name. Give it a label.`
   )
   if (!sortable) return fallback
   const { Item, Handle } = sortable
