@@ -157,6 +157,20 @@ describe('Toolbar layout', () => {
       <Toolbar.Group aria-label='Zoom'>
         <Toolbar.Button aria-label='Zoom in'>{icon}</Toolbar.Button>
       </Toolbar.Group>
+    ],
+    [
+      'a toggle',
+      <Toolbar.Toggle value='zoom' aria-label='Zoom in'>
+        {icon}
+      </Toolbar.Toggle>
+    ],
+    [
+      'a toggle in a toggle group',
+      <Toolbar.ToggleGroup aria-label='Zoom'>
+        <Toolbar.Toggle value='zoom' aria-label='Zoom in'>
+          {icon}
+        </Toolbar.Toggle>
+      </Toolbar.ToggleGroup>
     ]
   ] as const)(
     'keeps %s square in a vertical toolbar at every size',
