@@ -1487,6 +1487,74 @@ describe('toReleaseView', () => {
     expect(view.items.map((item) => item.id)).toEqual(['second'])
   })
 
+  it('merges a change into the card of its page or title, which takes its breaking flag and packages', () => {
+    const dateField = { title: 'Date field', href: '/components/date-field' }
+    const view = toReleaseView(
+      {
+        slug: '2026-12-04',
+        date: '2026-12-04',
+        pending: false,
+        versions: [
+          { package: 'components', label: 'Components', version: '2.21.0' },
+          { package: 'core', label: 'Core', version: '1.9.0' }
+        ],
+        changes: [
+          change('Add `DateField` and `TimeField`, typed date fields.'),
+          change('**Locale dates: a date reads the locale.**', {
+            id: 'locale',
+            kind: 'changed',
+            breaking: true,
+            packages: ['@oztix/roadie-core'],
+            pages: [dateField]
+          }),
+          change('**date field and time field: they need a label.**', {
+            id: 'label',
+            kind: 'changed',
+            breaking: true,
+            packages: ['@oztix/roadie-blocks']
+          })
+        ]
+      },
+      { index: pages, pageInfo: () => undefined }
+    )
+    expect(view.cards).toMatchObject([
+      {
+        title: 'Date field and Time field',
+        breaking: true,
+        packages: ['components', 'core', 'blocks']
+      }
+    ])
+    expect(view.items.map((item) => item.id)).toEqual(['locale', 'label'])
+  })
+
+  it('keeps each generically titled breaking change as its own card', () => {
+    const view = toReleaseView(
+      {
+        slug: '2026-12-04',
+        date: '2026-12-04',
+        pending: false,
+        versions: [
+          { package: 'components', label: 'Components', version: '2.21.0' }
+        ],
+        changes: [
+          change(
+            'Breaking: every field inside a form now reports its own validity on submit and on blur. More.',
+            { id: 'first', kind: 'changed', breaking: true }
+          ),
+          change(
+            'Breaking: every menu inside a toolbar now closes when focus leaves the toolbar or the page. More.',
+            { id: 'second', kind: 'changed', breaking: true }
+          )
+        ]
+      },
+      { index: pages, pageInfo: () => undefined }
+    )
+    expect(view.cards.map((card) => [card.id, card.title])).toEqual([
+      ['first', 'Breaking change'],
+      ['second', 'Breaking change']
+    ])
+  })
+
   it("routes a release's old package-named slug to its dated page", () => {
     const view = toReleaseView(
       {
