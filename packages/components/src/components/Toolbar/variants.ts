@@ -44,7 +44,8 @@ export const toolbarVariants = cva('flex min-w-0 items-center gap-1 p-1', {
       // Touch screens and phones keep one row and scroll it sideways.
       horizontal:
         'flex-wrap pointer-coarse:w-max pointer-coarse:flex-nowrap max-md:w-max max-md:flex-nowrap',
-      vertical: 'flex-col items-stretch *:w-auto'
+      // Icon-only items stay square until a wider item stretches the column.
+      vertical: 'flex-col items-stretch *:w-auto *:data-icon-only:aspect-square'
     }
   },
   defaultVariants: { orientation: 'horizontal' }
