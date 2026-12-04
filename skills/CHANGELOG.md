@@ -1,5 +1,20 @@
 # roadie-skills
 
+## 0.7.1
+
+### Patch Changes
+
+- ac25cb3: The build skill says a `List.Item` with neither `href` nor `onClick` is a static row, not a `<button>`.
+- 79a0b17: The debug skill says to look for an open fix before fixing a red `main`.
+- 63665d5: Update `/roadie:implement` to say "size budgets" where it said "Size Limit budgets", since Roadie's packages now check a generated `size-budget.json`.
+- fb98580: The implement skill's wiring step names the class-family rules that generate `cn()`'s groups, in place of the hand-written groups.
+- f20a63b: Update `/roadie:migrate` to cover `narrow: 'detail'` on a `RecordTable` column, which the manifest can't list, and to move cards to list rows or `RecordGrid`.
+- 8439a22: Update `/roadie:motion` to name `animate-time-left` for a bar whose time is running out.
+- 7f0fc63: The build skill names `PhoneField` among the controls `Field` wraps.
+- bb807e5: Update `/roadie:demo` and `/roadie:pr` to post a Roadie PR's screenshots with `pnpm screenshots <pr> <images…>`, which needs no local orphan branch.
+- a665b9f: `/roadie:test` lists the edge states to test with the main path for anything with state or a gesture: controlled and uncontrolled props, changes during a gesture, read-only, focus after a toggle, selected records a search hides, a parent reset, and a measuring copy that shares the real element's classes. `/roadie:implement` covers them before review, and `/roadie:review` flags one with no test.
+- 5fc9ba6: Update `/roadie:slice` to say the manifest and the catalogue test check a new component's docs page and index tile, since Roadie's separate component docs check is gone.
+
 ## 0.7.0
 
 ### Minor Changes
