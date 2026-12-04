@@ -1,6 +1,6 @@
 {
-  "./spot": { "own": 84152, "full": 92440, "initial": 92440 },
+  "./spot": { "own": 84152, "full": 92826, "initial": 92826 },
   "./spot/catalogue": { "own": 1494, "full": 1494, "initial": 1494 },
-  "./spot/load": { "own": 86387, "full": 94996, "initial": 2911 },
-  "./spot { Heart }": { "own": 742, "full": 8973, "initial": 8973 }
+  "./spot/load": { "own": 86384, "full": 95410, "initial": 2928 },
+  "./spot { Heart }": { "own": 742, "full": 9307, "initial": 9307 }
 }
