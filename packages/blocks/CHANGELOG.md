@@ -1,5 +1,13 @@
 # @oztix/roadie-blocks
 
+## 0.3.2
+
+### Patch Changes
+
+- Updated dependencies [c7b4f82]
+  - @oztix/roadie-core@2.14.1
+  - @oztix/roadie-illustrations@0.2.1
+
 ## 0.3.1
 
 ### Patch Changes
