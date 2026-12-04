@@ -1,5 +1,12 @@
 # @oztix/roadie-illustrations
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [c7b4f82]
+  - @oztix/roadie-core@2.14.1
+
 ## 0.2.0
 
 ### Minor Changes
