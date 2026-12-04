@@ -138,8 +138,9 @@ the story, such as a new package or a theme across several changes.
 - Put the draft and its file path in the hand-off. It goes in a docs PR of
   its own once Version Packages has merged: until then no release ships its
   version, and a note naming no released version fails the docs build, as
-  does an unknown field or a title that names no card. Build the docs on
-  that PR to check it.
+  do an unknown field, a title that names no card, and a card that opens an
+  automatic card's page under another title. Build the docs on that PR to
+  check it.
 
 ## 6. Hand off
 

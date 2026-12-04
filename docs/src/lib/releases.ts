@@ -922,11 +922,17 @@ export function cardOf(
       .split(/[:;(—]/)[0]!
       .replace(/[.!]$/, '')
       .trim()
+    // A long opening still names its subject in its first clause, such as "bulk selection keeps what a search hides".
+    const clause = opening.split(/[,.](?:\s|$)/)[0]!.trim()
     const title =
       subject ||
       page?.title ||
       code ||
-      (opening.length <= 60 ? capitalise(opening) : GENERIC_BREAKING)
+      (opening.length <= 60
+        ? capitalise(opening)
+        : clause.length <= 60
+          ? capitalise(clause)
+          : GENERIC_BREAKING)
     // A title that took the whole first sentence leaves the details to describe it.
     const { summary: next } = summarise(change.details)
     const description =
@@ -1145,7 +1151,9 @@ export function parseReleaseNote(file: string, source: string): ReleaseNote {
 /**
  * The cards a note lists come first, in its order: a title picks an
  * automatic card, and a card with a title of its own adds one or overrides
- * the automatic card of that title. The rest follow.
+ * the automatic card of that title. A card that opens an automatic card's
+ * page under another title fails, as it would show that page twice. The
+ * rest follow.
  */
 export function applyNote(
   cards: ReleaseCard[],
@@ -1161,6 +1169,18 @@ export function applyNote(
     return at >= 0 ? remaining.splice(at, 1)[0] : undefined
   }
   const listed = (note.highlights ?? []).map((highlight, index) => {
+    if (typeof highlight !== 'string' && highlight.href) {
+      // A card of the note's own on an automatic card's page would show that page twice.
+      const twin = cards.find(
+        (card) =>
+          card.href === highlight.href &&
+          card.title.toLowerCase() !== highlight.title.toLowerCase()
+      )
+      if (twin)
+        throw new Error(
+          `${where}: "${highlight.title}" opens ${highlight.href}, the page of the automatic card "${twin.title}". Title it "${twin.title}" to rewrite that card rather than show it twice.`
+        )
+    }
     if (typeof highlight === 'string') {
       const card = take(highlight)
       if (!card)
@@ -1216,9 +1236,23 @@ export function toReleaseView(
 ): ReleaseView {
   const auto: ReleaseCard[] = []
   const items: ReleaseItem[] = []
+  // One card per subject: a second change to it, such as another breaking change to a component, lists below.
+  const carded = (card: ReleaseCard) =>
+    auto.find(
+      (known) =>
+        (card.title !== GENERIC_BREAKING &&
+          known.title.toLowerCase() === card.title.toLowerCase()) ||
+        (card.href !== undefined && known.href === card.href)
+    )
   for (const change of release.changes) {
     const card = cardOf(change, index, pageInfo)
-    if (card) auto.push(card)
+    const known = card && carded(card)
+    if (known) {
+      known.breaking ||= card.breaking
+      for (const key of card.packages)
+        if (!known.packages.includes(key)) known.packages.push(key)
+    }
+    if (card && !known) auto.push(card)
     else
       items.push({
         id: change.id,
