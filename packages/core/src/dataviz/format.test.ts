@@ -237,6 +237,12 @@ describe('deltaSentiment', () => {
 })
 
 describe('describeDelta', () => {
+  it('says no change for a change that rounds to nothing', () => {
+    expect(describeDelta(-0.04)).toBe('no change')
+    expect(describeDelta(0.004, 'points')).toBe('no change')
+    expect(describeDelta(-0.0004, 'percent')).toBe('no change')
+  })
+
   it('speaks direction and meaning', () => {
     expect(describeDelta(9, 'points', 'up')).toBe('up 9 points, better')
     expect(describeDelta(-1, 'points', 'up')).toBe('down 1 point, worse')

@@ -208,6 +208,9 @@ export function describeDelta(
   options?: ValueFormatOptions
 ) {
   if (change === 0 || !Number.isFinite(change)) return 'no change'
+  const spoken = spokenDelta(change, format, options)
+  // A change that rounds to nothing, as -0.04 does to "0", is no change.
+  if (!/[1-9]/.test(spoken)) return 'no change'
   const direction = change > 0 ? 'up' : 'down'
-  return `${direction} ${spokenDelta(change, format, options)}${MEANING[deltaSentiment(change, goodWhen)]}`
+  return `${direction} ${spoken}${MEANING[deltaSentiment(change, goodWhen)]}`
 }

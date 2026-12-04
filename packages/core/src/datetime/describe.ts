@@ -1,5 +1,5 @@
 import { formatDateRange, formatDateTime } from './format'
-import { plainDateParts } from './plainDate'
+import { isPlainDate, plainDateParts } from './plainDate'
 import {
   type AbsoluteRange,
   type Comparison,
@@ -123,6 +123,39 @@ export function formatResolved(
 }
 
 /**
+ * A range with a time on one end and a plain date on the other reads each
+ * end as given, so a date-only end isn't read as 11:59pm.
+ */
+function mixedDetail(
+  value: { start: string; end: string },
+  range: ResolvedDateRange,
+  { timeZone, locale }: DescribeOptions
+): string | null {
+  const startPlain = isPlainDate(value.start)
+  // One day keeps its times, as "4 Oct 2026, 6:00pm to 11:59pm".
+  if (
+    range.kind !== 'instants' ||
+    startPlain === isPlainDate(value.end) ||
+    value.start.slice(0, 10) === value.end.slice(0, 10)
+  )
+    return null
+  const end = (text: string, instant: number | null, plain: boolean) =>
+    plain
+      ? formatResolved(
+          { kind: 'dates', start: text, end: text },
+          timeZone,
+          locale
+        )
+      : formatDateTime(new Date(instant!), {
+          timeZone,
+          locale,
+          dateStyle: 'medium',
+          timeStyle: 'medium'
+        })
+  return `${end(value.start, range.start, startPlain)} to ${end(value.end, range.end, !startPlain)}`
+}
+
+/**
  * A range in words, with the dates it stands for. Show `label` and keep
  * `detail` reachable, in a tooltip or beside it.
  */
@@ -130,11 +163,10 @@ export function describeDateRange(
   value: DateRangeValue,
   options: DescribeOptions
 ): DateRangeDescription {
-  const detail = formatResolved(
-    resolveDateRange(value, options),
-    options.timeZone,
-    options.locale
-  )
+  const resolved = resolveDateRange(value, options)
+  const detail =
+    (isAbsoluteRange(value) && mixedDetail(value, resolved, options)) ||
+    formatResolved(resolved, options.timeZone, options.locale)
   return { label: relativeLabel(value) ?? detail, detail }
 }
 

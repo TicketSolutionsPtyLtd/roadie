@@ -309,7 +309,12 @@ function weekdayDates(
     : [inNextWeek, comingAfterToday]
 }
 
-const MONTHS_IN: Record<string, number> = { month: 1, mth: 1, year: 12, yr: 12 }
+const MONTHS_IN: Record<string, number> = {
+  month: 1,
+  mth: 1,
+  year: 12,
+  yr: 12
+}
 const DAYS_IN: Record<string, number> = { day: 1, week: 7, wk: 7 }
 
 /** "in 2 weeks": the day that far from today, or null past year 9999. */
@@ -514,10 +519,10 @@ export function parseDatePhrase(
   m = COMPARED.exec(input)
   if (m) return compare(m[1] as Comparison, m[2]!, m[1] === 'since')
 
-  m = /^([a-z]+)(?: (\d{4}))?$/.exec(input)
-  const month = m ? nameIndex(MONTHS, m[1]!) : null
-  if (m && month) {
-    return monthsNamed(month, m[2], today).map((first) => ({
+  m = /^(?:(this|next|last|in) )?([a-z]+)(?: (\d{4}))?$/.exec(input)
+  const month = m ? nameIndex(MONTHS, m[2]!) : null
+  if (m && month && !(m[1] && m[3])) {
+    return monthsNamed(month, m[3], today, m[1]).map((first) => ({
       label: monthLabel(first),
       value: { start: first, end: monthEnd(first) }
     }))
@@ -543,12 +548,14 @@ const COMPLETIONS = new WeakSet<DatePhraseSuggestion>()
 /**
  * The first day of each month a bare month name can mean: that month of a
  * given year, this month, or the closer of the coming and the last one, then
- * the other, as a date with no year takes the closest.
+ * the other, as a date with no year takes the closest. "next" and "in" take
+ * the coming one, "last" the one before, and "this" this year's.
  */
 function monthsNamed(
   month: number,
   yearText: string | undefined,
-  today: string
+  today: string,
+  word?: string
 ): string[] {
   const { year } = plainDateParts(today)
   if (yearText) {
@@ -557,9 +564,16 @@ function monthsNamed(
   }
   const thisYear = toPlainDate(year, month, 1)
   const current = plainDateParts(today).month
-  if (month === current) return [thisYear]
+  // "this may" is this year's; "in may" the coming one, or this month's.
+  if (
+    word === 'this' ||
+    (month === current && word !== 'next' && word !== 'last')
+  )
+    return [thisYear]
   const next = month > current ? thisYear : toPlainDate(year + 1, month, 1)
-  const last = addMonths(next, -12)
+  const last = month < current ? thisYear : toPlainDate(year - 1, month, 1)
+  if (word === 'next' || word === 'in') return [next]
+  if (word === 'last') return [last]
   const ahead = (month - current + 12) % 12
   return ahead <= 6 ? [next, last] : [last, next]
 }
