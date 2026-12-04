@@ -618,9 +618,8 @@ describe('Calendar', () => {
     await userEvent.keyboard('{Enter}{ArrowRight}{ArrowRight}')
     expect(day('2027-03-31')).toHaveFocus()
     expect(day('2027-03-31')).toHaveAttribute('data-range-preview')
-    expect(
-      document.querySelector('[data-date^="2027-04"][data-range-preview]')
-    ).toBeNull()
+    // The preview ends on the day that has focus, not the one past the turn.
+    expect(day('2027-03-31')).toHaveAttribute('data-range-end')
   })
 
   it('drops a waiting focus request when focus moves to another control', async () => {
