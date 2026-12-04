@@ -7,6 +7,7 @@ import { useDirection } from '@base-ui/react/direction-provider'
 import { useDevWarning } from '../../utils/useDevWarning'
 import { whenIdle } from '../Records/idle'
 import {
+  SortableItemContext,
   SortableRootContext,
   type SortableRootContextValue
 } from './SortableContext'
@@ -281,7 +282,8 @@ export function SortableRoot({
 
   return (
     <SortableRootContext value={value}>
-      {children}
+      {/* A Sortable inside another's item starts outside any item. */}
+      <SortableItemContext value={null}>{children}</SortableItemContext>
       <span role='status' aria-live='polite' className='sr-only'>
         {announcement}
       </span>

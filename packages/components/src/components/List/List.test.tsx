@@ -745,6 +745,66 @@ describe('a reorderable List.Item without a plain title', () => {
     warn.mockRestore()
   })
 
+  it('names its handle from a string title when label is only spaces', () => {
+    render(
+      <Sortable items={['sku']} onReorder={() => {}}>
+        <List>
+          <List.Item value='sku' title='SKU' label=' ' />
+        </List>
+      </Sortable>
+    )
+    expect(
+      screen.getByRole('button', { name: 'Reorder SKU' })
+    ).toBeInTheDocument()
+  })
+
+  it('warns when its label and title are only spaces', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    render(
+      <Sortable items={['sku', 'row']} onReorder={() => {}}>
+        <List>
+          <List.Item value='sku' title={rich} label=' ' />
+          <List.Item value='row' title='  ' />
+        </List>
+      </Sortable>
+    )
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"sku"'))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"row"'))
+    warn.mockRestore()
+  })
+
+  it('stays a plain row in a List nested inside a Sortable.Item', () => {
+    render(
+      <Sortable items={['group']} onReorder={() => {}}>
+        <Sortable.Item value='group' label='Group'>
+          <Sortable.Handle />
+          <List>
+            <List.Item value='inner' title='Inner' />
+          </List>
+        </Sortable.Item>
+      </Sortable>
+    )
+    expect(screen.getAllByRole('button', { name: /^Reorder/ })).toHaveLength(1)
+    expect(screen.getByText('Inner')).toBeInTheDocument()
+  })
+
+  it('reorders in a Sortable nested inside a Sortable.Item', () => {
+    render(
+      <Sortable items={['group']} onReorder={() => {}}>
+        <Sortable.Item value='group' label='Group'>
+          <Sortable items={['inner']} onReorder={() => {}}>
+            <List>
+              <List.Item value='inner' title='Inner' />
+            </List>
+          </Sortable>
+        </Sortable.Item>
+      </Sortable>
+    )
+    expect(
+      screen.getByRole('button', { name: 'Reorder Inner' })
+    ).toBeInTheDocument()
+  })
+
   it('warns when it has no label', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     render(

@@ -972,8 +972,9 @@ export function Calendar(props: CalendarProps) {
             scrolling && 'scroll-mt-10'
           )}
           onClick={() => {
-            if (!weekView) setNavigatedWeek(null)
+            // A disabled day chooses nothing, so the turned week stays.
             if (isDisabled) return
+            if (!weekView) setNavigatedWeek(null)
             select(date)
             if (outside) moveFocus(date)
           }}
