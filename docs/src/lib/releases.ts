@@ -1151,7 +1151,9 @@ export function parseReleaseNote(file: string, source: string): ReleaseNote {
 /**
  * The cards a note lists come first, in its order: a title picks an
  * automatic card, and a card with a title of its own adds one or overrides
- * the automatic card of that title. The rest follow.
+ * the automatic card of that title. A card that opens an automatic card's
+ * page under another title fails, as it would show that page twice. The
+ * rest follow.
  */
 export function applyNote(
   cards: ReleaseCard[],
