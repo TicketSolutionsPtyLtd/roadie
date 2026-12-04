@@ -190,6 +190,93 @@ function Events() {
 render(<Events />)
 ```
 
+### Choosing records
+
+`selectable: 'always'` is for screens whose job is choosing records that become the screen's output, such as the events an email features. It works the same in a list, table, grid, or board. Every record shows its checkbox from the start: a tap selects a record rather than opening it, there's no Select or Done, and Escape doesn't leave. Selected records stay when a search, filter, or page hides them.
+
+The count lives in the selection bar, as a bulk selection's does, such as "3 selected". The bar shows from the first selection, without `Records.BulkActions`; add it to put actions beside the count, and an action gets every selected record, including ones a search hides. Under the count, the bar says when "2 hidden by search" are selected but out of sight. A server can't tell which selected records its search hides, so there the bar leaves that out.
+
+`selectionLimit` caps the selection. Say the limit in your own prompt, such as "Select up to 6 events". At the limit, the bar says "Limit of 6 reached", the checkboxes of the records not selected fade, and a tap on one says why: "Limit is 6. Remove one first." A limit of 1 makes it a single choice: a new selection takes the old one's place. A selection the app sets over the limit says how many to remove. In a bulk selection, a limit makes the page checkbox select up to it, and turns Select all off.
+
+The count is a menu. View selected, its first item, shows only the selected records, and reads Show all while it does; Select all and Clear selection follow. Viewing sets the search and filters aside, with a "Showing 3 selected events" note above the records and Show all to bring them back, which returns focus to the count. A record unselected there stays until the view closes, so nothing jumps. With a server, `request.ids` carries the selection while View shows it, and `toMeilisearch` and `toElasticsearch` keep only those records: by `id` in Meilisearch and the document's `_id` in Elasticsearch, or the field `idKey` names.
+
+```tsx-live-noinline-expand
+const names = ['Marzipan Thunderclap', 'Ochre Kite Weekender', 'Lampshade Disco', 'Raffia Spaceship', 'Nectarine Hoedown', 'Tuxedo Possum Cabaret']
+const venues = ['Kazoo Hollow Room', 'Antler Kettle Hall', 'Echidna Gaslight Theatre', 'Foxglove Tin Pavilion']
+const statuses = ['on-sale', 'selling-fast', 'sold-out']
+const events = Array.from({ length: 2400 }, (_, index) => ({
+  id: `event-${index}`,
+  name: `${names[index % names.length]} ${Math.floor(index / names.length) + 1}`,
+  venue: venues[index % venues.length],
+  status: statuses[index % statuses.length]
+}))
+
+const field = recordFields()
+const fields = [
+  field.text('name', { label: 'Event' }),
+  field.option('venue', { label: 'Venue', options: venues.map((venue) => ({ value: venue, label: venue })) }),
+  field.option('status', {
+    label: 'Status',
+    status: {
+      'on-sale': { intent: 'success', label: 'On sale' },
+      'selling-fast': { intent: 'warning', label: 'Selling fast' },
+      'sold-out': { intent: 'neutral', label: 'Sold out' }
+    }
+  })
+]
+
+function FeaturedEvents() {
+  const [selection, setSelection] = useState({ ids: ['event-0', 'event-7'] })
+  return (
+    <div className='grid gap-3'>
+      <p className='text-sm text-subtle'>Select up to 6 events to feature.</p>
+      <RecordList
+      caption='Events to feature'
+      data={events}
+      fields={fields}
+      getRowId={(row) => row.id}
+      recordName={{ one: 'event', other: 'events' }}
+      selectable='always'
+      selectionLimit={6}
+      selection={selection}
+      onSelectionChange={setSelection}
+      maxHeight='28rem'
+      row={{ title: 'name', description: 'venue', trailing: 'status' }}
+      />
+    </div>
+  )
+}
+
+render(<FeaturedEvents />)
+```
+
+With a limit of 1, selecting another event swaps it in.
+
+```tsx-live-noinline
+const events = [
+  ['Marzipan Thunderclap', 'Kazoo Hollow Room'],
+  ['Ochre Kite Weekender', 'Antler Kettle Hall'],
+  ['Lampshade Disco', 'Echidna Gaslight Theatre'],
+  ['Raffia Spaceship', 'Foxglove Tin Pavilion']
+].map(([name, venue], index) => ({ id: `event-${index}`, name, venue }))
+
+const field = recordFields()
+const fields = [field.text('name', { label: 'Event' }), field.text('venue', { label: 'Venue' })]
+
+render(
+  <RecordList
+    caption='Headline event'
+    data={events}
+    fields={fields}
+    getRowId={(row) => row.id}
+    recordName={{ one: 'event', other: 'events' }}
+    selectable='always'
+    selectionLimit={1}
+    row={{ title: 'name', description: 'venue' }}
+  />
+)
+```
+
 ### States, selection, and long lists
 
 These work as they do in the grid. `loading` shows placeholder rows, `error` replaces the rows, and the empty state offers to clear the search and filters; see [States](/components/record-grid#states). Rows have no checkboxes, so selectable records in a list offer Select mode, with the bulk actions sticking to the foot of the scrolling box; see [Selection and actions](/components/record-grid#selection-and-actions). Past 100 records on a page the list renders only the rows near the screen, and with a `loadRange` it loads records by range; see [Long lists](/components/record-grid#long-lists).
@@ -229,6 +316,8 @@ These work as they do in the grid. `loading` shows placeholder rows, `error` rep
 - Grouped, the rows are a list named by the caption holding a list per group, each named by its title and count, such as "On sale 4". Titles are `h2` headings, with `h3` and `h4` for the second and third levels, each level's groups a list inside its group. The first two levels are headings, the outer one larger, and outer groups part with a rule, the same however many levels follow; a third level keeps the quieter group title.
 - Each group is an Accordion item, a `details` element whose `summary` holds the group's heading, so the title row opens and closes the group and is announced as expanded or collapsed. Content from `groupHeading` follows the summary and hides with the group, since it can hold links.
 - The Group by selects are labelled "Group by", "Then by", and "And then by". Each appears once the one before it holds a field.
-- `Records.Status` announces Loading, the error, the result count, and the selection.
+- With `selectable: 'always'`, each record's checkbox is named "Select" and its title, and a tap anywhere on the record toggles it. At the limit, a checkbox not selected is `aria-disabled`: it stays in the tab order so people can still read it, and a tap on it puts the reason in the bar. Escape doesn't leave.
+- The count is a menu button, such as "3 selected", with View selected (Show all while viewing), Select all and Clear selection. In a table header's bar, the arrow keys reach it with the bar's other buttons. Escape in the bar is left to the page.
+- `Records.Status` announces Loading, the error, the result count, and the selection. With `selectable: 'always'`, it announces the count selected, the limit once it's reached, why a tap was refused, and how many a search hides.
 
 <PropsDefinitions component='RecordList' />

@@ -33,7 +33,8 @@ it('answers the request after a timed-out one from a fresh worker', async () => 
     classes
   })
   expect(ask(request(['p-[16px]']), 1)).toBeNull()
-  expect(ask(request(['p-[8px]']))).toEqual(['p-2'])
+  // Under the test timeout, which can't interrupt Atomics.wait, so a hang fails.
+  expect(ask(request(['p-[8px]']), 20_000)).toEqual(['p-2'])
 })
 
 // pnpm points NODE_PATH at the workspace store, where Roadie resolves, so

@@ -14,6 +14,7 @@ import { preheaderOf } from '../schema/preheader'
 import type { ShowWhen } from '../schema/showWhen'
 import type { ShowsWhen } from './conditions'
 import { untokenedText } from './mergeTags'
+import { STRONG_BUTTON_CLASS } from './strongButton'
 import {
   type TextContext,
   emailHref,
@@ -92,6 +93,7 @@ function buttonLayout(
 ) {
   const { align, emphasis, fullWidth } = buttonLook(attrs)
   return {
+    ...(!emphasis && { 'css-class': STRONG_BUTTON_CLASS }),
     ...(filled &&
       !emphasis && {
         'background-color': theme.button,
@@ -317,7 +319,7 @@ function rows(nodes: JSONContent[], text: TreeContext): MjmlNode[] {
 }
 
 function head(
-  { text, fontFamily, button, buttonText, divider }: EmailTheme,
+  { text, fontFamily, button, buttonText, buttonRadius, divider }: EmailTheme,
   preheader: string | undefined
 ) {
   return mj('mj-head', {}, [
@@ -338,7 +340,9 @@ function head(
         color: buttonText,
         'font-size': '16px',
         'font-weight': '700',
-        'border-radius': '8px',
+        // 48px tall, as Roadie draws a large button.
+        'line-height': '24px',
+        'border-radius': buttonRadius,
         'inner-padding': '12px 24px',
         align: 'left'
       }),

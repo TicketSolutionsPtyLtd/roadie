@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 
+import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import {
   afterAll,
@@ -20,6 +21,7 @@ import { STILL, useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 import { Sortable, type SortableMove, type SortableProps } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { releaseDragPointer } from '../../css/testUtils'
+import { Card } from '../Card'
 import { List } from '../List'
 import { Popover } from '../Popover'
 import { Lanes, type Transfer, listed } from './lanesTestUtils'
@@ -282,6 +284,129 @@ describe('Sortable drag and drop', () => {
   it('shows a grab cursor on the handle', () => {
     render(<Columns />)
     expect(getComputedStyle(handle('Date')).cursor).toBe('grab')
+  })
+})
+
+/** A row of chips, read in `direction`. */
+function Row({
+  onReorder,
+  direction = 'ltr'
+}: {
+  onReorder?: Reorder
+  direction?: 'ltr' | 'rtl'
+}) {
+  const [items, setItems] = useState(['A', 'B', 'C', 'D'])
+  return (
+    <DirectionProvider direction={direction}>
+      <div dir={direction}>
+        <Sortable
+          items={items}
+          label='chips'
+          orientation='horizontal'
+          onReorder={(next, move) => {
+            setItems(next)
+            onReorder?.(next, move)
+          }}
+        >
+          <ul className='flex gap-2'>
+            {items.map((value) => (
+              <Sortable.Item
+                key={value}
+                value={value}
+                label={value}
+                render={<li className='flex w-24 items-center gap-1' />}
+              >
+                <Sortable.Handle />
+                {value}
+              </Sortable.Item>
+            ))}
+          </ul>
+        </Sortable>
+      </div>
+    </DirectionProvider>
+  )
+}
+
+/** Moves the held pointer to `fraction` of the way across an item. */
+async function hoverAcross(element: Element, fraction: number) {
+  const box = element.getBoundingClientRect()
+  await commands.pointer([
+    {
+      type: 'move',
+      x: box.left + box.width * fraction,
+      y: box.top + box.height / 2,
+      steps: 6
+    }
+  ])
+}
+
+describe('Sortable across a row', () => {
+  it('drops after the item whose right half it is over', async () => {
+    const onReorder = vi.fn<Reorder>()
+    render(<Row onReorder={onReorder} />)
+    await startDrag('A')
+    await hoverAcross(item('C'), 0.8)
+    await drop()
+    await waitFor(() =>
+      expect(onReorder).toHaveBeenCalledWith(['B', 'C', 'A', 'D'], {
+        value: 'A',
+        from: 0,
+        to: 2
+      })
+    )
+  })
+
+  it('reads the right half as before the item in right to left', async () => {
+    const onReorder = vi.fn<Reorder>()
+    render(<Row onReorder={onReorder} direction='rtl' />)
+    await startDrag('A')
+    await hoverAcross(item('C'), 0.8)
+    await drop()
+    await waitFor(() =>
+      expect(onReorder).toHaveBeenCalledWith(['B', 'A', 'C', 'D'], {
+        value: 'A',
+        from: 0,
+        to: 1
+      })
+    )
+  })
+})
+
+describe('Sortable lists that are not connected', () => {
+  it('draws no line and moves nothing on a drop into the other list', async () => {
+    const first = vi.fn<Reorder>()
+    const second = vi.fn<Reorder>()
+    render(
+      <>
+        <Columns onReorder={first} />
+        <Columns initial={['Venue', 'Tickets']} onReorder={second} />
+      </>
+    )
+    const edges: string[] = []
+    // Only the other list's rows: the pointer crosses its own on the way.
+    const observer = new MutationObserver((records) =>
+      records.forEach(({ target }) => {
+        const edge = (target as Element).getAttribute('data-drop-edge')
+        if (edge) edges.push(`${(target as Element).textContent} ${edge}`)
+      })
+    )
+    observer.observe(screen.getAllByRole('list')[1]!, {
+      subtree: true,
+      attributeFilter: ['data-drop-edge']
+    })
+    onTestFinished(() => observer.disconnect())
+    await startDrag('Date')
+    await waitFor(() => expect(item('Date')).toHaveAttribute('data-dragging'))
+    await hover(item('Venue'), 0.8)
+    await hover(item('Tickets'), 0.2)
+    await drop()
+    await waitFor(() =>
+      expect(item('Date')).not.toHaveAttribute('data-dragging')
+    )
+    expect(edges).toEqual([])
+    expect(first).not.toHaveBeenCalled()
+    expect(second).not.toHaveBeenCalled()
+    expect(order()).toEqual([...COLUMNS, 'Venue', 'Tickets'])
   })
 })
 
@@ -846,5 +971,139 @@ describe('Sortable.Item dragFrom="item"', { timeout: 30_000 }, () => {
       targetPosition: below
     })
     await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
+  })
+  function Cards({
+    onReorder,
+    rename = false,
+    dragFrom = 'item'
+  }: {
+    onReorder: SortableProps['onReorder']
+    rename?: boolean
+    dragFrom?: 'handle' | 'item'
+  }) {
+    return (
+      <Sortable items={['a', 'b']} onReorder={onReorder} label='cards'>
+        <ul className='grid gap-2'>
+          {['a', 'b'].map((value) => (
+            <Sortable.Item
+              key={value}
+              value={value}
+              label={value}
+              dragFrom={dragFrom}
+              render={<li />}
+            >
+              <Card emphasis='raised'>
+                <Card.Content className='flex items-center gap-2'>
+                  <Sortable.Handle />
+                  <Card.Title>
+                    <Card.Link href={`#card-${value}`}>Story {value}</Card.Link>
+                  </Card.Title>
+                  {rename ? (
+                    <input
+                      aria-label={`Rename ${value}`}
+                      defaultValue={`Story ${value}`}
+                    />
+                  ) : null}
+                </Card.Content>
+              </Card>
+            </Sortable.Item>
+          ))}
+        </ul>
+      </Sortable>
+    )
+  }
+
+  it('drags a card from its stretched link', async () => {
+    const onReorder = vi.fn<SortableProps['onReorder']>()
+    render(<Cards onReorder={onReorder} />)
+    const b = screen.getByRole('link', { name: 'Story b' }).closest('li')!
+    await userEvent.dragAndDrop(
+      screen.getByRole('link', { name: 'Story a' }),
+      b,
+      {
+        targetPosition: { x: 4, y: b.getBoundingClientRect().height - 2 }
+      }
+    )
+    await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
+  })
+
+  it('drags a card from its handle too', async () => {
+    const onReorder = vi.fn<SortableProps['onReorder']>()
+    render(<Cards onReorder={onReorder} />)
+    const b = screen.getByRole('link', { name: 'Story b' }).closest('li')!
+    await userEvent.dragAndDrop(handle('a'), b, {
+      targetPosition: { x: 4, y: b.getBoundingClientRect().height - 2 }
+    })
+    await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
+  })
+
+  it('follows a stretched link on a click', async () => {
+    onTestFinished(() => history.replaceState(null, '', location.pathname))
+    render(<Cards onReorder={() => {}} />)
+    await userEvent.click(screen.getByRole('link', { name: 'Story a' }))
+    expect(location.hash).toBe('#card-a')
+  })
+
+  it('opens the Move menu from the handle on a click', async () => {
+    render(<Cards onReorder={() => {}} />)
+    await userEvent.click(handle('a'))
+    expect(
+      await screen.findByRole('menuitem', { name: 'Move a down' })
+    ).toBeInTheDocument()
+  })
+
+  it('leaves a text field its own press: a click places the caret, and a drag starts no move', async () => {
+    const onReorder = vi.fn<SortableProps['onReorder']>()
+    render(<Cards onReorder={onReorder} rename />)
+    const input = screen.getByRole<HTMLInputElement>('textbox', {
+      name: 'Rename a'
+    })
+    await userEvent.click(input, { position: { x: 2, y: 4 } })
+    expect(document.activeElement).toBe(input)
+    expect(input.selectionStart).toBe(0)
+    await userEvent.keyboard('New ')
+    expect(input.value).toBe('New Story a')
+    const b = screen.getByRole('link', { name: 'Story b' }).closest('li')!
+    const below = { x: 4, y: b.getBoundingClientRect().height - 2 }
+    await userEvent.dragAndDrop(input, b, { targetPosition: below })
+    expect(onReorder).not.toHaveBeenCalled()
+    // The next press outside the field drags the card again.
+    await userEvent.dragAndDrop(
+      screen.getByRole('link', { name: 'Story a' }),
+      b,
+      { targetPosition: below }
+    )
+    await expect.poll(() => onReorder.mock.calls[0]?.[0]).toEqual(['b', 'a'])
+  })
+
+  it('places the caret where a field is pressed in an item dragged by its handle', async () => {
+    render(<Cards onReorder={() => {}} rename dragFrom='handle' />)
+    const input = screen.getByRole<HTMLInputElement>('textbox', {
+      name: 'Rename a'
+    })
+    await userEvent.click(input, { position: { x: 2, y: 4 } })
+    expect(input.selectionStart).toBe(0)
+  })
+
+  it('keeps an item undraggable once disabled after a press on its field', async () => {
+    const { rerender } = render(
+      <Sortable items={['a']} onReorder={() => {}} label='fields'>
+        <Sortable.Item value='a' label='a' dragFrom='item'>
+          <input aria-label='Rename a' />
+        </Sortable.Item>
+      </Sortable>
+    )
+    const field = screen.getByRole('textbox', { name: 'Rename a' })
+    await userEvent.click(field)
+    rerender(
+      <Sortable items={['a']} onReorder={() => {}} label='fields' disabled>
+        <Sortable.Item value='a' label='a' dragFrom='item'>
+          <input aria-label='Rename a' />
+        </Sortable.Item>
+      </Sortable>
+    )
+    expect(
+      field.closest('[data-slot="sortable-item"]')!.hasAttribute('draggable')
+    ).toBe(false)
   })
 })

@@ -14,7 +14,8 @@ describe('emailCanvasStyle', () => {
       '--email-theme-border': defaultEmailTheme.border,
       '--email-theme-tint': defaultEmailTheme.tint,
       '--email-theme-divider': defaultEmailTheme.divider,
-      '--email-theme-font-family': defaultEmailTheme.fontFamily
+      '--email-theme-font-family': defaultEmailTheme.fontFamily,
+      '--email-theme-button-radius': defaultEmailTheme.buttonRadius
     })
   })
 

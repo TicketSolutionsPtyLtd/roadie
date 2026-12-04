@@ -245,7 +245,10 @@ describe('RecordTable range mode', () => {
       screen.getByRole('checkbox', { name: 'Select loaded rows' })
     )
     expect(bulkBar()).toHaveTextContent('50 selected')
-    expect(await countMenuItems(user)).toEqual(['Clear selection'])
+    expect(await countMenuItems(user)).toEqual([
+      'View selected',
+      'Clear selection'
+    ])
     unmount()
 
     render(<Ranged rowCount={5000} bulkActions={bulkActions} />)
@@ -279,7 +282,10 @@ describe('RecordTable range mode', () => {
     await user.click(
       screen.getByRole('checkbox', { name: 'Select loaded rows' })
     )
-    expect(await countMenuItems(user)).toEqual(['Clear selection'])
+    expect(await countMenuItems(user)).toEqual([
+      'View selected',
+      'Clear selection'
+    ])
   })
 
   it('runs onRetry from an inline range error too', async () => {

@@ -6,11 +6,14 @@ import { readExports } from '../../core/scripts/package-exports.mjs'
 // The package's tsconfig has no Node types, so files go through ts.sys.
 const PACKAGE_DIR = expect.getState().testPath!.replace(/\/src\/[^/]+$/, '')
 
-// Subpath-only on purpose: the illustrations are an asset set, and _snapshot is
-// Countdown's test seam.
+// Subpath-only on purpose: the illustrations are an asset set, _snapshot is
+// Countdown's test seam, and Combobox and Autocomplete each export their own
+// useFilter, Filter, and FilterOptions, where the barrel can carry only one
+// (Combobox's).
 const SUBPATH_ONLY: Record<string, string[] | 'all'> = {
   './spot-illustrations': 'all',
-  './countdown': ['_snapshot']
+  './countdown': ['_snapshot'],
+  './autocomplete': ['useFilter', 'Filter', 'FilterOptions']
 }
 
 function subpathEntries() {
@@ -21,7 +24,7 @@ function subpathEntries() {
   })
 }
 
-function exportNames(files: string[]) {
+function exportsOf(files: string[]) {
   const config = ts.getParsedCommandLineOfConfigFile(
     `${PACKAGE_DIR}/tsconfig.json`,
     {},
@@ -29,27 +32,43 @@ function exportNames(files: string[]) {
   )
   const program = ts.createProgram(files, { ...config?.options, noEmit: true })
   const checker = program.getTypeChecker()
+  // A re-export is an alias, so resolve it: the barrel and the subpath must
+  // reach the same declaration, not just share a name.
+  const resolve = (symbol: ts.Symbol) =>
+    symbol.flags & ts.SymbolFlags.Alias
+      ? checker.getAliasedSymbol(symbol)
+      : symbol
   return (file: string) => {
     const module = checker.getSymbolAtLocation(program.getSourceFile(file)!)!
-    return checker.getExportsOfModule(module).map((symbol) => symbol.name)
+    return new Map(
+      checker
+        .getExportsOfModule(module)
+        .map((symbol) => [symbol.name, resolve(symbol)])
+    )
   }
 }
 
 describe('root barrel', () => {
-  it('exports everything each component subpath exports', () => {
+  it('exports everything each component subpath exports, from the same module', () => {
     const barrel = `${PACKAGE_DIR}/src/index.tsx`
     const entries = subpathEntries()
-    const namesOf = exportNames([barrel, ...entries.map((e) => e.source)])
-    const inBarrel = new Set(namesOf(barrel))
+    const exportsIn = exportsOf([barrel, ...entries.map((e) => e.source)])
+    const inBarrel = exportsIn(barrel)
 
-    const missing = entries.flatMap(({ subpath, source }) => {
+    const problems = entries.flatMap(({ subpath, source }) => {
       const skip = SUBPATH_ONLY[subpath]
       if (skip === 'all') return []
-      return namesOf(source)
-        .filter((name) => !inBarrel.has(name) && !skip?.includes(name))
-        .map((name) => `${subpath}: ${name}`)
+      return [...exportsIn(source)].flatMap(([name, symbol]) => {
+        if (skip?.includes(name)) return []
+        const fromBarrel = inBarrel.get(name)
+        if (!fromBarrel) return [`${subpath}: ${name} is missing`]
+        if (fromBarrel !== symbol) {
+          return [`${subpath}: ${name} comes from a different module`]
+        }
+        return []
+      })
     })
 
-    expect(missing).toEqual([])
+    expect(problems).toEqual([])
   }, 60_000)
 })

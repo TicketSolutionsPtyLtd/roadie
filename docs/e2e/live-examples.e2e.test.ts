@@ -137,7 +137,7 @@ const landedOffset = async (page: Page, id: string) =>
 /** The built chunk that holds LiveRunner, found by a string only it renders. */
 async function liveRunnerChunk() {
   const dir = join(import.meta.dirname, '../out/_next/static/chunks')
-  for (const name of await readdir(dir)) {
+  for (const name of await readdir(dir, { recursive: true })) {
     if (!name.endsWith('.js')) continue
     if (
       (await readFile(join(dir, name), 'utf8')).includes('Full-width example')
@@ -282,7 +282,10 @@ describe('live examples', () => {
         width
       )
 
-      expect(await examples(page)).toMatchObject({ rendered: 1, pending: 0 })
+      // The example's code loads lazily, after the page settles.
+      await expect
+        .poll(() => examples(page))
+        .toMatchObject({ rendered: 1, pending: 0 })
       expect(await page.title()).toBe(
         'Default example, Number field | Roadie Design System'
       )

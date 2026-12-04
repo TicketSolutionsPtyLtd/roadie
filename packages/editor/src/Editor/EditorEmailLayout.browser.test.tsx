@@ -88,6 +88,8 @@ describe('Editor email layout', () => {
       }
     ])
     await userEvent.click(await screen.findByText('Lineup'))
+    // Its toolbar waits for the row to be selected.
+    await userEvent.keyboard('{Escape}{Escape}')
 
     await pickMenuItem(userEvent, {
       from: await screen.findByRole('button', { name: 'Columns: 2 columns' }),

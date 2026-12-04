@@ -397,7 +397,7 @@ describe('DashboardView small multiples that compare', () => {
     plot: {
       kind: 'small-multiples',
       by: 'venue',
-      data: ['Corner Hotel', 'Northcote Theatre'].map((venue) => ({
+      data: ['Kazoo Hollow Room', 'Echidna Gaslight Theatre'].map((venue) => ({
         venue,
         day: '2026-10-01',
         sold: 10,

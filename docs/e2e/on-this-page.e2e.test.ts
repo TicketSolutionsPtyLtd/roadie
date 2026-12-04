@@ -198,11 +198,12 @@ describe('On this page', () => {
 
   it("draws the line below the pane's scroll padding", async () => {
     const page = await open('/components/kbd/', 1280)
+    // The padding is read again when the pane resizes. Only the pane, as a
+    // window resize measures on its own.
     await withPane(page, (pane) => {
       pane.style.scrollPaddingTop = '300px'
+      pane.style.maxHeight = `${pane.clientHeight - 1}px`
     })
-    // The padding is read again when the pane resizes.
-    await page.setViewportSize({ width: 1280, height: 901 })
     await scrollTo(page, 'Keys', 340)
     expect(await activeHeading(page, 'Keys')).toBe('Keys')
   }, 60_000)

@@ -190,12 +190,32 @@ const swipe: BrowserCommand<
   await session.detach()
 }
 
-// Hydration fixtures render here, in Node, where a server has no window.
-const serverRender: BrowserCommand<[file: string, name: string]> = async (
-  { project },
-  file,
-  name
-) => {
+/** `work`, run with Node's clock stopped at `now`. */
+function at<T>(now: number, work: () => T): T {
+  const RealDate = Date
+  // Only a date made without arguments reads the clock.
+  class StoppedDate extends RealDate {
+    constructor(...args: ConstructorParameters<DateConstructor>) {
+      super(...((args.length ? args : [now]) as [number]))
+    }
+    static override now() {
+      return now
+    }
+  }
+  globalThis.Date = StoppedDate as DateConstructor
+  try {
+    return work()
+  } finally {
+    globalThis.Date = RealDate
+  }
+}
+
+// Hydration fixtures render here, in Node, where a server has no window, at
+// the moment the client is stopped at. Rendering to a string is synchronous,
+// so nothing else in Node runs while the clock is stopped.
+const serverRender: BrowserCommand<
+  [file: string, name: string, now: number]
+> = async ({ project }, file, name, now) => {
   const load = <T>(id: string) => project.import<T>(id)
   const { createElement } = await load<typeof import('react')>('react')
   const { renderToString } =
@@ -203,7 +223,7 @@ const serverRender: BrowserCommand<[file: string, name: string]> = async (
   const fixtures = await load<Record<string, ComponentType>>(
     fileURLToPath(new URL(file, SRC))
   )
-  return renderToString(createElement(fixtures[name]!))
+  return at(now, () => renderToString(createElement(fixtures[name]!)))
 }
 
 // Images served late, or never, as a slow network does, for the hydration tests.

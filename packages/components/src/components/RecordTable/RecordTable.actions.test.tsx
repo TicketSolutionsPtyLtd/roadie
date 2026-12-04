@@ -119,7 +119,7 @@ describe('RecordTable bulk actions', () => {
     reportError.mockRestore()
   })
 
-  it('acts only on selected rows the search still shows', async () => {
+  it('acts on every selected row, a hidden one too', async () => {
     const user = userEvent.setup()
     const onAction = vi.fn()
     render(<Bulk actions={[{ label: 'Export', onAction }]} />)
@@ -135,17 +135,18 @@ describe('RecordTable bulk actions', () => {
       screen.getByRole('checkbox', { name: 'Select angie McMahon 1' })
     )
     const bar = bulkBar()!
-    expect(bar).toHaveTextContent('1 selected')
+    expect(bar).toHaveTextContent('2 selected')
+    expect(bar).toHaveTextContent('1 hidden by search')
     await user.click(within(bar).getByRole('button', { name: 'Export' }))
     expect(onAction).toHaveBeenCalledWith(
       expect.objectContaining({
-        selection: { ids: ['show-3'] },
+        selection: { ids: ['show-0', 'show-3'] },
         query: expect.objectContaining({ search: 'Perth' })
       })
     )
   })
 
-  it('confirms and acts on only matching rows under a controlled query', async () => {
+  it('confirms every selected row under a controlled query, saying one is hidden', async () => {
     const user = userEvent.setup()
     const onAction = vi.fn()
     function Controlled() {
@@ -189,12 +190,13 @@ describe('RecordTable bulk actions', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Refund' }))
     const dialog = await screen.findByRole('alertdialog', {
-      name: 'Refund 1 show?'
+      name: 'Refund 2 shows?'
     })
+    expect(dialog).toHaveTextContent('Includes 1 hidden by your search.')
     await user.click(within(dialog).getByRole('button', { name: 'Refund' }))
     expect(onAction).toHaveBeenCalledWith(
       expect.objectContaining({
-        selection: { ids: ['show-3'] },
+        selection: { ids: ['show-0', 'show-3'] },
         query: expect.objectContaining({ search: 'Perth' })
       })
     )
@@ -206,7 +208,10 @@ describe('RecordTable bulk actions', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select page' }))
     expect(await countMenuItems(user)).toContain('Select all 120 shows')
     await user.click(screen.getByRole('button', { name: 'Next page' }))
-    expect(await countMenuItems(user)).toEqual(['Clear selection'])
+    expect(await countMenuItems(user)).toEqual([
+      'View selected',
+      'Clear selection'
+    ])
   })
 
   it('confirms a non-danger action that sets confirm', async () => {

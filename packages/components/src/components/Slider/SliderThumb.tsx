@@ -40,6 +40,7 @@ export function SliderThumb({
   return (
     <SliderPrimitive.Thumb
       data-slot='slider-thumb'
+      data-invalid={invalid || undefined}
       inputRef={mergedInputRef}
       aria-describedby={
         [describedBy, ariaDescribedBy].filter(Boolean).join(' ') || undefined

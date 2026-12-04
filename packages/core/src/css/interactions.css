@@ -24,12 +24,7 @@
     outline-width var(--duration-normal) var(--ease-enter),
     outline-color var(--duration-normal) var(--ease-enter);
 
-  outline: 0 solid
-    color-mix(
-      in oklch,
-      var(--color-accent-9) var(--focus-ring-opacity),
-      transparent
-    );
+  outline: 0 solid var(--focus-ring-color);
   outline-offset: 0;
 
   /* Light fields sit on neutral-2, so hover steps to neutral-3 to show at
@@ -79,11 +74,7 @@
   &[aria-invalid='true'] {
     background-color: var(--color-danger-2);
     border-color: var(--color-danger-9);
-    outline-color: color-mix(
-      in oklch,
-      var(--color-danger-9) var(--focus-ring-opacity),
-      transparent
-    );
+    outline-color: var(--focus-ring-color-danger);
   }
 
   @media (hover: hover) {
@@ -115,12 +106,7 @@
     outline-width var(--duration-normal) var(--ease-enter),
     outline-color var(--duration-normal) var(--ease-enter);
 
-  outline: 0 solid
-    color-mix(
-      in oklch,
-      var(--color-accent-9) var(--focus-ring-opacity),
-      transparent
-    );
+  outline: 0 solid var(--focus-ring-color);
   outline-offset: 0;
 
   /* Light fields sit on neutral-2, so hover steps to neutral-3 to show at
@@ -170,11 +156,7 @@
   &[aria-invalid='true'] {
     background-color: var(--color-danger-2);
     border-color: var(--color-danger-9);
-    outline-color: color-mix(
-      in oklch,
-      var(--color-danger-9) var(--focus-ring-opacity),
-      transparent
-    );
+    outline-color: var(--focus-ring-color-danger);
   }
 
   @media (hover: hover) {
@@ -257,13 +239,56 @@
   transition: var(--interactive-transition);
 
   &:focus-visible {
-    outline: var(--focus-ring-width) solid
-      color-mix(
-        in oklch,
-        var(--intent-9) var(--focus-ring-opacity),
-        transparent
-      );
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: 0;
+  }
+
+  &:is([aria-invalid='true'], [data-invalid]):focus-visible {
+    outline-color: var(--focus-ring-color-danger);
+  }
+}
+
+/* A control's own ring, such as a checkbox's box or a switch's track: none at
+   rest, so it animates in, and the ring on keyboard focus. Fields have theirs
+   in is-interactive-field, which also rings on a mouse focus. Inside an
+   is-focus-ring-within ancestor, the ancestor rings instead, so the ring never
+   shows twice. */
+@utility is-focus-ring {
+  outline: 0 solid var(--focus-ring-color);
+  outline-offset: 0;
+  transition: var(--interactive-transition);
+
+  &:is([aria-invalid='true'], [data-invalid]) {
+    outline-color: var(--focus-ring-color-danger);
+  }
+
+  &:focus-visible {
+    outline-width: var(--focus-ring-width);
+  }
+
+  :where(.is-focus-ring-within) &:focus-visible {
+    outline-width: 0;
+  }
+}
+
+/* is-focus-ring drawn on an ancestor of the focused element, such as a
+   checkbox card's row or a slider thumb around its hidden input. The focused
+   rule sets the colour as well as the width, since an is-interactive on the
+   same element sets a transparent one at rest. It ends on the element, so the
+   :has() adds nothing to the invalidation set. */
+@utility is-focus-ring-within {
+  outline: 0 solid var(--focus-ring-color);
+  outline-offset: 0;
+  transition: var(--interactive-transition);
+
+  &:has(:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 0;
+  }
+
+  &:is([aria-invalid='true'], [data-invalid]),
+  &:is([aria-invalid='true'], [data-invalid]):has(:focus-visible) {
+    outline-color: var(--focus-ring-color-danger);
   }
 }
 
@@ -279,13 +304,12 @@
   }
 
   &:focus-visible::after {
-    outline: var(--focus-ring-width) solid
-      color-mix(
-        in oklch,
-        var(--intent-9) var(--focus-ring-opacity),
-        transparent
-      );
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: calc(var(--focus-ring-width) * -1);
+  }
+
+  &:is([aria-invalid='true'], [data-invalid]):focus-visible::after {
+    outline-color: var(--focus-ring-color-danger);
   }
 }
 
@@ -389,13 +413,14 @@
     --emphasis-fill-state: var(--emphasis-fill-hover);
     --emphasis-shadow-state: var(--emphasis-shadow-hover);
     transform: var(--emphasis-lift-hover, revert-layer);
-    outline: var(--focus-ring-width) solid
-      color-mix(
-        in oklch,
-        var(--intent-9) var(--focus-ring-opacity),
-        transparent
-      );
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
     outline-offset: 0;
+  }
+
+  &:is([aria-invalid='true'], [data-invalid]):has(
+      :where([data-interactive-target]):focus-visible
+    ) {
+    outline-color: var(--focus-ring-color-danger);
   }
 
   @media (hover: hover) {

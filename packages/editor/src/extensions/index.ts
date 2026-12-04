@@ -4,12 +4,18 @@ import {
   type ComponentType,
   type ReactNode,
   createElement,
+  use,
   useEffect
 } from 'react'
 
 import type { Icon } from '@phosphor-icons/react'
 import { type Editor, Node } from '@tiptap/core'
 import { type ReactNodeViewProps, ReactNodeViewRenderer } from '@tiptap/react'
+
+import type { ListLayoutConfig } from '@oztix/roadie-components/record-list'
+import type { RecordName, RecordsField } from '@oztix/roadie-components/records'
+
+import { EditorContext } from '../Editor/EditorContext'
 
 // Roadie's own Tiptap, so an app's blocks never install or drift from it.
 /**
@@ -90,7 +96,8 @@ export function reactNodeView(component: ComponentType<EditorNodeViewProps>) {
   function EditableOnly(props: EditorNodeViewProps) {
     const { editor, updateAttributes, deleteNode } = props
     useEffect(() => listenForHistoryKeys(editor), [editor])
-    return createElement(component, {
+    const frameBlock = use(EditorContext)?.frameBlock
+    const view = createElement(component, {
       ...props,
       updateAttributes: (attributes) => {
         if (editor.isEditable) updateAttributes(attributes)
@@ -99,12 +106,50 @@ export function reactNodeView(component: ComponentType<EditorNodeViewProps>) {
         if (editor.isEditable) deleteNode()
       }
     })
+    return frameBlock ? frameBlock(props, view) : view
   }
-  return ReactNodeViewRenderer(EditableOnly)
+  // Positioned, for the label the editor draws above an app block.
+  return ReactNodeViewRenderer(EditableOnly, { className: 'relative' })
 }
 
 /** One choice in a `choice` setting. */
-export type EditorSettingOption = { value: string; label: string }
+export type EditorSettingOption = {
+  value: string
+  label: string
+  /**
+   * A bold Phosphor icon shown with its label, in the buttons or the rows.
+   * A select shows the label alone.
+   */
+  icon?: Icon
+  /**
+   * A line under its label. Once any option has one, the choice shows as a
+   * list of rows rather than buttons or a select.
+   */
+  description?: string
+}
+
+/** A record a `records` setting picks from, which it saves by `id`. */
+export type EditorRecord = { readonly id: string }
+
+/**
+ * What an app block shows in the editor in place of its view, from its
+ * attrs. Editor-only: it's never saved or sent.
+ */
+export type EditorBlockContent =
+  /** Its view, as the page will draw it. */
+  | { type: 'filled' }
+  /** A placeholder for content filled later, such as for each recipient. */
+  | {
+      type: 'dynamic'
+      /** Says how it's filled, such as "Filled per recipient". */
+      label: string
+    }
+  /** A prompt to open its settings, while it has nothing to show. */
+  | {
+      type: 'empty'
+      label: string
+      description?: string
+    }
 
 /**
  * One of a block's settings, which its Settings drawer edits as one field.
@@ -123,7 +168,11 @@ export type EditorSetting = {
       multiline?: boolean
     }
   | {
-      /** One of its options, as buttons up to three, or a select past that. */
+      /**
+       * One of its options, as buttons up to three, or a select past that, or
+       * as a list once an option has a `description`. Numeric options, such
+       * as how many to show, take the buttons too.
+       */
       type: 'choice'
       options: readonly EditorSettingOption[]
       /** The option shown chosen while the attr is unset, as the block draws it. */
@@ -151,6 +200,27 @@ export type EditorSetting = {
       itemLabel: string
       fields?: readonly EditorSetting[]
       item?: 'image' | 'action'
+      /** The most it takes. */
+      max?: number
+    }
+  | {
+      /**
+       * Records picked from a list with search, saved as their ids in the
+       * order chosen. The drawer shows the ones chosen, to remove or
+       * reorder, and Choose opens the list to pick from.
+       */
+      type: 'records'
+      /** Every record to pick from. */
+      data: readonly EditorRecord[]
+      /** What each record holds, as `RecordList` takes them. */
+      fields: readonly RecordsField[]
+      /**
+       * Which field each part of a row shows, as `RecordList` takes it. A
+       * chosen record shows its title and description.
+       */
+      row: ListLayoutConfig
+      /** What one and many are called, as in "Choose events". */
+      recordName: RecordName
       /** The most it takes. */
       max?: number
     }
@@ -185,6 +255,20 @@ export type EditorBlock = {
    * Settings, and Enter opens it on the selected block.
    */
   settings?: readonly EditorSetting[]
+  /**
+   * A short status for its label, which shows on the block while it's hovered
+   * or selected, such as "Per recipient". Editor-only: it's never saved or
+   * sent.
+   */
+  status?: (attrs: Readonly<Record<string, unknown>>) => string | undefined
+  /**
+   * What the editor shows for it, from its attrs: its view while `filled`
+   * or undefined, a placeholder while `dynamic`, or a prompt to open its
+   * settings while `empty`.
+   */
+  content?: (
+    attrs: Readonly<Record<string, unknown>>
+  ) => EditorBlockContent | undefined
 }
 
 /** One way a section can start, as a tile in the Blocks drawer and a choice in `/`. */

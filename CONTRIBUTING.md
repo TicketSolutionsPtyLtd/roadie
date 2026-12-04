@@ -76,19 +76,23 @@ Design tokens are managed in `packages/core`:
 
 ## Testing Requirements
 
-Run the full test suite before submitting:
+Run the tests for what you changed with `pnpm test:gated`, never vitest or
+`pnpm test` directly. It waits for the machine's load and runs the tests CI
+runs:
 
 ```bash
-pnpm test
+pnpm test:gated components src/components/Badge
 ```
 
-Ensure your changes pass:
+Section 5 of [`PR_WORKFLOW.md`](docs/contributing/PR_WORKFLOW.md) has every
+check to run before a PR. Ensure your changes pass:
 
-- TypeScript compilation
+- TypeScript compilation (`pnpm typecheck`)
 - Lint rules (`pnpm lint`)
-- Unit tests
-- Visual regression tests
-- Accessibility checks
+- Unit and browser tests
+- Visual regression tests, which compare screenshots only in CI or with
+  `ROADIE_VISUAL=1`
+- Accessibility checks, which run axe in the browser tests
 
 The docs site has end-to-end tests that run against its built output. Section
 5 of [`PR_WORKFLOW.md`](docs/contributing/PR_WORKFLOW.md) has the steps,

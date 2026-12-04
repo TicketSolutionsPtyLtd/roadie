@@ -1,7 +1,7 @@
 {
   "name": "@oztix/roadie-widgets",
-  "version": "3.8.0",
-  "description": "Roadie Design System widgets (core + React + Vue skins) — currently the shared cart drawer",
+  "version": "3.8.1",
+  "description": "Roadie Design System widgets: framework-agnostic logic with React and Vue skins, starting with the shared cart drawer",
   "type": "module",
   "repository": {
     "type": "git",

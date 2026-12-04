@@ -48,12 +48,12 @@ A pane in a box. Scroll it to see the body move under the sticky header.
       <Pane.Title>Midnight Frequency</Pane.Title>
     </Pane.Header>
     <List>
-      <List.Item title='General admission' description='$68.00 · on sale' chevron />
-      <List.Item title='Early bird' description='$54.00 · sold out' chevron />
-      <List.Item title='VIP booth' description='$180.00 · 6 remaining' chevron />
-      <List.Item title='Group of 6' description='$360.00 · on sale' chevron />
-      <List.Item title='Accessible seating' description='$68.00 · on sale' chevron />
-      <List.Item title='Companion' description='$0.00 · on request' chevron />
+      <List.Item title='General admission' description='$68.00 · on sale' href='#' />
+      <List.Item title='Early bird' description='$54.00 · sold out' href='#' />
+      <List.Item title='VIP booth' description='$180.00 · 6 remaining' href='#' />
+      <List.Item title='Group of 6' description='$360.00 · on sale' href='#' />
+      <List.Item title='Accessible seating' description='$68.00 · on sale' href='#' />
+      <List.Item title='Companion' description='$0.00 · on request' href='#' />
       <List.Item title='Doors' description='7:00 pm' />
       <List.Item title='Support act' description='The Paper Kites' />
     </List>
@@ -173,7 +173,7 @@ function Composed() {
         </Pane.Header>
         <List>
           {shown.map((row) => (
-            <List.Item key={row} title={row} chevron />
+            <List.Item key={row} title={row} href='#' />
           ))}
         </List>
         {shown.length === 0 ? (
@@ -405,7 +405,7 @@ function Columns() {
           </Pane.Header>
           <List>
             {tiers.map((tier) => (
-              <List.Item key={tier.title} title={tier.title} description={tier.description} chevron />
+              <List.Item key={tier.title} title={tier.title} description={tier.description} href='#' />
             ))}
           </List>
         </Pane>
@@ -526,9 +526,9 @@ function Tickets({ ready }) {
   use(ready)
   return (
     <List>
-      <List.Item title='General admission' description='$68.00 · on sale' chevron />
-      <List.Item title='Early bird' description='$54.00 · sold out' chevron />
-      <List.Item title='VIP booth' description='$180.00 · 6 remaining' chevron />
+      <List.Item title='General admission' description='$68.00 · on sale' href='#' />
+      <List.Item title='Early bird' description='$54.00 · sold out' href='#' />
+      <List.Item title='VIP booth' description='$180.00 · 6 remaining' href='#' />
     </List>
   )
 }

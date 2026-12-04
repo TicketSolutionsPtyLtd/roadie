@@ -141,10 +141,10 @@ describe('Editor with the email preset', () => {
       '|',
       'Centre',
       '|',
-      'Import HTML or MJML',
-      '|',
       'Undo',
-      'Redo'
+      'Redo',
+      // Import is in More, which shows whatever fits.
+      'More'
     ])
 
     await userEvent.click(screen.getByRole('button', { name: /^Block type/ }))

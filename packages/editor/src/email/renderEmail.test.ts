@@ -7,6 +7,7 @@ import type {
   StoredEmailContent
 } from '../schema'
 import { defaultEmailTheme, renderEmail } from './index'
+import { STRONG_BUTTON_CLASS } from './strongButton'
 
 const text = (value: string, marks?: JSONContent['marks']): JSONContent => ({
   type: 'text',
@@ -139,12 +140,13 @@ describe('renderEmail', () => {
           }
         )
       )
-      // Each block's cell opens with its alignment, then its padding.
+      // Each block's cell opens with its alignment, a strong button's class, then
+      // its padding.
       const cellOf = (label: string) =>
         html.slice(0, html.indexOf(label)).split('style="font-size:0px;').at(-2)
-      expect(cellOf('Centred')).toMatch(/align="center" $/)
-      expect(cellOf('Right')).toMatch(/align="right" $/)
-      expect(cellOf('Full')).toMatch(/align="left" $/)
+      expect(cellOf('Centred')).toMatch(/align="center" (class="[\w-]+" )?$/)
+      expect(cellOf('Right')).toMatch(/align="right" (class="[\w-]+" )?$/)
+      expect(cellOf('Full')).toMatch(/align="left" (class="[\w-]+" )?$/)
       expect(
         html.slice(html.lastIndexOf('<table', html.indexOf('Full')))
       ).toMatch(/^<table[^>]*width:100%/)
@@ -186,6 +188,50 @@ describe('renderEmail', () => {
       expect(subtle).toContain('background:#eeeeee')
       expect(subtle).toContain('color:#222222')
       expect(subtle).not.toContain('border:1px')
+    })
+
+    it('renders every button as a pill 48px tall, as Roadie draws a large button', async () => {
+      const { html } = await renderEmail(email(button(tickets)))
+      const link = html.slice(
+        html.lastIndexOf('<a', html.indexOf('Get tickets'))
+      )
+      expect(link).toContain('border-radius:9999px')
+      expect(link).toContain('line-height:24px')
+      expect(link).toContain('padding:12px 24px')
+      expect(link).toContain('font-weight:700')
+    })
+
+    it('marks a strong button, so a simulated dark mode can keep its colours', async () => {
+      const look = (emphasis: string | undefined, label: string) => ({
+        ...button(tickets, label),
+        attrs: { href: tickets, ...(emphasis && { emphasis }) }
+      })
+      const { html } = await renderEmail(
+        email(
+          look(undefined, 'Strong'),
+          look('normal', 'Normal'),
+          look('subtle', 'Subtle')
+        )
+      )
+      // Each block's cell opens with its alignment and class, then its
+      // padding.
+      const cellOf = (label: string) =>
+        html.slice(0, html.indexOf(label)).split('style="font-size:0px;').at(-2)
+      expect(cellOf('Strong')).toMatch(
+        new RegExp(`\\salign="left" class="${STRONG_BUTTON_CLASS}" $`)
+      )
+      expect(cellOf('Normal')).toMatch(/\salign="left" $/)
+      expect(cellOf('Subtle')).toMatch(/\salign="left" $/)
+    })
+
+    it('rounds buttons to the theme’s radius', async () => {
+      const { html } = await renderEmail(email(button(tickets)), {
+        theme: { buttonRadius: '6px' }
+      })
+      const link = html.slice(
+        html.lastIndexOf('<a', html.indexOf('Get tickets'))
+      )
+      expect(link).toContain('border-radius:6px')
     })
 
     it('renders an image at its width, or filling its column', async () => {

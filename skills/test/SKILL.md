@@ -61,14 +61,38 @@ never `vitest` or the whole suite directly. In Roadie that's
 as `components`, not the npm name) and the path, relative to the package or
 the repo, is a file or folder; a missing path exits 2, and one no test covers
 exits 1. It waits for load and runs Chromium only; add `--all-browsers` for
-WebKit and Firefox too, or `--browsers=firefox` for one engine. A repo without a runner follows its own load rule and
-runs `vitest run <file>`. Before pushing, follow
-the host workflow and let the hooks and CI run the rest. In Roadie, the
-pre-push hook runs the browser tests beside the change in Chromium, Firefox,
-and WebKit. The run `gh pr ready` starts is Chromium only, and WebKit and
-Firefox run on `main` and nightly, so a browser test that covers CSS or an
-engine difference wants the `full-browsers` label on the PR (PR workflow
-sections 5 and 7).
+WebKit and Firefox too, or `--browsers=firefox` for one engine. A repo
+without a runner follows its own load rule and runs `vitest run <file>`.
+Before pushing, follow the host workflow and let the hooks and CI run the
+rest. In Roadie, the pre-push hook runs the browser tests beside the change
+in Chromium, Firefox, and WebKit. The run `gh pr ready` starts is Chromium
+only, and WebKit and Firefox run on `main` and nightly, so a browser test
+that covers CSS or an engine difference wants the `full-browsers` label on
+the PR (PR workflow sections 5 and 7).
+
+### Edge states
+
+Where the change has state or a gesture, test each of these that applies in
+the same change as the main path, one at a time after it, rather than leave
+them for review to find:
+
+- **Controlled and uncontrolled.** Each stateful prop works both ways, and a
+  rule such as a limit holds in both (a controlled select all still stops at
+  `selectionLimit`).
+- **During a gesture.** Mid-drag, mid-press, or mid-animation, the data
+  changes, the item turns disabled or read-only, it unmounts, or another
+  pointer cancels. Each ends the gesture with nothing left held or
+  highlighted.
+- **Read-only.** Every way to change it is closed, settings and menus too.
+- **Focus after a toggle.** Show all, a view switch, or a panel closing
+  leaves focus on something visible, never `body`.
+- **Selected but hidden.** An action reaches the selected records a search or
+  filter hides, and says how many.
+- **A parent reset.** A parent clearing or replacing the state (the
+  selection, the scope, the open step) resets what depends on it.
+- **A measuring copy.** A hidden copy that measures an element takes its
+  classes from the same constant as the real one, or it measures another
+  width.
 
 ## 4. Tests that lie
 

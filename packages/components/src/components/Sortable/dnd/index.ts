@@ -220,18 +220,27 @@ export function sortableDraggable({
     onDragStart: () => onDraggingChange(true),
     onDrop: () => onDraggingChange(false)
   })
-  if (handle) return drag
-  // A link or image inside drags itself, which the item ignores, so a press
-  // on one hands the drag to the item until the next press. Clicks still
-  // follow the link.
+  // Firefox puts a field's caret at its end, and won't select its text, while
+  // the item around it is draggable, so a press on a field stops the item
+  // being draggable until the next press. Without a handle, a link or image
+  // inside drags itself, which the item ignores, so a press on one hands the
+  // drag to the item until the next press. Clicks still follow the link.
   const lent = new Set<HTMLElement>()
+  let fieldPressed = false
   const giveBack = () => {
     for (const inner of lent) inner.removeAttribute('draggable')
     lent.clear()
+    if (fieldPressed) element.draggable = true
+    fieldPressed = false
   }
   const press = (event: PointerEvent) => {
     giveBack()
     const target = event.target instanceof Element ? event.target : null
+    if (target?.closest(FIELDS)) {
+      element.draggable = false
+      fieldPressed = true
+    }
+    if (handle) return
     onControl = Boolean(
       target?.closest(CONTROLS) &&
       !target.closest('[data-slot="sortable-handle"]')
@@ -246,14 +255,16 @@ export function sortableDraggable({
   }
   element.addEventListener('pointerdown', press, { capture: true })
   return () => {
-    drag()
     element.removeEventListener('pointerdown', press, { capture: true })
+    // First, so the item's own draggable goes with the registration.
     giveBack()
+    drag()
   }
 }
 
-const CONTROLS =
-  'button, input, select, textarea, [contenteditable=""], [contenteditable="true"], [role="menuitem"]'
+const FIELDS =
+  'input, select, textarea, [contenteditable=""], [contenteditable="true"]'
+const CONTROLS = `button, [role="menuitem"], ${FIELDS}`
 
 /** A drop on one of this list's items, or on its drop zone (`target: null`). */
 export type SortableDrop =

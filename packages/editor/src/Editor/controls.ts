@@ -248,7 +248,7 @@ const history = [undo, redo] as const
 
 const inserts = [divider, image, embed, table] as const
 
-const importSource: EditorControl = {
+export const importSource: EditorControl = {
   label: 'Import HTML or MJML',
   icon: FileCodeIcon,
   run: (_editor, ui) => ui.importSource?.(),
@@ -332,14 +332,17 @@ export const presetControls: Record<Preset, readonly EditorToolbarItem[]> = {
     SEPARATOR,
     ...history
   ],
-  email: [
-    ...floatingControls.email,
-    SEPARATOR,
-    preview,
-    importSource,
-    SEPARATOR,
-    ...history
-  ]
+  // Preview has its own labelled button at the bar's end, and Import sits
+  // in More, so the bar holds only editing controls.
+  email: [...floatingControls.email, SEPARATOR, ...history]
+}
+
+/** The docked bar's controls that only ever show in its More menu. */
+export const moreControls: Record<Preset, readonly EditorControl[]> = {
+  basic: [],
+  rich: [],
+  blocks: [],
+  email: [importSource]
 }
 
 const imageSettings: EditorControl = {

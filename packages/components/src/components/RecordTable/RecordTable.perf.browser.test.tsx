@@ -345,9 +345,14 @@ describe('RecordTable narrow rows, CPU 4x', () => {
       await measureFrames((index) => index === 0 && checkbox.click(), {
         frames: 60
       }),
-      { longestTask: 50, knownMiss: 'INNO-1528' }
+      { longestTask: 50 }
     )
     expect(checkbox.getAttribute('aria-checked')).toBe('true')
+    expect(
+      container.querySelector(
+        '[data-slot="record-table-head"] [data-slot="records-bulk-actions"]'
+      )
+    ).not.toBeNull()
   })
 
   // A re-flowed table's bar takes its sticky header row.
@@ -384,7 +389,7 @@ describe('RecordTable narrow rows, CPU 4x', () => {
     await expectFrameBudget(
       'RecordTable, re-flowed rows under the bulk bar, scroll',
       await measureFrames(scrollBy(box)),
-      { longestTask: 50, knownMiss: 'INNO-1528' }
+      { longestTask: 50 }
     )
   })
 

@@ -42,6 +42,7 @@ A bottom sheet. `Drawer.Content` collapses the underlying `Portal`, `Backdrop`, 
             title={org.name}
             description={`${org.members} ${org.members === 1 ? 'member' : 'members'}`}
             current={org.current}
+            href='#'
             chevron={false}
             leading={
               <IconTile intent='accent'>
@@ -102,9 +103,9 @@ const sides = {
     title: 'Menu',
     body: (
       <List emphasis='subtler'>
-        <List.Item title='Home' leading={<HouseIcon weight='bold' className='size-5' />} current />
-        <List.Item title='Tickets' leading={<TicketIcon weight='bold' className='size-5' />} />
-        <List.Item title='Account' leading={<UserCircleIcon weight='bold' className='size-5' />} />
+        <List.Item title='Home' href='#' chevron={false} leading={<HouseIcon weight='bold' className='size-5' />} current />
+        <List.Item title='Tickets' href='#' chevron={false} leading={<TicketIcon weight='bold' className='size-5' />} />
+        <List.Item title='Account' href='#' chevron={false} leading={<UserCircleIcon weight='bold' className='size-5' />} />
       </List>
     )
   },
@@ -118,8 +119,8 @@ const sides = {
           <Field.Input type='search' placeholder='Artists, venues and events' />
         </Field>
         <List emphasis='subtler'>
-          <List.Item title='Corduroy Lagoon Sessions' description='Recent search' />
-          <List.Item title='Opal Harpoon Room' description='Recent search' />
+          <List.Item title='Corduroy Lagoon Sessions' description='Recent search' href='#' />
+          <List.Item title='Opal Harpoon Room' description='Recent search' href='#' />
         </List>
       </div>
     )

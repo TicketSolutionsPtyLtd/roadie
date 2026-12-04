@@ -127,7 +127,7 @@ import { Fieldset } from '@oztix/roadie-components/fieldset'
 ```bash
 pnpm --filter @oztix/roadie-components build   # tsdown and the manifest
 pnpm turbo check:package --filter=@oztix/roadie-components   # check:dts, attw, Node ESM, and the tarball
-pnpm --filter @oztix/roadie-components test    # all tests, including the new Compound.test.tsx
+pnpm test:gated components src/components/{Name}   # its unit and browser tests, including the new Compound.test.tsx
 pnpm --filter @oztix/roadie-components typecheck
 pnpm --filter @oztix/roadie-components lint
 pnpm test:gated components src/components/{Name} --perf   # the frame test, if it has one

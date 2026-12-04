@@ -4,13 +4,13 @@ import { cva } from 'class-variance-authority'
 //
 //   `hidden`:  slides are clipped at the viewport edge. Classic behaviour.
 //   `visible`: slides can extend indefinitely. Useful on wide screens
-//               where you deliberately want peeking slides to remain fully
-//               rendered in the margin area.
+//              where you deliberately want peeking slides to remain fully
+//              rendered in the margin area.
 //   `subtle`:  the default. Slides bleed past the viewport edges by the
-//               same amount as the inner gutter, and fade to the page
-//               background via `::before` / `::after` gradient overlays.
-//               Gives the scroll hint of `visible` without the reading
-//               noise of half-clipped cards at the edges.
+//              same amount as the inner gutter, and fade to the page
+//              background via `::before` / `::after` gradient overlays.
+//              Gives the scroll hint of `visible` without the reading
+//              noise of half-clipped cards at the edges.
 //
 // Horizontal subtle bleeds with `-mx-4 px-4` (sm+: `-mx-6 px-6`); the
 // gradients cover those padding strips. Vertical subtle is the same idea
@@ -18,7 +18,7 @@ import { cva } from 'class-variance-authority'
 // the ring width, since they paint above the track's inset ring.
 //
 // The `-my-4 py-4` on horizontal preserves the small vertical overflow
-// bleed needed to let `shadow-md` (~6–10px) escape the viewport box on
+// bleed needed to let `shadow-md` (~6 to 10px) escape the viewport box on
 // `Card` slides without the clip region eating the tint.
 export const carouselContentVariants = cva(
   'relative is-focusable focus-visible:-outline-offset-(--focus-ring-width)',
