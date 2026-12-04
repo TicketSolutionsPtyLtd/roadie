@@ -107,6 +107,23 @@ describe('Calendar keyboard', () => {
     expect(document.activeElement).toHaveAttribute('tabindex', '0')
   })
 
+  it.each([
+    ['{ArrowLeft}', '2027-03-11'],
+    ['{ArrowRight}', '2027-03-09']
+  ])(
+    'reads %s by what it points at in a right-to-left container',
+    async (keys, expected) => {
+      render(
+        <div dir='rtl'>
+          <Calendar today={TODAY} />
+        </div>
+      )
+      await tabIntoGrid()
+      await userEvent.keyboard(keys)
+      expect(focused()).toBe(expected)
+    }
+  )
+
   it('crosses into the next month a day at a time, skipping nothing', async () => {
     render(<Calendar today='2027-03-30' showOutsideDays />)
     await tabIntoGrid()

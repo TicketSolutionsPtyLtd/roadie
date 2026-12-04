@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 
+import { DirectionProvider } from '@base-ui/react/direction-provider'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import {
   afterAll,
@@ -283,6 +284,129 @@ describe('Sortable drag and drop', () => {
   it('shows a grab cursor on the handle', () => {
     render(<Columns />)
     expect(getComputedStyle(handle('Date')).cursor).toBe('grab')
+  })
+})
+
+/** A row of chips, read in `direction`. */
+function Row({
+  onReorder,
+  direction = 'ltr'
+}: {
+  onReorder?: Reorder
+  direction?: 'ltr' | 'rtl'
+}) {
+  const [items, setItems] = useState(['A', 'B', 'C', 'D'])
+  return (
+    <DirectionProvider direction={direction}>
+      <div dir={direction}>
+        <Sortable
+          items={items}
+          label='chips'
+          orientation='horizontal'
+          onReorder={(next, move) => {
+            setItems(next)
+            onReorder?.(next, move)
+          }}
+        >
+          <ul className='flex gap-2'>
+            {items.map((value) => (
+              <Sortable.Item
+                key={value}
+                value={value}
+                label={value}
+                render={<li className='flex w-24 items-center gap-1' />}
+              >
+                <Sortable.Handle />
+                {value}
+              </Sortable.Item>
+            ))}
+          </ul>
+        </Sortable>
+      </div>
+    </DirectionProvider>
+  )
+}
+
+/** Moves the held pointer to `fraction` of the way across an item. */
+async function hoverAcross(element: Element, fraction: number) {
+  const box = element.getBoundingClientRect()
+  await commands.pointer([
+    {
+      type: 'move',
+      x: box.left + box.width * fraction,
+      y: box.top + box.height / 2,
+      steps: 6
+    }
+  ])
+}
+
+describe('Sortable across a row', () => {
+  it('drops after the item whose right half it is over', async () => {
+    const onReorder = vi.fn<Reorder>()
+    render(<Row onReorder={onReorder} />)
+    await startDrag('A')
+    await hoverAcross(item('C'), 0.8)
+    await drop()
+    await waitFor(() =>
+      expect(onReorder).toHaveBeenCalledWith(['B', 'C', 'A', 'D'], {
+        value: 'A',
+        from: 0,
+        to: 2
+      })
+    )
+  })
+
+  it('reads the right half as before the item in right to left', async () => {
+    const onReorder = vi.fn<Reorder>()
+    render(<Row onReorder={onReorder} direction='rtl' />)
+    await startDrag('A')
+    await hoverAcross(item('C'), 0.8)
+    await drop()
+    await waitFor(() =>
+      expect(onReorder).toHaveBeenCalledWith(['B', 'A', 'C', 'D'], {
+        value: 'A',
+        from: 0,
+        to: 1
+      })
+    )
+  })
+})
+
+describe('Sortable lists that are not connected', () => {
+  it('draws no line and moves nothing on a drop into the other list', async () => {
+    const first = vi.fn<Reorder>()
+    const second = vi.fn<Reorder>()
+    render(
+      <>
+        <Columns onReorder={first} />
+        <Columns initial={['Venue', 'Tickets']} onReorder={second} />
+      </>
+    )
+    const edges: string[] = []
+    // Only the other list's rows: the pointer crosses its own on the way.
+    const observer = new MutationObserver((records) =>
+      records.forEach(({ target }) => {
+        const edge = (target as Element).getAttribute('data-drop-edge')
+        if (edge) edges.push(`${(target as Element).textContent} ${edge}`)
+      })
+    )
+    observer.observe(screen.getAllByRole('list')[1]!, {
+      subtree: true,
+      attributeFilter: ['data-drop-edge']
+    })
+    onTestFinished(() => observer.disconnect())
+    await startDrag('Date')
+    await waitFor(() => expect(item('Date')).toHaveAttribute('data-dragging'))
+    await hover(item('Venue'), 0.8)
+    await hover(item('Tickets'), 0.2)
+    await drop()
+    await waitFor(() =>
+      expect(item('Date')).not.toHaveAttribute('data-dragging')
+    )
+    expect(edges).toEqual([])
+    expect(first).not.toHaveBeenCalled()
+    expect(second).not.toHaveBeenCalled()
+    expect(order()).toEqual([...COLUMNS, 'Venue', 'Tickets'])
   })
 })
 

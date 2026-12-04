@@ -612,6 +612,16 @@ describe('Calendar', () => {
     expect(day(TODAY)).toHaveAttribute('tabindex', '-1')
   })
 
+  it("keeps the range preview in the month a parent won't turn", async () => {
+    render(<Calendar mode='range' today={TODAY} month='2027-03-01' />)
+    act(() => day('2027-03-30').focus())
+    await userEvent.keyboard('{Enter}{ArrowRight}{ArrowRight}')
+    expect(day('2027-03-31')).toHaveFocus()
+    expect(day('2027-03-31')).toHaveAttribute('data-range-preview')
+    // The preview ends on the day that has focus, not the one past the turn.
+    expect(day('2027-03-31')).toHaveAttribute('data-range-end')
+  })
+
   it('drops a waiting focus request when focus moves to another control', async () => {
     function Deferred() {
       const [month, setMonth] = useState('2027-03-01')
@@ -1245,6 +1255,26 @@ describe('Calendar week view', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Next week' }))
     expect(shownDays()[0]).toBe('2027-04-05')
     await userEvent.click(screen.getByRole('button', { name: 'Month' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Week' }))
+    expect(shownDays()[0]).toBe('2027-04-05')
+  })
+
+  it('keeps the turned week when a disabled day is pressed in month view', async () => {
+    render(
+      <Calendar
+        today='2027-03-04'
+        defaultView='week'
+        views={['week', 'month']}
+        disabled={['2027-04-14']}
+      />
+    )
+    for (let i = 0; i < 5; i++)
+      await userEvent.click(screen.getByRole('button', { name: 'Next week' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Month' }))
+    const disabledDay = document.querySelector<HTMLElement>(
+      '[data-date="2027-04-14"]'
+    )!
+    await userEvent.click(disabledDay)
     await userEvent.click(screen.getByRole('button', { name: 'Week' }))
     expect(shownDays()[0]).toBe('2027-04-05')
   })
