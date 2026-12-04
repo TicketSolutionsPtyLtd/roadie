@@ -714,7 +714,10 @@ describe('Records server search with a slow router', () => {
           setView(next)
         }
       })
-      kept ??= records.setSearch
+      const [first] = React.useState(() => records.setSearch)
+      React.useEffect(() => {
+        kept = first
+      }, [first])
       return (
         <button
           type='button'
@@ -754,7 +757,10 @@ describe('Records server search with a slow router', () => {
           setView(next)
         }
       })
-      kept ??= records.setSearch
+      const [first] = React.useState(() => records.setSearch)
+      React.useEffect(() => {
+        kept = first
+      }, [first])
       return (
         <button
           type='button'
