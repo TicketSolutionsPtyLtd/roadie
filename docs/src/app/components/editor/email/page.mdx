@@ -643,14 +643,15 @@ locked block as it would any other, its link variables included.
         { type: 'paragraph', content: [{ type: 'text', text: 'The gates open at Jumbuck Orchard Park at 11am on Saturday 14 March.' }] },
         {
           type: 'section',
-          attrs: { lock: 'remove' },
+          attrs: { lock: 'remove', look: 'tint' },
           content: [
-            { type: 'paragraph', content: [{ type: 'text', text: 'Ochre Kite Presents, Jumbuck Orchard Park, Brisbane' }] },
+            { type: 'paragraph', attrs: { align: 'center' }, content: [{ type: 'text', text: 'Ochre Kite Presents, Jumbuck Orchard Park, Brisbane' }] },
             {
               type: 'paragraph',
-              attrs: { lock: 'all' },
+              attrs: { lock: 'all', align: 'center' },
               content: [
-                { type: 'text', text: 'You’re getting this email because you bought tickets on Oztix. ' },
+                { type: 'text', text: 'You’re getting this email because you bought tickets on Oztix.', marks: [{ type: 'italic' }] },
+                { type: 'hardBreak' },
                 { type: 'text', text: 'Unsubscribe', marks: [{ type: 'link', attrs: { variable: 'unsubscribe_url' } }] }
               ]
             }
