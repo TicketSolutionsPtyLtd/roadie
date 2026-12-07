@@ -1,3 +1,5 @@
+import { LOCKABLE } from './lock'
+
 /**
  * What a node holds: one or more blocks, a paragraph then blocks, one or more
  * paragraphs, inline content, one or more list items, one or more table rows,
@@ -111,12 +113,25 @@ function withIds(nodes: Record<string, NodeShape>) {
 
 // Mirrors each preset's Tiptap schema without loading Tiptap, so `migrate`
 // runs anywhere; presets.test.ts keeps the two in step.
+// A lock is saved on any of the email's blocks; `placedLocks` keeps it only
+// where it holds.
+function lockable(nodes: Record<string, NodeShape>) {
+  return Object.fromEntries(
+    Object.entries(nodes).map(([name, shape]) => [
+      name,
+      (LOCKABLE as readonly string[]).includes(name)
+        ? { ...shape, attrs: ['lock', ...(shape.attrs ?? [])] }
+        : shape
+    ])
+  )
+}
+
 export const presetShapes = {
   basic: { nodes: basicNodes, marks },
   rich: { nodes: richNodes, marks },
   blocks: { nodes: withIds(richNodes), marks },
   email: {
-    nodes: {
+    nodes: lockable({
       ...basicNodes,
       doc: {
         content: 'blocks',
@@ -152,7 +167,7 @@ export const presetShapes = {
       spacer: { content: 'none', attrs: ['height', 'showWhen'] },
       horizontalRule: { content: 'none', attrs: ['showWhen'] },
       variable: { inline: true, content: 'none', attrs: ['key', 'fallback'] }
-    },
+    }),
     marks: { ...marks, link: ['href', 'variable'] },
     httpsImages: true
   }

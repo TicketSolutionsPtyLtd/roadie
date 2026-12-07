@@ -16,6 +16,7 @@ import {
 } from './emailAttrs'
 import { RichHeading } from './headings'
 import { Image } from './image'
+import { LOCKABLE } from './lock'
 import { showWhenRule } from './showWhen'
 
 // Text blocks stay in StarterKit's `block` group, so a list item, which holds
@@ -141,6 +142,25 @@ const TextAlign = Extension.create({
     }
   ]
 })
+// Saved in the value only: HTML never carries a lock, so a copy pasted back
+// in is an ordinary block, and a paste can't add a second locked footer.
+const Lock = Extension.create({
+  name: 'lock',
+  addGlobalAttributes: () => [
+    {
+      types: [...LOCKABLE],
+      attributes: {
+        lock: {
+          default: undefined,
+          rendered: false,
+          parseHTML: () => undefined,
+          keepOnSplit: false
+        }
+      }
+    }
+  ]
+})
+
 export const Column = layoutNode(
   'column',
   undefined,
@@ -426,6 +446,7 @@ export const email: Extensions = [
   }),
   EmailDoc,
   RichHeading,
+  Lock,
   TextAlign,
   EmailLink,
   Section,
