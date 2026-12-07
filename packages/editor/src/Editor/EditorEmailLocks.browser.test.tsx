@@ -135,13 +135,17 @@ function clipboard(type: 'copy' | 'paste', data: DataTransfer) {
 }
 
 async function openSectionMenu() {
-  await clickIntoEditor(
+  await userEvent.hover(
     await screen.findByText('Ochre Kite Presents, Brisbane')
   )
-  await userEvent.keyboard(`{${MOD}>}/{/${MOD}}`)
-  const menu = await screen.findByRole('menu')
-  await userEvent.click(within(menu).getByRole('menuitem', { name: /Section/ }))
-  return screen.findByRole('menu')
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Block actions' })
+  )
+  await pickMenuItem(userEvent, { item: 'Select section', staysOpen: true })
+  await waitFor(() =>
+    expect(screen.getByRole('menu')).toHaveTextContent('Section')
+  )
+  return screen.getByRole('menu')
 }
 
 describe('Editor email locks', () => {
@@ -161,6 +165,18 @@ describe('Editor email locks', () => {
     // The paragraph, then the section holding it.
     await userEvent.keyboard('{Escape}{Escape}{Delete}{Backspace}')
     await expectFooterKept(onValueChange)
+  })
+
+  it('keeps a locked footer in place through the move and duplicate keys', async () => {
+    const onValueChange = renderEmail()
+    await clickIntoEditor(
+      await screen.findByText('Ochre Kite Presents, Brisbane')
+    )
+    await userEvent.keyboard(
+      `{Escape}{Escape}{${MOD}>}{Shift>}{ArrowUp}{/Shift}{/${MOD}}{${MOD}>}d{/${MOD}}`
+    )
+    await expectFooterKept(onValueChange)
+    expect(saved(onValueChange)).toHaveLength(3)
   })
 
   it('keeps the frozen line when Delete runs from the line before it', async () => {
@@ -204,13 +220,15 @@ describe('Editor email locks', () => {
 
   it('offers no Show to for a footer that stays', async () => {
     renderEmail()
-    await clickIntoEditor(
-      await screen.findByText('Ochre Kite Presents, Brisbane')
+    const menu = await openSectionMenu()
+    await userEvent.click(
+      within(menu).getByRole('menuitem', { name: 'Settings' })
     )
-    await userEvent.keyboard('{Escape}{Escape}{Enter}')
-    const settings = await screen.findByRole('dialog', { name: /Section/ })
-    expect(within(settings).queryByText('Show to')).toBeNull()
+    const settings = await screen.findByRole('dialog', {
+      name: 'Section settings'
+    })
     expect(within(settings).getByText('Look')).toBeVisible()
+    expect(within(settings).queryByText('Show to')).toBeNull()
   })
 
   it('labels a locked section in its toolbar', async () => {

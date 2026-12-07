@@ -88,7 +88,7 @@ import { BlockKeys } from './blockSelection'
 import type { EditorControlUi } from './controls'
 import { emailCanvasStyle } from './emailCanvas'
 import { withEmailEditing } from './emailEditing'
-import { LOAD_VALUE } from './emailLocks'
+import { LOAD_VALUE, frozenAt } from './emailLocks'
 import { emailSectionSettings } from './emailSectionSettings'
 import { EmbedPaste } from './embedPaste'
 import { EmptyLineHint } from './emptyLineHint'
@@ -515,7 +515,7 @@ export function EditorEngine({
   const editorRef = useRef<TiptapEditor | null>(null)
   const editSettingsAt = (pos: number) => {
     const current = editorRef.current
-    if (!current?.isEditable) return
+    if (!current?.isEditable || frozenAt(current.state.doc, pos)) return
     current.view.dispatch(
       current.state.tr.setSelection(
         NodeSelection.create(current.state.doc, pos)

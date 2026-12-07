@@ -28,14 +28,32 @@ export function holdsLock(node: PMNode | null | undefined): boolean {
   return held
 }
 
-/** Whether the block at `pos`, or one holding it, is frozen. */
-export function frozenAt(doc: PMNode, pos: number): boolean {
-  const $pos = doc.resolve(Math.min(pos, doc.content.size))
+/** Whether a block holding `pos` is frozen. */
+export function insideFrozen(doc: PMNode, pos: number): boolean {
+  const $pos = doc.resolve(Math.max(0, Math.min(pos, doc.content.size)))
   for (let depth = $pos.depth; depth > 0; depth--) {
     if (lockAt($pos.node(depth)) === 'all') return true
   }
-  return lockAt(doc.nodeAt(pos)) === 'all'
+  return false
 }
+
+/**
+ * Whether the blocks from `from` to `to` must stay where they are: one is
+ * locked or holds a lock, or a frozen block holds them.
+ */
+export function pinnedBetween(doc: PMNode, from: number, to: number) {
+  let pinned = insideFrozen(doc, from)
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (pinned) return false
+    if (pos >= from && pos + node.nodeSize <= to && lockAt(node)) pinned = true
+    return !pinned
+  })
+  return pinned
+}
+
+/** Whether the block starting at `pos`, or one holding it, is frozen. */
+export const frozenAt = (doc: PMNode, pos: number) =>
+  lockAt(doc.nodeAt(pos)) === 'all' || insideFrozen(doc, pos)
 
 function lockedBlocks(doc: PMNode) {
   const blocks: PMNode[] = []

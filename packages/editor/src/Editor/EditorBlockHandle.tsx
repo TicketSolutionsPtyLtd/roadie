@@ -80,6 +80,7 @@ import {
   moveRange,
   selectedBlocks
 } from './blockSelection'
+import { frozenAt, insideFrozen, pinnedBetween } from './emailLocks'
 import { focusEditor } from './focusEditor'
 import { markMenuBlock } from './focusedBlock'
 import { useOnPhone } from './toolbarMode'
@@ -691,14 +692,22 @@ export function EditorBlockHandle({
   )
     ? (shownKinds[0] ?? null)
     : null
-  const kinds = shownKinds.every(Boolean)
-    ? TEXT_BLOCK_KINDS.filter(({ type }) => Boolean(editor.schema.nodes[type]))
-    : []
+  // A locked block, or one in a frozen block, stays where it is as it is.
+  const pinned = pinnedBetween(doc, blocks?.from ?? shown, end)
+  const kinds =
+    !pinned && shownKinds.every(Boolean)
+      ? TEXT_BLOCK_KINDS.filter(({ type }) =>
+          Boolean(editor.schema.nodes[type])
+        )
+      : []
   const blockId = blocks ? null : blockIdAt(doc, shown)
   const close = () => setMenuAt(null)
 
   const settings: BlockAction[] =
-    !blocks && onSettings && hasSettings?.(doc.nodeAt(shown)!.type.name)
+    !blocks &&
+    onSettings &&
+    !frozenAt(doc, shown) &&
+    hasSettings?.(doc.nodeAt(shown)!.type.name)
       ? [
           {
             label: 'Settings',
@@ -716,9 +725,11 @@ export function EditorBlockHandle({
       label: 'Move up',
       icon: ArrowUpIcon,
       shortcut: BLOCK_ACTION_KEYS.moveUp,
-      disabled: blocks
-        ? !canMoveRange(doc, blocks, -1)
-        : !canMoveBlock(doc, shown, -1, containers),
+      disabled:
+        pinned ||
+        (blocks
+          ? !canMoveRange(doc, blocks, -1)
+          : !canMoveBlock(doc, shown, -1, containers)),
       // Stays open on the block, so it can go up again.
       keepOpen: true,
       run: () => move(-1)
@@ -727,9 +738,11 @@ export function EditorBlockHandle({
       label: 'Move down',
       icon: ArrowDownIcon,
       shortcut: BLOCK_ACTION_KEYS.moveDown,
-      disabled: blocks
-        ? !canMoveRange(doc, blocks, 1)
-        : !canMoveBlock(doc, shown, 1, containers),
+      disabled:
+        pinned ||
+        (blocks
+          ? !canMoveRange(doc, blocks, 1)
+          : !canMoveBlock(doc, shown, 1, containers)),
       keepOpen: true,
       run: () => move(1)
     },
@@ -748,6 +761,7 @@ export function EditorBlockHandle({
       label: 'Duplicate',
       icon: CopySimpleIcon,
       shortcut: BLOCK_ACTION_KEYS.duplicate,
+      disabled: pinned,
       run: () =>
         run((pos) =>
           blocks
@@ -773,6 +787,7 @@ export function EditorBlockHandle({
     {
       label: 'Insert below',
       icon: PlusIcon,
+      disabled: insideFrozen(doc, end - 1),
       // Once the menu's let go of focus, or the insert menu would close.
       run: () => {
         // An empty line takes the `/` itself, as the add button's does.
@@ -808,6 +823,7 @@ export function EditorBlockHandle({
     icon: TrashIcon,
     shortcut: BLOCK_ACTION_KEYS.delete,
     intent: 'danger',
+    disabled: pinned,
     run: () =>
       run((pos) =>
         blocks
@@ -828,7 +844,7 @@ export function EditorBlockHandle({
       size='xs'
       emphasis='subtler'
       aria-label='Block actions'
-      draggable
+      draggable={!pinned}
       // It shows only beside the caret's block, so focus on it would
       // hide it; Mod+/ is the keyboard path.
       tabIndex={-1}
@@ -912,7 +928,7 @@ export function EditorBlockHandle({
                   chosen: kind !== null && kindLabel(each) === kindLabel(kind),
                   run: () => turn(each)
                 }))}
-                places={(menuOpen && !blocks
+                places={(menuOpen && !blocks && !pinned
                   ? movePlaces(doc, shown, containers)
                   : []
                 ).map((place) => ({
@@ -948,7 +964,7 @@ export function EditorBlockHandle({
                   if (event.key !== 'Delete' && event.key !== 'Backspace')
                     return
                   event.preventDefault()
-                  remove.run()
+                  if (!remove.disabled) remove.run()
                   close()
                 }}
                 finalFocus={handBack}
@@ -1010,6 +1026,7 @@ export function EditorBlockHandle({
                     icon={<TrashIcon weight='bold' />}
                     shortcut={remove.shortcut}
                     intent='danger'
+                    disabled={remove.disabled}
                     onClick={remove.run}
                   >
                     {remove.label}
