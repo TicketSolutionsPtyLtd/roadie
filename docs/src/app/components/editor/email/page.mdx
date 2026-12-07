@@ -604,9 +604,10 @@ An app can lock a top-level block, such as a footer that holds the
 unsubscribe link, so the email can't go out without it. Set `lock` in the
 value it passes to the editor:
 
-- **`lock: 'remove'`** keeps the block where it is. It can't be deleted,
-  moved, duplicated, or turned into another block, and a section's Settings
-  has no Show to, so everyone gets it. What's in it stays editable.
+- **`lock: 'remove'`** keeps the block in the email. It can't be deleted,
+  duplicated, or turned into another block, nor moved by its grip, menu, or
+  keys, though other blocks can still move past it. A section's Settings has
+  no Show to, so everyone gets it. What's in it stays editable.
 - **`lock: 'all'`** does the same and freezes what's in it too: no typing,
   no settings, and nothing dropped into it.
 
