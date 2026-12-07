@@ -250,6 +250,23 @@ describe('Editor email locks', () => {
     )
   })
 
+  it('keeps a top-level block that stays out of a list, where its lock would be lost', async () => {
+    const onValueChange = renderEmail(
+      email(p('Doors open 7pm'), p('Ochre Kite Presents', { lock: 'remove' }))
+    )
+    await clickIntoEditor(await screen.findByText('Ochre Kite Presents'))
+    await userEvent.click(screen.getByRole('button', { name: 'Bulleted list' }))
+    // Typed after, so a refused wrap still leaves a change to read.
+    await userEvent.keyboard('!')
+    await waitFor(() =>
+      expect(saved(onValueChange).map((block) => block.type)).toEqual([
+        'paragraph',
+        'paragraph'
+      ])
+    )
+    expect(locks(saved(onValueChange))).toEqual(['paragraph:remove'])
+  })
+
   it('offers no way to move, copy, or delete a locked footer from its menu', async () => {
     renderEmail()
     const menu = await openSectionMenu()

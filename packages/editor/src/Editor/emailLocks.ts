@@ -70,16 +70,36 @@ const sameRule = (a: PMNode, b: PMNode) =>
   JSON.stringify(b.attrs.showWhen ?? null)
 
 /**
+ * Whether every lock sits where `migrate` keeps it: on a top-level block, or
+ * `all` inside a top-level `remove` block. One anywhere else would be dropped
+ * when the value next loads.
+ */
+function locksPlaced(doc: PMNode) {
+  let placed = true
+  doc.forEach((block) => {
+    const outer = lockAt(block)
+    if (!placed || outer === 'all') return
+    block.descendants((node) => {
+      const lock = lockAt(node)
+      if (lock && (outer !== 'remove' || lock !== 'all')) placed = false
+      return placed && lock !== 'all'
+    })
+  })
+  return placed
+}
+
+/**
  * Whether `after` keeps every locked block of `before`: as many, in the same
- * order, each with its type, lock, and Show to rule, and each frozen one
- * whole. A command needn't check locks itself, as one that breaks them is
- * refused.
+ * order, each with its type, lock, and Show to rule, each frozen one whole,
+ * and each where its lock holds. A command needn't check locks itself, as
+ * one that breaks them is refused.
  */
 export function keepsLocks(before: PMNode, after: PMNode) {
   const was = lockedBlocks(before)
   const now = lockedBlocks(after)
   return (
     was.length === now.length &&
+    (locksPlaced(after) || !locksPlaced(before)) &&
     was.every((block, i) => {
       const next = now[i]!
       if (next.type !== block.type || lockAt(next) !== lockAt(block)) {
