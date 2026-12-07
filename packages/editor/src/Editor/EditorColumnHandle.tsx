@@ -27,6 +27,7 @@ import {
   moveColumn,
   moveColumnTo
 } from './blockActions'
+import { pinnedBetween } from './emailLocks'
 import { focusEditor } from './focusEditor'
 
 const HANDLE_SIZE = 24
@@ -224,7 +225,10 @@ export function EditorColumnHandle({
 
   if (shown === null || !place) return null
   const { doc } = editor.state
-  if (doc.nodeAt(shown)?.type.name !== 'column') return null
+  const node = doc.nodeAt(shown)
+  if (node?.type.name !== 'column') return null
+  // A locked column, or one in a frozen block, stays where it is as it is.
+  const pinned = pinnedBetween(doc, shown, shown + node.nodeSize)
 
   const run = (action: () => Transaction | null) => {
     const tr = action()
@@ -250,7 +254,7 @@ export function EditorColumnHandle({
   // Followed on the window from the press, so a drag that leaves the grip
   // still lands, and the grip needs no pointer capture.
   const onPointerDown = (event: React.PointerEvent<HTMLElement>) => {
-    if (event.button !== 0 || !editor.isEditable) return
+    if (event.button !== 0 || !editor.isEditable || pinned) return
     dragged.current = false
     const { pointerId, clientX: startX, clientY: startY } = event
     const { flow } = place
@@ -376,7 +380,7 @@ export function EditorColumnHandle({
               <Menu.Item
                 key={label}
                 icon={<Icon weight='bold' />}
-                disabled={!canMoveColumn(doc, shown, step)}
+                disabled={pinned || !canMoveColumn(doc, shown, step)}
                 closeOnClick={false}
                 onClick={() => move(step)}
               >
@@ -385,7 +389,7 @@ export function EditorColumnHandle({
             ))}
             <Menu.Item
               icon={<CopySimpleIcon weight='bold' />}
-              disabled={!canAddColumn(doc, shown)}
+              disabled={pinned || !canAddColumn(doc, shown)}
               onClick={() => run(() => duplicateColumn(editor.state, shown))}
             >
               Duplicate
@@ -394,7 +398,7 @@ export function EditorColumnHandle({
             <Menu.Item
               icon={<TrashIcon weight='bold' />}
               intent='danger'
-              disabled={!canRemoveColumn(doc, shown)}
+              disabled={pinned || !canRemoveColumn(doc, shown)}
               onClick={() => run(() => deleteColumn(editor.state, shown))}
             >
               Delete

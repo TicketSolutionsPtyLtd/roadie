@@ -237,6 +237,41 @@ describe('Editor email locks', () => {
     expect(await insertBelow()).toHaveAttribute('aria-disabled', 'true')
   })
 
+  it('offers no way to move, copy, or delete a frozen column', async () => {
+    const column = (text: string, lock?: string): JSONContent => ({
+      type: 'column',
+      ...(lock && { attrs: { lock } }),
+      content: [p(text)]
+    })
+    renderEmail(
+      email(p('Doors open 7pm'), {
+        type: 'section',
+        attrs: { lock: 'remove' },
+        content: [
+          {
+            type: 'columns',
+            content: [
+              column('Legal line', 'all'),
+              column('Address'),
+              column('Phone')
+            ]
+          }
+        ]
+      })
+    )
+    await userEvent.hover(await screen.findByText('Legal line'))
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Column actions' })
+    )
+    const menu = await screen.findByRole('menu')
+    for (const name of ['Move right', 'Duplicate', 'Delete']) {
+      expect(within(menu).getByRole('menuitem', { name })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+    }
+  })
+
   it('offers no Show to for a footer that stays', async () => {
     renderEmail()
     const menu = await openSectionMenu()
