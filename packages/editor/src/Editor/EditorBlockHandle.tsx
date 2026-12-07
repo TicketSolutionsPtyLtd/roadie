@@ -787,7 +787,8 @@ export function EditorBlockHandle({
     {
       label: 'Insert below',
       icon: PlusIcon,
-      disabled: insideFrozen(doc, end - 1),
+      // It lands in the block holding this one, so only a frozen holder stops it.
+      disabled: insideFrozen(doc, blocks?.from ?? shown),
       // Once the menu's let go of focus, or the insert menu would close.
       run: () => {
         // An empty line takes the `/` itself, as the add button's does.

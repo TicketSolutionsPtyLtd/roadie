@@ -218,6 +218,25 @@ describe('Editor email locks', () => {
     }
   })
 
+  it('inserts below a frozen line in a footer that stays, but not in a frozen footer', async () => {
+    const insertBelow = async () => {
+      await userEvent.hover(await screen.findByText(/You bought tickets/))
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Block actions' })
+      )
+      return within(await screen.findByRole('menu')).getByRole('menuitem', {
+        name: 'Insert below'
+      })
+    }
+    renderEmail()
+    expect(await insertBelow()).not.toHaveAttribute('aria-disabled', 'true')
+    cleanup()
+    renderEmail(
+      email(p('Doors open 7pm'), { ...footer, attrs: { lock: 'all' } })
+    )
+    expect(await insertBelow()).toHaveAttribute('aria-disabled', 'true')
+  })
+
   it('offers no Show to for a footer that stays', async () => {
     renderEmail()
     const menu = await openSectionMenu()
