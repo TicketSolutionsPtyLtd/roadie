@@ -237,6 +237,27 @@ describe('Editor email locks', () => {
     expect(await insertBelow()).toHaveAttribute('aria-disabled', 'true')
   })
 
+  it('shows no actions for a frozen image, and does for an open one', async () => {
+    const image = (lock?: string): JSONContent => ({
+      type: 'image',
+      attrs: {
+        src: 'https://example.test/poster.webp',
+        alt: lock ? 'Sponsor' : 'Poster',
+        ...(lock && { lock })
+      }
+    })
+    renderEmail(email(image(), p('Doors open 7pm'), image('all')))
+    await userEvent.click(await screen.findByRole('img', { name: 'Sponsor' }))
+    await expect(
+      screen.findByRole('toolbar', { name: 'Image actions' }, { timeout: 300 })
+    ).rejects.toThrow()
+    // The same click on an image that isn't locked shows them.
+    await userEvent.click(screen.getByRole('img', { name: 'Poster' }))
+    expect(
+      await screen.findByRole('toolbar', { name: 'Image actions' })
+    ).toBeVisible()
+  })
+
   it('offers no way to move, copy, or delete a frozen column', async () => {
     const column = (text: string, lock?: string): JSONContent => ({
       type: 'column',
