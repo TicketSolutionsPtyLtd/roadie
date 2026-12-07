@@ -1,0 +1,131 @@
+import type { JSONContent } from '@tiptap/core'
+import type { Node as PMNode } from '@tiptap/pm/model'
+import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
+
+import { Lock } from '../schema/emailPreset'
+import { type EditorLock, lockOf } from '../schema/lock'
+
+/**
+ * Set on a transaction that loads a whole value, such as a new `value` from
+ * the app, which may hold other locks or none.
+ */
+export const LOAD_VALUE = 'roadieLoadValue'
+
+export const lockAt = (
+  node: PMNode | null | undefined
+): EditorLock | undefined => lockOf(node?.attrs.lock)
+
+/** Whether a block or anything in it is locked, so it must stay put. */
+export function holdsLock(node: PMNode | null | undefined): boolean {
+  if (!node) return false
+  if (lockAt(node)) return true
+  let held = false
+  node.descendants((child) => {
+    if (lockAt(child)) held = true
+    return !held
+  })
+  return held
+}
+
+/** Whether the block at `pos`, or one holding it, is frozen. */
+export function frozenAt(doc: PMNode, pos: number): boolean {
+  const $pos = doc.resolve(Math.min(pos, doc.content.size))
+  for (let depth = $pos.depth; depth > 0; depth--) {
+    if (lockAt($pos.node(depth)) === 'all') return true
+  }
+  return lockAt(doc.nodeAt(pos)) === 'all'
+}
+
+function lockedBlocks(doc: PMNode) {
+  const blocks: PMNode[] = []
+  doc.descendants((node) => {
+    if (lockAt(node)) blocks.push(node)
+    // Nothing inside a frozen block can change, so it needn't be read.
+    return lockAt(node) !== 'all'
+  })
+  return blocks
+}
+
+const sameRule = (a: PMNode, b: PMNode) =>
+  JSON.stringify(a.attrs.showWhen ?? null) ===
+  JSON.stringify(b.attrs.showWhen ?? null)
+
+/**
+ * Whether `after` keeps every locked block of `before`: as many, in the same
+ * order, each with its type, lock, and Show to rule, and each frozen one
+ * whole. A command needn't check locks itself, as one that breaks them is
+ * refused.
+ */
+export function keepsLocks(before: PMNode, after: PMNode) {
+  const was = lockedBlocks(before)
+  const now = lockedBlocks(after)
+  return (
+    was.length === now.length &&
+    was.every((block, i) => {
+      const next = now[i]!
+      if (next.type !== block.type || lockAt(next) !== lockAt(block)) {
+        return false
+      }
+      return lockAt(block) === 'all' ? block.eq(next) : sameRule(block, next)
+    })
+  )
+}
+
+function frozenDecorations(doc: PMNode) {
+  const decorations: Decoration[] = []
+  doc.descendants((node, pos) => {
+    if (lockAt(node) !== 'all') return true
+    decorations.push(
+      Decoration.node(pos, pos + node.nodeSize, {
+        contenteditable: 'false',
+        'data-locked': ''
+      })
+    )
+    return false
+  })
+  return DecorationSet.create(doc, decorations)
+}
+
+const key = new PluginKey<DecorationSet>('roadieEmailLocks')
+
+/** The email preset's lock, enforced while editing. */
+export const LockEditing = Lock.extend({
+  addProseMirrorPlugins: () => [
+    new Plugin<DecorationSet>({
+      key,
+      filterTransaction: (tr, state) =>
+        !tr.docChanged ||
+        tr.getMeta(LOAD_VALUE) === true ||
+        keepsLocks(state.doc, tr.doc),
+      state: {
+        init: (_, { doc }) => frozenDecorations(doc),
+        apply: (tr, set) => (tr.docChanged ? frozenDecorations(tr.doc) : set)
+      },
+      props: {
+        decorations: (state) => key.getState(state)
+      }
+    })
+  ]
+})
+
+/**
+ * `content` in place of the email, keeping its locked top-level blocks: those
+ * leading it stay first, and the rest go last.
+ */
+export function withLockedBlocks(
+  doc: PMNode,
+  content: readonly JSONContent[]
+): JSONContent[] {
+  const leading: JSONContent[] = []
+  const trailing: JSONContent[] = []
+  let led = true
+  doc.forEach((block) => {
+    if (!lockAt(block)) {
+      led = false
+      return
+    }
+    ;(led ? leading : trailing).push(block.toJSON() as JSONContent)
+  })
+  return [...leading, ...content, ...trailing]
+}

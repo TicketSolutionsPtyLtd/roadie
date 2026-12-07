@@ -1,0 +1,293 @@
+import { useState } from 'react'
+
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi
+} from 'vitest'
+import { userEvent } from 'vitest/browser'
+
+import { pickMenuItem } from '@oztix/roadie-browser-testing'
+
+import { Editor } from '.'
+import roadieCss from '../../vitest.browser.css?inline'
+import type { EditorValue, EditorVariable, JSONContent } from '../schema'
+import { LINE_END, MOD, clickIntoEditor } from './testUtils'
+
+const LABEL = 'Newsletter'
+
+let style: HTMLStyleElement
+beforeAll(() => {
+  style = document.createElement('style')
+  style.textContent = roadieCss
+  document.head.append(style)
+})
+afterAll(() => style.remove())
+
+afterEach(() => {
+  cleanup()
+  document.body.innerHTML = ''
+})
+
+const variables: EditorVariable[] = [
+  {
+    key: 'unsubscribe_url',
+    label: 'Unsubscribe page',
+    kind: 'url',
+    tokens: { ae: '#OptOut#' }
+  }
+]
+
+const p = (text: string, attrs?: JSONContent['attrs']): JSONContent => ({
+  type: 'paragraph',
+  ...(attrs && { attrs }),
+  content: [{ type: 'text', text }]
+})
+
+const unsubscribe: JSONContent = {
+  type: 'paragraph',
+  attrs: { lock: 'all' },
+  content: [
+    { type: 'text', text: 'You bought tickets on Oztix. ' },
+    {
+      type: 'text',
+      text: 'Unsubscribe',
+      marks: [{ type: 'link', attrs: { variable: 'unsubscribe_url' } }]
+    }
+  ]
+}
+
+// A footer that stays, with an address to edit and a legal line that's fixed.
+const footer: JSONContent = {
+  type: 'section',
+  attrs: { lock: 'remove' },
+  content: [p('Ochre Kite Presents, Brisbane'), unsubscribe]
+}
+
+const email = (...content: JSONContent[]): EditorValue => ({
+  version: 1,
+  preset: 'email',
+  doc: { type: 'doc', content }
+})
+
+const design = email(p('Doors open 7pm'), p('All ages'), footer)
+
+function renderEmail(defaultValue = design) {
+  const onValueChange = vi.fn()
+  render(
+    <Editor
+      aria-label={LABEL}
+      preset='email'
+      toolbar='docked'
+      variables={variables}
+      defaultValue={defaultValue}
+      onValueChange={onValueChange}
+    />
+  )
+  return onValueChange
+}
+
+const textbox = () => screen.getByRole('textbox', { name: LABEL })
+
+const saved = (onValueChange: ReturnType<typeof vi.fn>): JSONContent[] =>
+  (onValueChange.mock.lastCall?.[0] as EditorValue | undefined)?.doc.content ??
+  design.doc.content!
+
+// Each lock in the doc, in order, as its block's type and lock.
+function locks(content: readonly JSONContent[]): string[] {
+  return content.flatMap((node) => [
+    ...(node.attrs?.lock ? [`${node.type}:${String(node.attrs.lock)}`] : []),
+    ...locks(node.content ?? [])
+  ])
+}
+
+const FOOTER_LOCKS = ['section:remove', 'paragraph:all']
+
+async function expectFooterKept(onValueChange: ReturnType<typeof vi.fn>) {
+  // The footer's own text, as a reader sees it.
+  await waitFor(() =>
+    expect(textbox()).toHaveTextContent(
+      'Ochre Kite Presents, BrisbaneYou bought tickets on Oztix. Unsubscribe'
+    )
+  )
+  const content = saved(onValueChange)
+  expect(content.at(-1)).toEqual(footer)
+  expect(locks(content)).toEqual(FOOTER_LOCKS)
+}
+
+// Firefox ignores the clipboardData a ClipboardEvent is made with, so the data
+// is set on the event itself.
+function clipboard(type: 'copy' | 'paste', data: DataTransfer) {
+  const event = new ClipboardEvent(type, { bubbles: true, cancelable: true })
+  Object.defineProperty(event, 'clipboardData', { value: data })
+  textbox().dispatchEvent(event)
+}
+
+async function openSectionMenu() {
+  await clickIntoEditor(
+    await screen.findByText('Ochre Kite Presents, Brisbane')
+  )
+  await userEvent.keyboard(`{${MOD}>}/{/${MOD}}`)
+  const menu = await screen.findByRole('menu')
+  await userEvent.click(within(menu).getByRole('menuitem', { name: /Section/ }))
+  return screen.findByRole('menu')
+}
+
+describe('Editor email locks', () => {
+  it('keeps a locked footer through select all and delete', async () => {
+    const onValueChange = renderEmail()
+    await clickIntoEditor(await screen.findByText('Doors open 7pm'))
+    await userEvent.keyboard(`{${MOD}>}a{/${MOD}}{Backspace}`)
+    await expectFooterKept(onValueChange)
+    expect(textbox()).toHaveTextContent('Doors open 7pm')
+  })
+
+  it('keeps a locked footer through Delete on it selected whole', async () => {
+    const onValueChange = renderEmail()
+    await clickIntoEditor(
+      await screen.findByText('Ochre Kite Presents, Brisbane')
+    )
+    // The paragraph, then the section holding it.
+    await userEvent.keyboard('{Escape}{Escape}{Delete}{Backspace}')
+    await expectFooterKept(onValueChange)
+  })
+
+  it('keeps the frozen line when Delete runs from the line before it', async () => {
+    const onValueChange = renderEmail()
+    await clickIntoEditor(
+      await screen.findByText('Ochre Kite Presents, Brisbane')
+    )
+    await userEvent.keyboard(`${LINE_END}{Delete}{Delete}`)
+    await expectFooterKept(onValueChange)
+  })
+
+  it('edits the footer’s open lines, and nothing in its frozen one', async () => {
+    const onValueChange = renderEmail()
+    await clickIntoEditor(
+      await screen.findByText('Ochre Kite Presents, Brisbane')
+    )
+    await userEvent.keyboard(`${LINE_END}, QLD`)
+    await waitFor(() =>
+      expect(saved(onValueChange).at(-1)?.content?.[0]).toEqual(
+        p('Ochre Kite Presents, Brisbane, QLD')
+      )
+    )
+    expect(saved(onValueChange).at(-1)?.content?.[1]).toEqual(unsubscribe)
+    expect(
+      (await screen.findByText(/You bought tickets/)).closest(
+        '[contenteditable="false"]'
+      )
+    ).not.toBeNull()
+  })
+
+  it('offers no way to move, copy, or delete a locked footer from its menu', async () => {
+    renderEmail()
+    const menu = await openSectionMenu()
+    for (const name of ['Move up', 'Move down', 'Duplicate', 'Delete']) {
+      expect(within(menu).getByRole('menuitem', { name })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      )
+    }
+  })
+
+  it('offers no Show to for a footer that stays', async () => {
+    renderEmail()
+    await clickIntoEditor(
+      await screen.findByText('Ochre Kite Presents, Brisbane')
+    )
+    await userEvent.keyboard('{Escape}{Escape}{Enter}')
+    const settings = await screen.findByRole('dialog', { name: /Section/ })
+    expect(within(settings).queryByText('Show to')).toBeNull()
+    expect(within(settings).getByText('Look')).toBeVisible()
+  })
+
+  it('labels a locked section in its toolbar', async () => {
+    renderEmail()
+    await clickIntoEditor(
+      await screen.findByText('Ochre Kite Presents, Brisbane')
+    )
+    expect(await screen.findByText('Locked')).toBeVisible()
+  })
+
+  it('pastes a copy of a locked footer as an ordinary section', async () => {
+    const onValueChange = renderEmail()
+    await clickIntoEditor(
+      await screen.findByText('Ochre Kite Presents, Brisbane')
+    )
+    await userEvent.keyboard('{Escape}{Escape}')
+    const data = new DataTransfer()
+    clipboard('copy', data)
+    await clickIntoEditor(await screen.findByText('Doors open 7pm'))
+    await userEvent.keyboard(LINE_END)
+    clipboard('paste', data)
+    await waitFor(() =>
+      expect(textbox().textContent?.match(/Ochre Kite Presents/g)).toHaveLength(
+        2
+      )
+    )
+    await waitFor(() =>
+      expect(locks(saved(onValueChange))).toEqual(FOOTER_LOCKS)
+    )
+  })
+
+  it('keeps a locked footer last when an import replaces the email', async () => {
+    const onValueChange = renderEmail()
+    await pickMenuItem(userEvent, {
+      from: await screen.findByRole('button', { name: 'More' }),
+      item: 'Import HTML or MJML'
+    })
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Import HTML or MJML'
+    })
+    await Promise.all(dialog.getAnimations().map((fade) => fade.finished))
+    await userEvent.click(
+      within(dialog).getByText('In place of the whole email')
+    )
+    await userEvent.fill(
+      within(dialog).getByRole('textbox', { name: 'Source' }),
+      '<p>Gates 11am</p>'
+    )
+    await userEvent.click(
+      within(dialog).getByRole('button', { name: 'Import' })
+    )
+    await waitFor(() =>
+      expect(saved(onValueChange)).toEqual([p('Gates 11am'), footer])
+    )
+  })
+
+  it('loads a new value from the app, even one without the footer', async () => {
+    function App() {
+      const [value, setValue] = useState(design)
+      return (
+        <>
+          <button type='button' onClick={() => setValue(email(p('Fresh')))}>
+            Load another
+          </button>
+          <Editor
+            aria-label={LABEL}
+            preset='email'
+            value={value}
+            onValueChange={setValue}
+          />
+        </>
+      )
+    }
+    render(<App />)
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Load another' })
+    )
+    await waitFor(() => expect(textbox().textContent).toBe('Fresh'))
+  })
+})

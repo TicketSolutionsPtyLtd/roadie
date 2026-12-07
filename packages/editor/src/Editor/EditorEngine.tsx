@@ -88,6 +88,7 @@ import { BlockKeys } from './blockSelection'
 import type { EditorControlUi } from './controls'
 import { emailCanvasStyle } from './emailCanvas'
 import { withEmailEditing } from './emailEditing'
+import { LOAD_VALUE } from './emailLocks'
 import { emailSectionSettings } from './emailSectionSettings'
 import { EmbedPaste } from './embedPaste'
 import { EmptyLineHint } from './emptyLineHint'
@@ -899,7 +900,11 @@ export function EditorEngine({
     if (!editor || !valueDoc || holdsDoc(editor, readableDoc, holdsBlocks)) {
       return
     }
-    editor.commands.setContent(readableDoc, { emitUpdate: false })
+    editor
+      .chain()
+      .setMeta(LOAD_VALUE, true)
+      .setContent(readableDoc, { emitUpdate: false })
+      .run()
     if (preset === 'email') {
       const { state, view } = editor
       view.dispatch(

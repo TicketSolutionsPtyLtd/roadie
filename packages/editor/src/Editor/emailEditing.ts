@@ -17,6 +17,7 @@ import {
 } from '../schema/emailAttrs'
 import { Button, Column, Columns, Section, Spacer } from '../schema/emailPreset'
 import { BlockSelection } from './blockSelection'
+import { LockEditing } from './emailLocks'
 
 function firstTextblock(node: PMNode) {
   let found: { offset: number; size: number } | undefined
@@ -440,6 +441,7 @@ function buttonClass(attrs: Attrs) {
 }
 
 const EMAIL_EDITING_NODES: Record<string, Extensions[number]> = {
+  lock: LockEditing,
   // Drawn as a div, as Chrome types over a whole link's text outside it.
   button: Button.extend({
     addNodeView:

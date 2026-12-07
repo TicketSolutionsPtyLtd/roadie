@@ -144,7 +144,7 @@ const TextAlign = Extension.create({
 })
 // Saved in the value only: HTML never carries a lock, so a copy pasted back
 // in is an ordinary block, and a paste can't add a second locked footer.
-const Lock = Extension.create({
+export const Lock = Extension.create({
   name: 'lock',
   addGlobalAttributes: () => [
     {
