@@ -163,9 +163,9 @@ const splitLocked: Command = ({ tr, dispatch }) => {
 
 /** The email preset's lock, enforced while editing. */
 export const LockEditing = Lock.extend({
-  addKeyboardShortcuts: () => ({
-    Enter: ({ editor }) => editor.commands.command(splitLocked)
-  }),
+  addKeyboardShortcuts() {
+    return { Enter: () => this.editor.commands.command(splitLocked) }
+  },
   addProseMirrorPlugins: () => [
     new Plugin<DecorationSet>({
       key,
