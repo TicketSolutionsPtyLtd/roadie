@@ -267,6 +267,52 @@ describe('Editor email locks', () => {
     expect(locks(saved(onValueChange))).toEqual(['paragraph:remove'])
   })
 
+  it('offers no Turn into or drag for a locked line, as it does for an open one', async () => {
+    renderEmail(
+      email(p('Doors open 7pm'), p('Ochre Kite Presents', { lock: 'remove' }))
+    )
+    const menuOf = async (text: string) => {
+      await userEvent.hover(await screen.findByText(text))
+      return screen.findByRole('button', { name: 'Block actions' })
+    }
+    const open = await menuOf('Doors open 7pm')
+    expect(open).toHaveAttribute('draggable', 'true')
+    await userEvent.click(open)
+    expect(
+      await within(await screen.findByRole('menu')).findByRole('menuitem', {
+        name: 'Turn into'
+      })
+    ).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+    const locked = await menuOf('Ochre Kite Presents')
+    expect(locked).toHaveAttribute('draggable', 'false')
+    await userEvent.click(locked)
+    const menu = await screen.findByRole('menu')
+    // Read once the menu holds its items.
+    await within(menu).findByRole('menuitem', { name: 'Delete' })
+    expect(
+      within(menu).queryByRole('menuitem', { name: 'Turn into' })
+    ).toBeNull()
+  })
+
+  it('offers no Settings for a frozen section, in its menu or its toolbar', async () => {
+    renderEmail(
+      email(p('Doors open 7pm'), { ...footer, attrs: { lock: 'all' } })
+    )
+    const menu = await openSectionMenu()
+    expect(
+      within(menu).queryByRole('menuitem', { name: 'Settings' })
+    ).toBeNull()
+    await userEvent.keyboard('{Escape}')
+    expect(await screen.findByText('Locked')).toBeVisible()
+    // Shown only with the caret in the section, which a frozen one never has.
+    expect(
+      document.querySelector('button[aria-label="Section settings"]')
+    ).toBeNull()
+  })
+
   it('offers no way to move, copy, or delete a locked footer from its menu', async () => {
     renderEmail()
     const menu = await openSectionMenu()
@@ -310,6 +356,11 @@ describe('Editor email locks', () => {
     await userEvent.click(await screen.findByRole('img', { name: 'Sponsor' }))
     await expect(
       screen.findByRole('toolbar', { name: 'Image actions' }, { timeout: 300 })
+    ).rejects.toThrow()
+    // A second click, which opens an image's settings, opens none.
+    await userEvent.click(screen.getByRole('img', { name: 'Sponsor' }))
+    await expect(
+      screen.findByRole('dialog', { name: 'Image settings' }, { timeout: 300 })
     ).rejects.toThrow()
     // The same click on an image that isn't locked shows them.
     await userEvent.click(screen.getByRole('img', { name: 'Poster' }))
@@ -395,8 +446,11 @@ describe('Editor email locks', () => {
     )
   })
 
-  it('keeps a locked footer last when an import replaces the email', async () => {
-    const onValueChange = renderEmail()
+  it('keeps a locked header first and footer last when an import replaces the email', async () => {
+    const header = p('Ochre Kite Weekender', { lock: 'all' })
+    const onValueChange = renderEmail(
+      email(header, p('Doors open 7pm'), footer)
+    )
     await pickMenuItem(userEvent, {
       from: await screen.findByRole('button', { name: 'More' }),
       item: 'Import HTML or MJML'
@@ -416,7 +470,7 @@ describe('Editor email locks', () => {
       within(dialog).getByRole('button', { name: 'Import' })
     )
     await waitFor(() =>
-      expect(saved(onValueChange)).toEqual([p('Gates 11am'), footer])
+      expect(saved(onValueChange)).toEqual([header, p('Gates 11am'), footer])
     )
   })
 

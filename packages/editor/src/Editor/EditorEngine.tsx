@@ -959,6 +959,9 @@ export function EditorEngine({
   // From the keyboard, the node stays selected as they close, as a block does.
   const editNodeSettings = (name: string, fromKeyboard = false) => {
     if (!editor?.isEditable || !editor.schema.nodes[name]) return
+    // A frozen node has nothing to set, however its settings are reached.
+    const { doc, selection } = editor.state
+    if (frozenAt(doc, selection.from)) return
     setKeepNodeSelected(fromKeyboard)
     if (name === 'image') {
       setAddingImage(false)
