@@ -1,4 +1,4 @@
-import type { JSONContent } from '@tiptap/core'
+import type { Command, JSONContent } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
@@ -107,8 +107,45 @@ function frozenDecorations(doc: PMNode) {
 
 const key = new PluginKey<DecorationSet>('roadieEmailLocks')
 
+/**
+ * Enter inside a locked text block that stays: the block keeps its lock and
+ * the line's start, and the rest goes to an ordinary block after it, or at
+ * its start an empty line goes before it. A split would copy the lock to
+ * both halves, which the lock guard refuses. At its end, the usual Enter
+ * already leaves the lock behind.
+ */
+const splitLocked: Command = ({ tr, dispatch }) => {
+  const { $from, $to } = tr.selection
+  const block = $from.parent
+  if (
+    !block.isTextblock ||
+    lockAt(block) !== 'remove' ||
+    !$from.sameParent($to) ||
+    $to.parentOffset === block.content.size
+  ) {
+    return false
+  }
+  if (dispatch) {
+    tr.deleteSelection()
+    const { $from: $at } = tr.selection
+    if ($at.parentOffset === 0) {
+      // At its start, an ordinary empty line goes before it instead.
+      const line = $at.node(-1).contentMatchAt($at.index(-1)).defaultType
+      if (line) tr.insert($at.before(), line.create())
+    } else {
+      const attrs = { ...$at.parent.attrs, lock: undefined }
+      tr.split($at.pos, 1, [{ type: $at.parent.type, attrs }])
+    }
+    tr.scrollIntoView()
+  }
+  return true
+}
+
 /** The email preset's lock, enforced while editing. */
 export const LockEditing = Lock.extend({
+  addKeyboardShortcuts: () => ({
+    Enter: ({ editor }) => editor.commands.command(splitLocked)
+  }),
   addProseMirrorPlugins: () => [
     new Plugin<DecorationSet>({
       key,

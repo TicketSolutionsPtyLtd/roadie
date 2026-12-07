@@ -23,7 +23,7 @@ import { pickMenuItem } from '@oztix/roadie-browser-testing'
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import type { EditorValue, EditorVariable, JSONContent } from '../schema'
-import { LINE_END, MOD, clickIntoEditor } from './testUtils'
+import { LINE_END, LINE_START, MOD, clickIntoEditor } from './testUtils'
 
 const LABEL = 'Newsletter'
 
@@ -205,6 +205,49 @@ describe('Editor email locks', () => {
         '[contenteditable="false"]'
       )
     ).not.toBeNull()
+  })
+
+  it('breaks a line in a top-level block that stays, which keeps the lock', async () => {
+    const onValueChange = renderEmail(
+      email(p('Doors open 7pm'), p('Ochre Kite Presents', { lock: 'remove' }))
+    )
+    await clickIntoEditor(await screen.findByText('Ochre Kite Presents'))
+    await userEvent.keyboard(`${LINE_END}${'{ArrowLeft}'.repeat(8)}`)
+    await userEvent.keyboard('{Enter}')
+    // The lock stays with the line's start, and the rest is an ordinary line.
+    await waitFor(() =>
+      expect(
+        saved(onValueChange).map((block) => [
+          block.content?.[0]?.text,
+          block.attrs?.lock
+        ])
+      ).toEqual([
+        ['Doors open 7pm', undefined],
+        ['Ochre Kite ', 'remove'],
+        ['Presents', undefined]
+      ])
+    )
+  })
+
+  it('adds a line before a top-level block that stays from its start', async () => {
+    const onValueChange = renderEmail(
+      email(p('Doors open 7pm'), p('Ochre Kite Presents', { lock: 'remove' }))
+    )
+    await clickIntoEditor(await screen.findByText('Ochre Kite Presents'))
+    await userEvent.keyboard(LINE_START)
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(
+        saved(onValueChange).map((block) => [
+          block.content?.[0]?.text,
+          block.attrs?.lock
+        ])
+      ).toEqual([
+        ['Doors open 7pm', undefined],
+        [undefined, undefined],
+        ['Ochre Kite Presents', 'remove']
+      ])
+    )
   })
 
   it('offers no way to move, copy, or delete a locked footer from its menu', async () => {
