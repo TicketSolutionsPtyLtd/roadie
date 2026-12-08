@@ -374,6 +374,47 @@ describe('renderEmail', () => {
       expect(lookOf('Legal')).toEqual(['12px', '18px', '#565f68'])
     })
 
+    it('sends a small line in a list at the list’s size, as the canvas draws it', async () => {
+      const { html } = await renderEmail(
+        email({
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ ...p(text('All ages')), attrs: { size: 'small' } }]
+            }
+          ]
+        })
+      )
+      expect(html).toContain('<li><p style="margin:0">All ages</p></li>')
+      expect(html).not.toContain('font-size:12px')
+    })
+
+    it('mixes small text from a 3-digit theme, and over an accent look', async () => {
+      const small = (words: string) => ({
+        ...p(text(words)),
+        attrs: { size: 'small' }
+      })
+      const { html } = await renderEmail(
+        email(small('Unsubscribe'), {
+          type: 'section',
+          attrs: { look: 'accent' },
+          content: [small('Legal')]
+        }),
+        { theme: { text: '#000', background: '#fff', accent: '#036' } }
+      )
+      const colorOf = (words: string) =>
+        /color:(#\w+)/.exec(
+          html
+            .slice(0, html.indexOf(words))
+            .match(/style="font-family[^"]*"/g)!
+            .at(-1)!
+        )![1]
+      expect(colorOf('Unsubscribe')).toBe('#4d4d4d')
+      // The button's label, white, 70% over the accent fill.
+      expect(colorOf('Legal')).toBe('#b3c2d1')
+    })
+
     it('renders columns at a 2:1 or 1:2 split', async () => {
       const split = (layout: string) =>
         renderEmail(

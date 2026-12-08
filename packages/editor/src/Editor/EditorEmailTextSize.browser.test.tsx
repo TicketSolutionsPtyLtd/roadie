@@ -139,8 +139,26 @@ describe('Editor email text size', () => {
     })
     await screen.findByRole('textbox', { name: LABEL })
 
-    expect(getComputedStyle(await screen.findByText('All ages')).fontSize).toBe(
-      '16px'
+    const line = getComputedStyle(await screen.findByText('All ages'))
+    expect([line.fontSize, line.lineHeight]).toEqual(['16px', '24px'])
+    expect(rgbOf(line.color)).toEqual([22, 32, 42])
+  })
+
+  it('draws small text in a tinted section in the text mixed over the tint', async () => {
+    renderEmail({
+      type: 'section',
+      attrs: { look: 'tint' },
+      content: [{ ...p('Legal'), attrs: { size: 'small' } }]
+    })
+    await screen.findByRole('textbox', { name: LABEL })
+
+    // As renderEmail sends it on the tint, #565f68, give or take the browser
+    // rounding a half (103.5) the other way.
+    const color = rgbOf(
+      getComputedStyle(await screen.findByText('Legal')).color
+    )
+    ;[86, 95, 104].forEach((channel, index) =>
+      expect(Math.abs(color[index]! - channel)).toBeLessThanOrEqual(1)
     )
   })
 
