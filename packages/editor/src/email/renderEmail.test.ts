@@ -523,6 +523,26 @@ describe('renderEmail', () => {
       )
     })
 
+    it('fills a subtle button on the page with the card’s colour, so it shows', async () => {
+      const { html } = await renderEmail(
+        email({
+          type: 'section',
+          attrs: { look: 'page' },
+          content: [
+            {
+              type: 'button',
+              attrs: { href: tickets, emphasis: 'subtle' },
+              content: [text('Get tickets')]
+            }
+          ]
+        })
+      )
+
+      expect(body(html)).toMatch(
+        new RegExp(`background:${defaultEmailTheme.background};[^>]*>\\s*<a`)
+      )
+    })
+
     it('sits a page section on the page, outside the content’s card', async () => {
       const { html } = await renderEmail(
         email(p(text('Gates 6pm')), looked({ look: 'page' })),

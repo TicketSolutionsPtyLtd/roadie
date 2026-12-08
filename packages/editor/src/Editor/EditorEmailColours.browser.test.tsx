@@ -149,6 +149,11 @@ describe('Editor email colours', () => {
                       type: 'button',
                       attrs: { href: TICKETS, emphasis: 'normal' },
                       content: [{ type: 'text', text: 'Lineup' }]
+                    },
+                    {
+                      type: 'button',
+                      attrs: { href: TICKETS, emphasis: 'subtle' },
+                      content: [{ type: 'text', text: 'Set times' }]
                     }
                   ]
                 },
@@ -197,6 +202,14 @@ describe('Editor email colours', () => {
         .backgroundColor
     ).toBe(page)
     expect(getComputedStyle(header).boxShadow).toContain('-12px')
+    // A subtle button takes the card's colour, as the tint is too near the page's.
+    expect(
+      getComputedStyle(
+        screen
+          .getByText('Set times')
+          .closest<HTMLElement>('[data-type="button"]')!
+      ).backgroundColor
+    ).toBe(rgb(defaultEmailTheme.background))
   })
 
   it('takes a link and a button colour over the accent', async () => {

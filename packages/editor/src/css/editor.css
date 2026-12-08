@@ -280,6 +280,7 @@
 
 [data-email] [data-type='section'][data-look='page'] {
   --email-background: var(--email-page);
+  --email-tint: var(--email-base-background);
 
   background-color: var(--email-page);
 }

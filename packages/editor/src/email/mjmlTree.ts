@@ -263,7 +263,10 @@ function lookTheme(theme: EmailTheme, look: SectionLook): EmailTheme {
   if (look === 'tint') {
     return { ...theme, background: theme.tint, tint: theme.background }
   }
-  if (look === 'page') return { ...theme, background: theme.page }
+  // A subtle button's tint is too near the page's to show, so it takes the card's.
+  if (look === 'page') {
+    return { ...theme, background: theme.page, tint: theme.background }
+  }
   return {
     ...theme,
     background: theme.button,

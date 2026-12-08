@@ -164,7 +164,9 @@ The canvas stays light in a dark app, as the email it sends does. Pass the
 same `theme` that `renderEmail` takes, and its page, background, text,
 links, buttons, dividers, and font show in the canvas as they send: the
 email is a card in its background colour on its page colour, and a tinted,
-accent, or page section swaps its blocks' colours as the email does. Without one, the canvas takes `defaultEmailTheme`, as
+accent, or page section swaps its blocks' colours as the email does. A
+boxless canvas, `emphasis='subtler'`, sits on the page around it instead, so
+only a page section shows the page colour. Without one, the canvas takes `defaultEmailTheme`, as
 `renderEmail` does, except that its links and strong buttons take the
 accent of a `ThemeProvider` around the editor, which `renderEmail` doesn't
 know, so pass `theme` for an exact match. Text sits 24
