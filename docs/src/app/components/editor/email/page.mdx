@@ -187,7 +187,10 @@ it does in `renderEmail`.
 <Editor
   aria-label='Newsletter'
   preset='email'
-  theme={{ background: '#fdf6e3', text: '#2b2b2b', accent: '#5f270f', tint: '#f3e6cf' }}
+  theme={{ page: '#f6efe2', background: '#fdf6e3', text: '#2b2b2b', accent: '#5f270f', tint: '#f3e6cf' }}
+  variables={[
+    { key: 'unsubscribe_url', label: 'Unsubscribe page', kind: 'url', tokens: { ae: '#OptOut#', liquid: '{{ unsubscribe_url }}' } }
+  ]}
   defaultValue={{
     version: 1,
     preset: 'email',
@@ -197,7 +200,21 @@ it does in `renderEmail`.
         { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Ochre Kite Weekender' }] },
         { type: 'paragraph', content: [{ type: 'text', text: 'Gates 11am at Jumbuck Orchard Park. ' }, { type: 'text', text: 'See the lineup', marks: [{ type: 'link', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender' } }] }, { type: 'text', text: '.' }] },
         { type: 'button', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender' }, content: [{ type: 'text', text: 'Get tickets' }] },
-        { type: 'button', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender', emphasis: 'subtle' }, content: [{ type: 'text', text: 'Set times' }] }
+        { type: 'button', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender', emphasis: 'subtle' }, content: [{ type: 'text', text: 'Set times' }] },
+        {
+          type: 'section',
+          attrs: { look: 'page' },
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { align: 'center', size: 'small' },
+              content: [
+                { type: 'text', text: 'You’re getting this email because you bought tickets on Oztix. ' },
+                { type: 'text', text: 'Unsubscribe', marks: [{ type: 'link', attrs: { variable: 'unsubscribe_url' } }] }
+              ]
+            }
+          ]
+        }
       ]
     }
   }}
@@ -291,9 +308,11 @@ function PreviewedEmail() {
             { type: 'button', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender' }, content: [{ type: 'text', text: 'Get tickets' }] },
             {
               type: 'section',
+              attrs: { look: 'page' },
               content: [
                 {
                   type: 'paragraph',
+                  attrs: { align: 'center', size: 'small' },
                   content: [
                     { type: 'text', text: 'You’re getting this email because you bought tickets on Oztix. ' },
                     { type: 'text', text: 'Unsubscribe', marks: [{ type: 'link', attrs: { variable: 'unsubscribe_url' } }] }
@@ -368,7 +387,7 @@ only, with `variables`.
   or loading it again, leave the lines empty, and an editor that's
   read-only or disabled shows none.
   Their buttons have no link until you set one, and send as text until then.
-  Footer, also found as `/unsubscribe`, a tinted section with a line on why
+  Footer, also found as `/unsubscribe`, a page section outside the card with a line on why
   the reader gets the email and an Unsubscribe link in small, centred text,
   shows when one of `variables` is a link
   variable whose key or label names the unsubscribe page.
