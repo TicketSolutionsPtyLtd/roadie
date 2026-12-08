@@ -272,6 +272,54 @@ describe('Editor email locks', () => {
     )
   })
 
+  it('starts an ordinary paragraph from the end of a locked heading', async () => {
+    const onValueChange = renderEmail(
+      email({
+        type: 'heading',
+        attrs: { level: 2, lock: 'remove' },
+        content: [{ type: 'text', text: 'Ochre Kite Presents' }]
+      })
+    )
+    await clickIntoEditor(await screen.findByText('Ochre Kite Presents'))
+    await userEvent.keyboard(LINE_END)
+    await userEvent.keyboard('{Enter}')
+    await userEvent.keyboard('Doors')
+    await waitFor(() =>
+      expect(saved(onValueChange).slice(0, 2)).toEqual([
+        {
+          type: 'heading',
+          attrs: { level: 2, lock: 'remove' },
+          content: [{ type: 'text', text: 'Ochre Kite Presents' }]
+        },
+        p('Doors')
+      ])
+    )
+  })
+
+  it('breaks a list item in a list that stays into two items', async () => {
+    const item = (text: string): JSONContent => ({
+      type: 'listItem',
+      content: [p(text)]
+    })
+    const onValueChange = renderEmail(
+      email(p('Doors open 7pm'), {
+        type: 'bulletList',
+        attrs: { lock: 'remove' },
+        content: [item('Gates open')]
+      })
+    )
+    await clickIntoEditor(await screen.findByText('Gates open'))
+    await userEvent.keyboard(`${LINE_END}{ArrowLeft}{ArrowLeft}`)
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(saved(onValueChange)[1]).toEqual({
+        type: 'bulletList',
+        attrs: { lock: 'remove' },
+        content: [item('Gates op'), item('en')]
+      })
+    )
+  })
+
   it('keeps a top-level block that stays out of a list, where its lock would be lost', async () => {
     const onValueChange = renderEmail(
       email(p('Doors open 7pm'), p('Ochre Kite Presents', { lock: 'remove' }))
@@ -424,6 +472,66 @@ describe('Editor email locks', () => {
         'true'
       )
     }
+  })
+
+  it('keeps a frozen column in place when its grip is dragged', async () => {
+    const column = (text: string, lock?: string): JSONContent => ({
+      type: 'column',
+      ...(lock && { attrs: { lock } }),
+      content: [p(text)]
+    })
+    renderEmail(
+      email(p('Doors open 7pm'), {
+        type: 'section',
+        attrs: { lock: 'remove' },
+        content: [
+          {
+            type: 'columns',
+            content: [column('Legal line', 'all'), column('Address')]
+          }
+        ]
+      })
+    )
+    await userEvent.hover(await screen.findByText('Legal line'))
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    const centre = (element: Element) => {
+      const box = element.getBoundingClientRect()
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 }
+    }
+    const fire = (type: string, at: { x: number; y: number }) =>
+      grip.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          pointerId: 1,
+          pointerType: 'mouse',
+          isPrimary: true,
+          button: 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: at.x,
+          clientY: at.y
+        })
+      )
+    const from = centre(grip)
+    const address = screen
+      .getByText('Address')
+      .closest('[data-type="column"]')!
+      .getBoundingClientRect()
+    const to = { x: address.right - 4, y: address.top + address.height / 2 }
+    fire('pointerdown', from)
+    for (let step = 1; step <= 8; step++) {
+      fire('pointermove', {
+        x: from.x + ((to.x - from.x) * step) / 8,
+        y: from.y + ((to.y - from.y) * step) / 8
+      })
+    }
+    fire('pointerup', to)
+    // Typed after, so a refused drag still leaves a change to read.
+    await clickIntoEditor(screen.getByText('Doors open 7pm'))
+    await userEvent.keyboard(`${LINE_END}!`)
+    await waitFor(() =>
+      expect(textbox()).toHaveTextContent('Doors open 7pm!Legal lineAddress')
+    )
   })
 
   it('offers no Show to for a footer that stays', async () => {

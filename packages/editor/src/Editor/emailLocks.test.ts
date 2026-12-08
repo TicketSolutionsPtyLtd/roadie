@@ -46,6 +46,21 @@ describe('keepsLocks', () => {
     expect(keepsLocks(doc(before), doc(after))).toBe(false)
   })
 
+  it.each([
+    [
+      'a block that stays moved into another',
+      [footer(), p('Hi', { lock: 'remove' })],
+      [section({ lock: 'remove' }, p('Address'), p('Hi', { lock: 'remove' }))]
+    ],
+    [
+      'a frozen block moved into an open section',
+      [p('Legal', { lock: 'all' }), section({}, p('a'))],
+      [section({}, p('Legal', { lock: 'all' }), p('a'))]
+    ]
+  ])('refuses %s, where migrate drops its lock', (_name, before, after) => {
+    expect(keepsLocks(doc(...before), doc(...after))).toBe(false)
+  })
+
   it('lets a doc whose locks were already misplaced change', () => {
     const misplaced = section({}, p('a', { lock: 'all' }))
     expect(
