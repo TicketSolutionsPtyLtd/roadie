@@ -334,16 +334,17 @@ function readMjml(source: string): Reading & { container: HTMLElement } {
   }
   const body = elementsOf(root, 'mj-body')[0] ?? root
   const rows = [...body.children].filter((child) => tagOf(child) !== 'mj-head')
+  // `renderEmail` writes the page's room at both ends, so a spacer row at
+  // only one is the source's own.
+  const framed =
+    rows.length >= 2 && isPageSpace(rows[0]!) && isPageSpace(rows.at(-1)!)
   const container = created(
     reading,
     'div',
     {},
-    rows
-      .filter(
-        (child, index) =>
-          !(index === 0 || index === rows.length - 1) || !isPageSpace(child)
-      )
-      .flatMap((child) => bodyNodes(reading, child))
+    (framed ? rows.slice(1, -1) : rows).flatMap((child) =>
+      bodyNodes(reading, child)
+    )
   )
   for (const sheet of container.querySelectorAll('style')) {
     reading.styles += 1

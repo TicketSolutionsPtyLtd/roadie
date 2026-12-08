@@ -101,6 +101,21 @@ describe('importEmail from MJML', () => {
     expect(imported.restyled).toEqual({ styles: 0, tables: 0 })
   })
 
+  it('keeps a 24px spacer row that opens an email but doesn’t close one', () => {
+    const space =
+      '<mj-section><mj-column><mj-spacer height="24px" /></mj-column></mj-section>'
+    expect(
+      blocks(
+        mjml(
+          `${space}<mj-section><mj-column><mj-text>Doors 7pm</mj-text></mj-column></mj-section>`
+        )
+      )
+    ).toEqual([
+      { type: 'spacer', attrs: { height: 24 } },
+      paragraph(text('Doors 7pm'))
+    ])
+  })
+
   it('reads two to four columns as columns', () => {
     expect(
       blocks(
