@@ -107,7 +107,7 @@ describe('presets.email', () => {
       'image',
       ['lock', 'src', 'alt', 'width', 'align', 'href', 'variable', 'showWhen']
     ],
-    ['paragraph', ['lock', 'align']],
+    ['paragraph', ['lock', 'align', 'size']],
     ['heading', ['lock', 'align', 'level']],
     ['spacer', ['lock', 'height', 'showWhen']],
     ['horizontalRule', ['lock', 'showWhen']],
@@ -359,6 +359,30 @@ describe('presets.email', () => {
     ).toBe(undefined)
   })
 
+  it('saves a small paragraph, and nothing else of size', () => {
+    const saved = migrate({
+      version: 1,
+      preset: 'email',
+      doc: doc(
+        { ...p('Unsubscribe'), attrs: { size: 'small', align: 'center' } },
+        { ...p('Gates 11am'), attrs: { size: 'large' } },
+        { ...p('Lineup'), type: 'heading', attrs: { level: 2, size: 'small' } }
+      )
+    })
+    expect(saved.doc.content?.map((block) => block.attrs)).toEqual([
+      { size: 'small', align: 'center' },
+      undefined,
+      { level: 2 }
+    ])
+    expect(
+      migrate({
+        version: 1,
+        preset: 'rich',
+        doc: doc({ ...p('Unsubscribe'), attrs: { size: 'small' } })
+      }).doc.content![0]!.attrs
+    ).toBe(undefined)
+  })
+
   it('saves only the parts of a row of columns’ look that aren’t the default', () => {
     const row = (attrs: Record<string, unknown>) => ({
       ...columns(column(p('Lineup')), column(p('Tickets'))),
@@ -392,6 +416,7 @@ describe('presets.email', () => {
       { variable: 'view_url' }
     ],
     ['paragraph', { align: 'center' }, { align: 'center' }],
+    ['paragraph', { size: 'small' }, { size: 'small' }],
     // A heading's level comes from its tag, which this element has none of.
     ['heading', { level: 3, align: 'center' }, { align: 'center' }],
     [
@@ -418,7 +443,7 @@ describe('presets.email', () => {
     ).toMatchObject(kept)
   })
 
-  it('reads no image look or text alignment from bare attributes', () => {
+  it('reads no image look, text alignment, or text size from bare attributes', () => {
     const bare: Record<string, string> = {
       src: poster,
       align: 'right',
@@ -436,6 +461,11 @@ describe('presets.email', () => {
         getAttribute: (attr: string) => (attr === 'align' ? 'center' : null)
       })
     ).not.toHaveProperty('align', 'center')
+    expect(
+      pastedAttrs('paragraph', {
+        getAttribute: (attr: string) => (attr === 'size' ? 'small' : null)
+      })
+    ).not.toHaveProperty('size', 'small')
   })
 
   it('keeps a link or a button that links to a link variable', () => {

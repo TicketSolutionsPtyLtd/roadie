@@ -1041,7 +1041,7 @@ describe('Editor blocks drawer sections', () => {
     )
   })
 
-  it('offers a footer linking to the unsubscribe page when the app has one', async () => {
+  it('offers a tinted footer of small, centred lines linking to the unsubscribe page when the app has one', async () => {
     const onValueChange = renderEmail({
       variables: [
         { key: 'first_name', label: 'First name', tokens: { ae: '#Name#' } },
@@ -1067,13 +1067,17 @@ describe('Editor blocks drawer sections', () => {
           p('Doors 7pm'),
           {
             type: 'section',
+            attrs: { look: 'tint' },
             content: [
-              { type: 'horizontalRule' },
-              p(
-                'You’re getting this email because you signed up for news from us.'
-              ),
+              {
+                ...p(
+                  'You’re getting this email because you signed up for news from us.'
+                ),
+                attrs: { align: 'center', size: 'small' }
+              },
               {
                 type: 'paragraph',
+                attrs: { align: 'center', size: 'small' },
                 content: [
                   {
                     type: 'text',

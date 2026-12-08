@@ -124,20 +124,26 @@ const twoEvents = section('Two events', SquareSplitHorizontalIcon, {
   ]
 })
 
+// Small and centred on a tint, as most marketing emails set a footer.
+const footerLine = (...content: JSONContent[]): JSONContent => ({
+  ...paragraph(...content),
+  attrs: { align: 'center', size: 'small' }
+})
+
 const footer = (unsubscribe: string) =>
   section(
     'Footer',
     AlignBottomIcon,
     {
       type: 'section',
+      attrs: { look: 'tint' },
       content: [
-        { type: 'horizontalRule' },
-        paragraph(
+        footerLine(
           text(
             'You’re getting this email because you signed up for news from us.'
           )
         ),
-        paragraph({
+        footerLine({
           ...text('Unsubscribe'),
           marks: [{ type: 'link', attrs: { variable: unsubscribe } }]
         })
