@@ -100,6 +100,23 @@ describe('Editor email text size', () => {
     )
   })
 
+  it('takes a list’s line out of the list to set it small, as a heading does', async () => {
+    const onValueChange = renderEmail({
+      type: 'bulletList',
+      content: [{ type: 'listItem', content: [p('Unsubscribe')] }]
+    })
+    await screen.findByRole('textbox', { name: LABEL })
+    await selectParagraph(await screen.findByText('Unsubscribe'))
+
+    await choose('Small text')
+    await waitFor(() =>
+      expect(lastDoc(onValueChange)[0]).toEqual({
+        ...p('Unsubscribe'),
+        attrs: { size: 'small' }
+      })
+    )
+  })
+
   it('turns a heading into small text', async () => {
     const onValueChange = renderEmail({
       type: 'heading',

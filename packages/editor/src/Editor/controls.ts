@@ -263,8 +263,9 @@ export const preview: EditorControl = {
 }
 
 // Sets each paragraph the selection touches to body size or small, and
-// turns a heading into one first. A list's lines keep the list's size, as
-// they keep its alignment.
+// turns a heading or a list's line into one first, as `setParagraph` lifts
+// a line out of its list. A list's lines that stay, beside a heading the
+// selection turns, keep the list's size, as they keep its alignment.
 const textSizeType = (
   label: string,
   size: 'small' | undefined
