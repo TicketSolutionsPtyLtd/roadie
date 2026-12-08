@@ -142,6 +142,17 @@ describe('Editor email colours', () => {
               type: 'doc',
               content: [
                 {
+                  type: 'section',
+                  attrs: { look: 'page' },
+                  content: [
+                    {
+                      type: 'button',
+                      attrs: { href: TICKETS, emphasis: 'normal' },
+                      content: [{ type: 'text', text: 'Lineup' }]
+                    }
+                  ]
+                },
+                {
                   type: 'paragraph',
                   content: [{ type: 'text', text: 'Gates 11am' }]
                 },
@@ -176,7 +187,16 @@ describe('Editor email colours', () => {
     expect(footer.getBoundingClientRect().width).toBe(
       canvas.getBoundingClientRect().width
     )
-    expect(getComputedStyle(footer).boxShadow).toContain('12px')
+    expect(getComputedStyle(footer).boxShadow).toContain(' 12px')
+    // A page section's blocks sit on the page, as renderEmail fills them, and
+    // one at the start covers the canvas's padding above it.
+    const lineup = await screen.findByText('Lineup')
+    const header = lineup.closest<HTMLElement>('[data-type="section"]')!
+    expect(
+      getComputedStyle(lineup.closest<HTMLElement>('[data-type="button"]')!)
+        .backgroundColor
+    ).toBe(page)
+    expect(getComputedStyle(header).boxShadow).toContain('-12px')
   })
 
   it('takes a link and a button colour over the accent', async () => {

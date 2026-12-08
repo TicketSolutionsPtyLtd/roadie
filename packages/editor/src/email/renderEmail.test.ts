@@ -387,6 +387,8 @@ describe('renderEmail', () => {
       expect(html).toMatch(/direction:rtl/)
       expect(html.match(/direction:ltr/g)?.length).toBeGreaterThanOrEqual(2)
       expect(plain).toBe('Details\n\nPoster')
+      // On the content's card, as columns in order are.
+      expect(rowFills(body(html))).toEqual([defaultEmailTheme.background])
     })
 
     it('renders a spacer at its height and a divider in the theme’s colour', async () => {
