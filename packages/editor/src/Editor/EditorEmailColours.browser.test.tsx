@@ -202,6 +202,20 @@ describe('Editor email colours', () => {
         .backgroundColor
     ).toBe(page)
     expect(getComputedStyle(header).boxShadow).toContain('-12px')
+    // The card rounds above the footer as it does at its top, and below the
+    // header, the page filling its corners.
+    const corner = (element: HTMLElement, pseudo: '::before' | '::after') =>
+      getComputedStyle(element, pseudo)
+    expect(corner(footer, '::before').height).toBe(
+      getComputedStyle(canvas).borderTopLeftRadius
+    )
+    expect(corner(footer, '::before').backgroundImage).toContain(
+      'radial-gradient'
+    )
+    expect(corner(header, '::after').height).toBe(
+      getComputedStyle(canvas).borderTopLeftRadius
+    )
+    expect(corner(header, '::before').content).toBe('none')
     // A subtle button takes the card's colour, as the tint is too near the page's.
     expect(
       getComputedStyle(

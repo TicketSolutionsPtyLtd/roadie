@@ -295,6 +295,60 @@
   box-shadow: 0 calc(var(--spacing) * 3) 0 var(--email-page);
 }
 
+/* The card rounds where it meets a page section as it does at its top: the
+   page fills the corners outside the card's radius, above the section and
+   below it. */
+[data-email] > [data-look='page']:not(:first-child)::before,
+[data-email] > [data-look='page']:not(:last-child)::after {
+  --corner: var(--radius-md);
+
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: var(--corner);
+  pointer-events: none;
+}
+
+[data-email] > [data-look='page']:not(:first-child)::before {
+  bottom: 100%;
+  background:
+    radial-gradient(
+        circle at 100% 0,
+        transparent calc(var(--corner) - 0.5px),
+        var(--email-page) var(--corner)
+      )
+      left / var(--corner) var(--corner) no-repeat,
+    radial-gradient(
+        circle at 0 0,
+        transparent calc(var(--corner) - 0.5px),
+        var(--email-page) var(--corner)
+      )
+      right / var(--corner) var(--corner) no-repeat;
+}
+
+[data-email] > [data-look='page']:not(:last-child)::after {
+  top: 100%;
+  background:
+    radial-gradient(
+        circle at 100% 100%,
+        transparent calc(var(--corner) - 0.5px),
+        var(--email-page) var(--corner)
+      )
+      left / var(--corner) var(--corner) no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        transparent calc(var(--corner) - 0.5px),
+        var(--email-page) var(--corner)
+      )
+      right / var(--corner) var(--corner) no-repeat;
+}
+
+/* Two page sections side by side are one stretch of page, with no card
+   between them; each one's corners fall on the other, in its colour. */
+[data-email] > [data-look='page'] + [data-look='page'] {
+  margin-block-start: 0;
+}
+
 [data-email] [data-type='button'].emphasis-subtle {
   border-width: 0;
   background-color: var(--email-tint);
@@ -400,20 +454,22 @@
   }
 
   /* The grip and add button sit in a 32px gutter beside the email. Where the
-     frame has less room either side of the 600px email, the content keeps the
-     gutter at its start; the percentage is the frame's width, wherever it's
-     used. */
+     frame has less room either side of the 600px email, the content keeps a
+     gutter on both sides, so the email stays centred; the percentage is the
+     frame's width, wherever it's used. It steps from 32px to none just as
+     the room either side reaches 32px, so the email doesn't jump. */
   [data-preset='email'] {
-    --email-gutter: max(
+    --email-gutter: clamp(
       0px,
-      min(calc(var(--spacing) * 8), calc(600px + var(--spacing) * 16 - 100%))
+      (600px + var(--spacing) * 16 - 100%) * 1000,
+      var(--spacing) * 8
     );
     container: email-frame / inline-size;
   }
 
   [data-preset='email']
     :is([data-slot='editor-content'], [data-slot='editor-preheader-row']) {
-    padding-inline-start: var(--email-gutter);
+    padding-inline: var(--email-gutter);
   }
 
   /* A section's look swaps the colours its blocks take, as renderEmail's

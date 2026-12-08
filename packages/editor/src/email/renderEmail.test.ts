@@ -44,11 +44,13 @@ const email = (...content: JSONContent[]): StoredEmailContent => ({
 
 const body = (html: string) => html.slice(html.indexOf('<body'))
 
-// Each filled row's colour, in order.
+// Each filled row's colour, in order, less the card's rounded ends.
 const rowFills = (html: string) =>
-  [...html.matchAll(/<div\s+style="background:(#[0-9a-f]+);/g)].map(
-    ([, fill]) => fill
-  )
+  [
+    ...html.matchAll(
+      /<div\s+style="background:(#[0-9a-f]+);(?![^"]*border-radius)/g
+    )
+  ].map(([, fill]) => fill)
 
 const poster = 'https://assets.oztix.com.au/ochre-kite-weekender.webp'
 const tickets = 'https://www.oztix.com.au/ochre-kite-weekender'
@@ -447,8 +449,8 @@ describe('renderEmail', () => {
       expect(plain).toBe(
         'Before\n\nOchre Kite Weekender\n\nFriday\n\nSaturday\n\nAfter'
       )
-      // Three, and the page's space above and below the card.
-      expect(html.match(/class="mj-column-per-100 /g)).toHaveLength(5)
+      // Three, the page's space above and below the card, and its rounded ends.
+      expect(html.match(/class="mj-column-per-100 /g)).toHaveLength(7)
       expect(html.match(/padding:16px 0;/g)).toHaveLength(1)
       expect(body(html)).toMatchSnapshot()
     })
@@ -521,6 +523,35 @@ describe('renderEmail', () => {
       expect(inside.lastIndexOf(space)).toBeGreaterThan(
         inside.indexOf('Gates 6pm')
       )
+    })
+
+    it('rounds the card’s top and bottom alike, above a page section too', async () => {
+      const { html } = await renderEmail(
+        email(p(text('Gates 6pm')), looked({ look: 'page' }))
+      )
+      const inside = body(html)
+      const top = inside.indexOf('border-radius:6px 6px 0 0')
+      const bottom = inside.indexOf('border-radius:0 0 6px 6px')
+
+      expect(top).toBeGreaterThan(-1)
+      expect(top).toBeLessThan(inside.indexOf('Gates 6pm'))
+      expect(bottom).toBeGreaterThan(inside.indexOf('Gates 6pm'))
+      expect(bottom).toBeLessThan(
+        inside.indexOf(`background:${defaultEmailTheme.page};`, bottom)
+      )
+      expect(
+        inside.indexOf(`background:${defaultEmailTheme.page};`, bottom)
+      ).toBeLessThan(inside.indexOf('Get tickets'))
+    })
+
+    it('rounds the card again below a page section between two stretches of it', async () => {
+      const { html } = await renderEmail(
+        email(p(text('Before')), looked({ look: 'page' }), p(text('After')))
+      )
+
+      // Two of each, each written on its row's div and its table.
+      expect(body(html).split('border-radius:6px 6px 0 0')).toHaveLength(5)
+      expect(body(html).split('border-radius:0 0 6px 6px')).toHaveLength(5)
     })
 
     it('fills a subtle button on the page with the card’s colour, so it shows', async () => {
