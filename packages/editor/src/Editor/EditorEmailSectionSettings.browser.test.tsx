@@ -137,6 +137,17 @@ describe('Editor email section settings', () => {
     })
   })
 
+  it('sits a section on the email’s page, off its card, as Page is picked', async () => {
+    const onValueChange = renderEmail(email(section()))
+    const drawer = await openSettings()
+
+    await userEvent.click(pressed(drawer, 'Page'))
+
+    await waitFor(() =>
+      expect(savedSection(onValueChange).attrs).toEqual({ look: 'page' })
+    )
+  })
+
   it('shows a section only to those a rule picks, and badges it', async () => {
     const onValueChange = renderEmail(email(section()))
     const drawer = await openSettings()

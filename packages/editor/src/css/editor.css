@@ -161,6 +161,7 @@
    a filled section takes. */
 [data-email],
 [data-email] [data-type='section']:is(.emphasis-subtle, .emphasis-strong),
+[data-email] [data-type='section'][data-look='page'],
 [data-preset='email']
   :is([data-slot='editor-block-handle'], [data-slot='editor-block-add']) {
   --intent-text-normal: var(--email-text);
@@ -269,6 +270,30 @@
   color: var(--email-text);
 }
 
+/* The email's content is a card on its page, so a boxed canvas sits on the
+   page's colour, and a page section sits off the card, on it too. */
+[data-preset='email']:not([data-emphasis='subtler'])
+  > [data-slot='editor-content'] {
+  border-radius: inherit;
+  background-color: var(--email-page);
+}
+
+[data-email] [data-type='section'][data-look='page'] {
+  --email-background: var(--email-page);
+
+  background-color: var(--email-page);
+}
+
+/* At the email's start or end it also covers the canvas's own 12px there,
+   so the card stops at the section, as it sends. */
+[data-email] > [data-look='page']:first-child {
+  box-shadow: 0 calc(var(--spacing) * -3) 0 var(--email-page);
+}
+
+[data-email] > [data-look='page']:last-child {
+  box-shadow: 0 calc(var(--spacing) * 3) 0 var(--email-page);
+}
+
 [data-email] [data-type='button'].emphasis-subtle {
   border-width: 0;
   background-color: var(--email-tint);
@@ -297,6 +322,14 @@
      takes Roadie's light scales. Declared on the frame, as the block handle
      sits over the canvas but outside it. */
   [data-slot='editor'][data-preset='email'] {
+    --email-page: var(
+      --email-theme-page,
+      color-mix(
+        in oklch,
+        var(--color-neutral-light-5) 20%,
+        var(--color-neutral-light-0)
+      )
+    );
     --email-background: var(
       --email-theme-background,
       var(--color-neutral-light-0)

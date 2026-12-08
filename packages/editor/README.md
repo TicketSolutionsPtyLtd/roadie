@@ -80,7 +80,7 @@ const description: EditorValue = {
   `variable`. A button saves its `href` or a link `variable`, and an image
   its `src`, `alt`, `width`, and an optional `href` or link `variable`. Each
   look saves only when it isn't the default: a section's
-  `look: 'tint' | 'accent'` and `spacing: 'tight' | 'roomy'`, columns'
+  `look: 'tint' | 'accent' | 'page'` and `spacing: 'tight' | 'roomy'`, columns'
   `layout: 'wide-left' | 'wide-right'` and `stack: 'reverse'`, a button's
   `align: 'center' | 'right'`, `emphasis: 'normal' | 'subtle'` and
   `fullWidth: true`, and an image's `align: 'left' | 'right'`. A button links to https, http, mailto, or tel, an image's
