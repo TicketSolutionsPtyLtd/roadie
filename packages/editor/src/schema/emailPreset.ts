@@ -12,7 +12,8 @@ import {
   isEmailImageSrc,
   sectionLook,
   spacerHeight,
-  textAlign
+  textAlign,
+  textSize
 } from './emailAttrs'
 import { RichHeading } from './headings'
 import { Image } from './image'
@@ -140,6 +141,43 @@ const TextAlign = Extension.create({
       }
     }
   ]
+})
+
+// A paragraph set small, as a footer's legal line is, from its data attribute
+// alone.
+const TextSize = Extension.create({
+  name: 'textSize',
+  addGlobalAttributes: () => [
+    {
+      types: ['paragraph'],
+      attributes: {
+        size: {
+          default: undefined,
+          parseHTML: (element: HTMLElement) =>
+            textSize(element.getAttribute('data-size')),
+          renderHTML: ({ size }: Record<string, unknown>) =>
+            size ? { 'data-size': String(size) } : {}
+        }
+      }
+    }
+  ]
+})
+// The paragraph shortcut sets body size too. Above the paragraph's own
+// (priority 1000), which would keep a small line small; apart from TextSize,
+// so the attr keeps its place after `align`.
+const BodyTextShortcut = Extension.create({
+  name: 'bodyTextShortcut',
+  priority: 1001,
+  addKeyboardShortcuts() {
+    return {
+      'Mod-Alt-0': () =>
+        this.editor
+          .chain()
+          .setParagraph()
+          .updateAttributes('paragraph', { size: undefined })
+          .run()
+    }
+  }
 })
 export const Column = layoutNode(
   'column',
@@ -427,6 +465,8 @@ export const email: Extensions = [
   EmailDoc,
   RichHeading,
   TextAlign,
+  TextSize,
+  BodyTextShortcut,
   EmailLink,
   Section,
   Columns,

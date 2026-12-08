@@ -345,6 +345,77 @@ describe('renderEmail', () => {
       expect(alignOf('All ages')).toBe('left')
     })
 
+    it('sends small text at 12px on an 18px line, in its section’s subtle colour', async () => {
+      const small = (words: string) => ({
+        ...p(text(words)),
+        attrs: { size: 'small' }
+      })
+      const { html } = await renderEmail(
+        email(p(text('Gates 11am')), small('Unsubscribe'), {
+          type: 'section',
+          attrs: { look: 'tint' },
+          content: [small('Legal')]
+        })
+      )
+      const lookOf = (words: string) => {
+        const style = html
+          .slice(0, html.indexOf(words))
+          .match(/style="font-family[^"]*"/g)!
+          .at(-1)!
+        return [
+          /font-size:(\w+)/.exec(style)![1],
+          /line-height:(\w+)/.exec(style)![1],
+          /color:(#\w+)/.exec(style)![1]
+        ]
+      }
+      expect(lookOf('Gates 11am')).toEqual(['16px', '24px', '#16202a'])
+      // The text 70% over the background: white, then the tint.
+      expect(lookOf('Unsubscribe')).toEqual(['12px', '18px', '#5c636a'])
+      expect(lookOf('Legal')).toEqual(['12px', '18px', '#565f68'])
+    })
+
+    it('sends a small line in a list at the list’s size, as the canvas draws it', async () => {
+      const { html } = await renderEmail(
+        email({
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ ...p(text('All ages')), attrs: { size: 'small' } }]
+            }
+          ]
+        })
+      )
+      expect(html).toContain('<li><p style="margin:0">All ages</p></li>')
+      expect(html).not.toContain('font-size:12px')
+    })
+
+    it('mixes small text from a 3-digit theme, and over an accent look', async () => {
+      const small = (words: string) => ({
+        ...p(text(words)),
+        attrs: { size: 'small' }
+      })
+      const { html } = await renderEmail(
+        email(small('Unsubscribe'), {
+          type: 'section',
+          attrs: { look: 'accent' },
+          content: [small('Legal')]
+        }),
+        { theme: { text: '#000', background: '#fff', accent: '#036' } }
+      )
+      const colorOf = (words: string) =>
+        /color:(#\w+)/.exec(
+          html
+            .slice(0, html.indexOf(words))
+            .match(/style="font-family[^"]*"/g)!
+            .at(-1)!
+        )![1]
+      expect(colorOf('Unsubscribe')).toBe('#4d4d4d')
+      // An accent's fill leaves too little contrast to mix over, so small
+      // text keeps the button's label, white.
+      expect(colorOf('Legal')).toBe('#ffffff')
+    })
+
     it('renders columns at a 2:1 or 1:2 split', async () => {
       const split = (layout: string) =>
         renderEmail(

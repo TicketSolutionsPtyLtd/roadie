@@ -149,7 +149,7 @@ describe('Editor with the email preset', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /^Block type/ }))
     const menu = await screen.findByRole('menu')
-    expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(4)
+    expect(within(menu).getAllByRole('menuitemradio')).toHaveLength(5)
     expect(within(menu).queryByRole('menuitemradio', { name: /Quote/ })).toBe(
       null
     )

@@ -417,6 +417,28 @@
     line-height: 1.5rem;
   }
 
+  /* Small text, as a footer's legal line, is the size and colour the email
+     writes it: the text 70% over its section's background, mixed in sRGB as
+     renderEmail mixes it. */
+  [data-email] p[data-size='small'] {
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    color: color-mix(in srgb, var(--email-text) 70%, var(--email-background));
+  }
+
+  /* An accent's fill is already near 3:1 with its text, so small text there
+     keeps the section's text colour, as renderEmail sends it. */
+  [data-email] [data-type='section'].emphasis-strong p[data-size='small'] {
+    color: inherit;
+  }
+
+  /* A list's line sends at the list's size and colour, so it shows at them. */
+  [data-email] li > p[data-size='small'] {
+    font-size: inherit;
+    line-height: inherit;
+    color: inherit;
+  }
+
   /* A spacer, a section or a column shows its box under the pointer or the
      caret. Outlines take no room from the email's spacing. In :where() so a
      chosen block's halo and a selected node's ring win. */

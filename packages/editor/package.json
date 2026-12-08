@@ -80,7 +80,7 @@
     {
       "name": "css/editor rules",
       "path": "node_modules/.cache/roadie/editor.rules.css",
-      "limit": "2.15 KB"
+      "limit": "2.4 KB"
     },
     {
       "name": "css/editor with dist scanned, and the floor",
