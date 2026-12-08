@@ -661,6 +661,23 @@ describe('renderEmail', () => {
       ])
     })
 
+    it('mixes small text in a page section over the page, not the card', async () => {
+      const { html } = await renderEmail(
+        email({
+          ...looked({ look: 'page' }),
+          content: [{ ...p(text('Legal')), attrs: { size: 'small' } }]
+        }),
+        { theme: { text: '#000000', background: '#ffffff', page: '#eeeeee' } }
+      )
+      const style = html
+        .slice(0, html.indexOf('Legal'))
+        .match(/style="font-family[^"]*"/g)!
+        .at(-1)!
+
+      // The text 70% over #eeeeee; over the white card it would be #4d4d4d.
+      expect(/color:(#\w+)/.exec(style)![1]).toBe('#474747')
+    })
+
     it.each([
       ['tight', '8px 0'],
       [undefined, '16px 0'],
