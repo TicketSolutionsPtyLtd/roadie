@@ -254,6 +254,22 @@ function sectionNodes(reading: Reading, section: Element): Node[] {
   ]
 }
 
+// The page's room above and below the card, as `renderEmail` writes it: a row
+// of its own, unfilled, holding one 24px spacer.
+function isPageSpace(row: Element) {
+  if (tagOf(row) !== 'mj-section' || row.hasAttribute('background-color')) {
+    return false
+  }
+  const blocks = elementsOf(row, 'mj-column').flatMap((column) => [
+    ...column.children
+  ])
+  return (
+    blocks.length === 1 &&
+    tagOf(blocks[0]!) === 'mj-spacer' &&
+    blocks[0]!.getAttribute('height') === '24px'
+  )
+}
+
 const section = (reading: Reading, children: Node[]) =>
   created(reading, 'div', { 'data-type': 'section' }, children)
 
@@ -317,12 +333,16 @@ function readMjml(source: string): Reading & { container: HTMLElement } {
     reading.styles += head.querySelectorAll('mj-style').length
   }
   const body = elementsOf(root, 'mj-body')[0] ?? root
+  const rows = [...body.children].filter((child) => tagOf(child) !== 'mj-head')
   const container = created(
     reading,
     'div',
     {},
-    [...body.children]
-      .filter((child) => tagOf(child) !== 'mj-head')
+    rows
+      .filter(
+        (child, index) =>
+          !(index === 0 || index === rows.length - 1) || !isPageSpace(child)
+      )
       .flatMap((child) => bodyNodes(reading, child))
   )
   for (const sheet of container.querySelectorAll('style')) {
