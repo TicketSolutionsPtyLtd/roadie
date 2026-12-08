@@ -63,8 +63,6 @@ function rgbOf(color: string) {
   return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)]
 }
 
-const blockType = () => screen.getByRole('button', { name: /^Block type/ })
-
 async function choose(item: string) {
   const from = await screen.findByRole('button', { name: /^Block type/ })
   await pickMenuItem(userEvent, { from, item, role: 'menuitemradio' })
@@ -80,7 +78,8 @@ describe('Editor email text size', () => {
     await waitFor(() =>
       expect(lastDoc(onValueChange)[0]!.attrs).toEqual({ size: 'small' })
     )
-    expect(blockType()).toHaveAccessibleName('Block type: Small text')
+    // The floating toolbar draws again once the change lands.
+    await screen.findByRole('button', { name: 'Block type: Small text' })
     const line = getComputedStyle(await screen.findByText('Unsubscribe'))
     // The text 70% over the white background, as the email sends it.
     expect([line.fontSize, line.lineHeight]).toEqual(['12px', '18px'])
@@ -90,7 +89,8 @@ describe('Editor email text size', () => {
     await waitFor(() =>
       expect(lastDoc(onValueChange)[0]!.attrs).toBe(undefined)
     )
-    expect(blockType()).toHaveAccessibleName('Block type: Paragraph')
+    // The floating toolbar draws again once the change lands.
+    await screen.findByRole('button', { name: 'Block type: Paragraph' })
     expect(
       getComputedStyle(await screen.findByText('Unsubscribe')).fontSize
     ).toBe('16px')
