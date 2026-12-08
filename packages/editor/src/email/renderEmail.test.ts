@@ -44,6 +44,12 @@ const email = (...content: JSONContent[]): StoredEmailContent => ({
 
 const body = (html: string) => html.slice(html.indexOf('<body'))
 
+// Each filled row's colour, in order.
+const rowFills = (html: string) =>
+  [...html.matchAll(/<div\s+style="background:(#[0-9a-f]+);/g)].map(
+    ([, fill]) => fill
+  )
+
 const poster = 'https://assets.oztix.com.au/ochre-kite-weekender.webp'
 const tickets = 'https://www.oztix.com.au/ochre-kite-weekender'
 
@@ -356,8 +362,9 @@ describe('renderEmail', () => {
         )
       const left = (await split('wide-left')).html
       const right = (await split('wide-right')).html
+      // Less the page's space above and below the card, a column of its own.
       const classes = (html: string) =>
-        html.match(/class="mj-column-per-[\d-]+ /g)
+        html.match(/class="mj-column-per-(?!100 )[\d-]+ /g)
       expect(classes(left)).toEqual([
         'class="mj-column-per-66-67 ',
         'class="mj-column-per-33-33 '
@@ -438,7 +445,8 @@ describe('renderEmail', () => {
       expect(plain).toBe(
         'Before\n\nOchre Kite Weekender\n\nFriday\n\nSaturday\n\nAfter'
       )
-      expect(html.match(/class="mj-column-per-100 /g)).toHaveLength(3)
+      // Three, and the page's space above and below the card.
+      expect(html.match(/class="mj-column-per-100 /g)).toHaveLength(5)
       expect(html.match(/padding:16px 0;/g)).toHaveLength(1)
       expect(body(html)).toMatchSnapshot()
     })
@@ -499,6 +507,36 @@ describe('renderEmail', () => {
       )
     })
 
+    it('puts the page’s colour around the content’s card', async () => {
+      const { html } = await renderEmail(email(p(text('Gates 6pm'))))
+      const inside = body(html)
+      const space = 'height:24px;line-height:24px;'
+
+      expect(inside).toContain(`background-color:${defaultEmailTheme.page};`)
+      expect(rowFills(inside)).toEqual([defaultEmailTheme.background])
+      expect(inside.split(space)).toHaveLength(3)
+      expect(inside.indexOf(space)).toBeLessThan(inside.indexOf('Gates 6pm'))
+      expect(inside.lastIndexOf(space)).toBeGreaterThan(
+        inside.indexOf('Gates 6pm')
+      )
+    })
+
+    it('sits a page section on the page, outside the content’s card', async () => {
+      const { html } = await renderEmail(
+        email(p(text('Gates 6pm')), looked({ look: 'page' })),
+        { theme: { page: '#eeeeee' } }
+      )
+
+      expect(body(html)).toContain(
+        'style="word-spacing:normal;background-color:#eeeeee;"'
+      )
+      // The text's row is the card, and the section is the page's colour.
+      expect(rowFills(body(html))).toEqual([
+        defaultEmailTheme.background,
+        '#eeeeee'
+      ])
+    })
+
     it.each([
       ['tight', '8px 0'],
       [undefined, '16px 0'],
@@ -534,6 +572,7 @@ describe('renderEmail', () => {
     expect(html).toMatch(/^<!doctype html>/)
     expect(html).not.toContain('var(--')
     expect(html).toContain(`background-color:${defaultEmailTheme.background}`)
+    expect(html).toContain(`background-color:${defaultEmailTheme.page};`)
     expect(plain).toBe(
       [
         'Ochre Kite Weekender',

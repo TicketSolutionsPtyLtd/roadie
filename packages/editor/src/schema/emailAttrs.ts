@@ -144,8 +144,11 @@ export function buttonLook(attrs: unknown): ButtonLook {
   }
 }
 
-/** A section's fill, from the email's theme: its tint, or its accent. */
-export type SectionLook = 'tint' | 'accent'
+/**
+ * A section's fill, from the email's theme: its tint, its accent, or its
+ * page, which sits the section outside the content's card.
+ */
+export type SectionLook = 'tint' | 'accent' | 'page'
 
 /** The room above and below a section's blocks. */
 export type SectionSpacing = 'tight' | 'roomy'
@@ -161,7 +164,9 @@ export function sectionLook(attrs: unknown): {
   if (typeof attrs !== 'object' || attrs === null) return {}
   const { look, spacing } = attrs as Record<string, unknown>
   return {
-    ...((look === 'tint' || look === 'accent') && { look }),
+    ...((look === 'tint' || look === 'accent' || look === 'page') && {
+      look
+    }),
     ...((spacing === 'tight' || spacing === 'roomy') && { spacing })
   }
 }

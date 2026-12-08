@@ -6,7 +6,12 @@ import { DEFAULT_ACCENT_COLOR } from '@oztix/roadie-core/theme'
  * HTML.
  */
 export type EmailTheme = {
-  /** The email's background, behind every block. */
+  /**
+   * The page behind the email's content, which sits on it as a card. A
+   * section with the page look sits on it too, outside the card.
+   */
+  page: string
+  /** The content's background, behind every block. */
   background: string
   text: string
   /** The brand's colour, which links and strong buttons take unless set. */
@@ -33,8 +38,9 @@ export type EmailTheme = {
   buttonRadius: string
 }
 
-/** Roadie's light scales as hex: an Oztix blue accent on white. */
+/** Roadie's light scales as hex: an Oztix blue accent on a white card. */
 export const defaultEmailTheme: Readonly<EmailTheme> = {
+  page: '#f5fafe', // neutral-2
   background: '#ffffff', // neutral-light-0
   text: '#16202a', // neutral-light-12
   accent: DEFAULT_ACCENT_COLOR, // brand-light-9

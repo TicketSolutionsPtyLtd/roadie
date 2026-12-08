@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react'
 import { type EmailTheme, defaultEmailTheme, emailTheme } from '../email/theme'
 
 const CSS_NAMES: Record<keyof EmailTheme, string> = {
+  page: '--email-theme-page',
   background: '--email-theme-background',
   text: '--email-theme-text',
   accent: '--email-theme-accent',
