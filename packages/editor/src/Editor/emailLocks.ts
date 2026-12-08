@@ -131,8 +131,9 @@ const key = new PluginKey<DecorationSet>('roadieEmailLocks')
  * Enter inside a locked text block that stays: the block keeps its lock and
  * the line's start, and the rest goes to an ordinary block after it, or at
  * its start an empty line goes before it. A split would copy the lock to
- * both halves, which the lock guard refuses. At its end, the usual Enter
- * already leaves the lock behind.
+ * both halves, which the lock guard refuses. A selection that runs on into
+ * the next block goes first, as with the usual Enter. At the end of the
+ * line or selection, the usual Enter already leaves the lock behind.
  */
 const splitLocked: Command = ({ tr, dispatch }) => {
   const { $from, $to } = tr.selection
@@ -140,8 +141,7 @@ const splitLocked: Command = ({ tr, dispatch }) => {
   if (
     !block.isTextblock ||
     lockAt(block) !== 'remove' ||
-    !$from.sameParent($to) ||
-    $to.parentOffset === block.content.size
+    $to.parentOffset === $to.parent.content.size
   ) {
     return false
   }

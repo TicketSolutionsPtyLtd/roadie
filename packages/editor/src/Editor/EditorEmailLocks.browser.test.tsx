@@ -250,6 +250,28 @@ describe('Editor email locks', () => {
     )
   })
 
+  it('breaks a line from a selection that runs on from a block that stays', async () => {
+    const onValueChange = renderEmail(
+      email(p('Ochre Kite Presents', { lock: 'remove' }), p('Doors open 7pm'))
+    )
+    await clickIntoEditor(await screen.findByText('Ochre Kite Presents'))
+    await userEvent.keyboard(`${LINE_END}${'{ArrowLeft}'.repeat(8)}`)
+    // From "Presents" to "Doors ", across the line break.
+    await userEvent.keyboard(`{Shift>}${'{ArrowRight}'.repeat(15)}{/Shift}`)
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() =>
+      expect(
+        saved(onValueChange).map((block) => [
+          block.content?.[0]?.text,
+          block.attrs?.lock
+        ])
+      ).toEqual([
+        ['Ochre Kite ', 'remove'],
+        ['open 7pm', undefined]
+      ])
+    )
+  })
+
   it('keeps a top-level block that stays out of a list, where its lock would be lost', async () => {
     const onValueChange = renderEmail(
       email(p('Doors open 7pm'), p('Ochre Kite Presents', { lock: 'remove' }))
