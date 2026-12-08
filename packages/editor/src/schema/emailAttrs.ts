@@ -77,6 +77,11 @@ export function textAlign(align: unknown): 'center' | undefined {
   return align === 'center' ? align : undefined
 }
 
+/** A paragraph's size: body size, or small, for a footer's legal line. */
+export function textSize(size: unknown): 'small' | undefined {
+  return size === 'small' ? size : undefined
+}
+
 /**
  * How an image sits and where it links. Each is saved only when it isn't the
  * default: centred, as a mail client centres it, and unlinked. Its width is

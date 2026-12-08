@@ -35,8 +35,9 @@ buttons, spacers, and dividers.
 This newsletter has a header image, a hero, two event cards, a lineup in
 three columns, a section shown only when tickets are running low, and a
 footer. Its greeting and button hold a merge tag, `first_name`, which shows
-as a chip with the label from `variables`. Its footer links to two link
-variables, the unsubscribe page and the email in a browser.
+as a chip with the label from `variables`. Its footer, small text centred
+on a tint, links to two link variables, the unsubscribe page and the email in
+a browser.
 
 ```tsx-live-prose bleed
 <Editor
@@ -130,10 +131,12 @@ variables, the unsubscribe page and the email in a browser.
         { type: 'spacer', attrs: { height: 32 } },
         {
           type: 'section',
+          attrs: { look: 'tint' },
           content: [
-            { type: 'paragraph', content: [{ type: 'text', text: 'You’re getting this email because you bought tickets on Oztix.' }] },
+            { type: 'paragraph', attrs: { align: 'center', size: 'small' }, content: [{ type: 'text', text: 'You’re getting this email because you bought tickets on Oztix.' }] },
             {
               type: 'paragraph',
+              attrs: { align: 'center', size: 'small' },
               content: [
                 { type: 'text', text: 'View it in your browser', marks: [{ type: 'link', attrs: { variable: 'view_url' } }] },
                 { type: 'text', text: ' or ' },
@@ -363,8 +366,9 @@ only, with `variables`.
   or loading it again, leave the lines empty, and an editor that's
   read-only or disabled shows none.
   Their buttons have no link until you set one, and send as text until then.
-  Footer, also found as `/unsubscribe`, with a line on why the reader gets
-  the email and an Unsubscribe link, shows when one of `variables` is a link
+  Footer, also found as `/unsubscribe`, a tinted section with a line on why
+  the reader gets the email and an Unsubscribe link in small, centred text,
+  shows when one of `variables` is a link
   variable whose key or label names the unsubscribe page.
 - **`/`** opens the insert menu under the caret. Type to filter it. A
   heading with no matches hides, and the arrow keys step through the
@@ -518,13 +522,14 @@ differs from the default:
   `'right'`. It links to `href`, a web address, or `variable`, a link
   variable such as the unsubscribe page.
 - **A heading or a paragraph** saves `align: 'center'` when it's centred.
+- **A paragraph** saves `size: 'small'` when it's small text.
 - **Columns** save `layout: 'wide-left' | 'wide-right'`, which makes the
   first or last column twice the width of each other, 2:1 or 1:2 in two, and
   `stack: 'reverse'`, which stacks them last column first on a phone.
 
 `migrate` drops any other value. Pasted HTML keeps them through `data-align`,
-`data-href`, `data-variable`, `data-layout`, and `data-stack`, and only
-those.
+`data-size`, `data-href`, `data-variable`, `data-layout`, and `data-stack`,
+and only those.
 
 Each of these blocks has its own toolbar:
 
@@ -559,6 +564,12 @@ menu from the keyboard.
 
 The text toolbar's Centre centres a heading or a paragraph, and pressing it
 again puts it back at the start.
+
+Small text, in the Block type menu, sets a paragraph smaller than body text,
+for a footer's legal line and unsubscribe: 14 pixels on a 20 pixel line,
+above the 13 pixels iOS Mail enlarges. It turns a heading into a paragraph
+first. Paragraph, or `Mod+Alt+0`, puts it back to body size. A list's
+lines keep the list's size, as they keep its alignment.
 
 An image the email shows must be served over https, as a mail client loads it
 from outside your site. An `onUploadImage` that resolves to a path on the site
@@ -624,7 +635,9 @@ same dialog with it filled in, in place of pasting the tags.
 - **MJML:** each `mj-section` with one column becomes its blocks, two to four
   columns become columns, and an `mj-wrapper` or `mj-hero` becomes a section.
   `mj-text` is read as HTML, and `mj-button`, `mj-image`, `mj-spacer`, and
-  `mj-divider` become a button, image, spacer, and divider. A button keeps
+  `mj-divider` become a button, image, spacer, and divider. A centred
+  `mj-text` centres its headings and paragraphs, and one with a `font-size`
+  of 14px or less sets its paragraphs small. A button keeps
   its centre or right alignment and a 100% width. A navbar or social row
   becomes a line of links. Any other element keeps its text.
 - **HTML:** a link alone on its line, or beside only blocks and breaks,
@@ -728,8 +741,9 @@ const nextConfig = { serverExternalPackages: ['mjml'] }
   width. Columns sit side by side from 480 pixels, at their `layout`'s
   widths, and stack on a phone, last first with `stack: 'reverse'`, and stay
   side by side in Outlook on Windows.
-- An image is an `mj-image` at its `align`, wrapped in its link, and a
-  centred heading or paragraph an `mj-text` with `align="center"`.
+- An image is an `mj-image` at its `align`, wrapped in its link, a
+  centred heading or paragraph an `mj-text` with `align="center"`, and small
+  text an `mj-text` at 14px on a 20px line.
 - `text` writes each link as its text then its href in brackets, unless the
   two match, and leaves out images, spacers, and dividers.
 - An empty line, a paragraph with no text, is left out, as it's room to type

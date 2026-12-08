@@ -345,6 +345,24 @@ describe('renderEmail', () => {
       expect(alignOf('All ages')).toBe('left')
     })
 
+    it('sends a small paragraph at 14px on a 20px line', async () => {
+      const { html } = await renderEmail(
+        email(p(text('Gates 11am')), {
+          ...p(text('Unsubscribe')),
+          attrs: { size: 'small' }
+        })
+      )
+      const sizeOf = (words: string) =>
+        html
+          .slice(0, html.indexOf(words))
+          .match(/style="font-family[^"]*"/g)!
+          .at(-1)!
+          .match(/font-size:(\w+);line-height:(\w+)/)!
+          .slice(1)
+      expect(sizeOf('Gates 11am')).toEqual(['16px', '24px'])
+      expect(sizeOf('Unsubscribe')).toEqual(['14px', '20px'])
+    })
+
     it('renders columns at a 2:1 or 1:2 split', async () => {
       const split = (layout: string) =>
         renderEmail(

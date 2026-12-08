@@ -170,6 +170,28 @@ describe('importEmail from MJML', () => {
     ])
   })
 
+  it('sets an mj-text’s paragraphs small at 14px or less', () => {
+    expect(
+      blocks(
+        mjml(`<mj-section><mj-column>
+          <mj-text font-size="12px"><p>Legal</p><h2>Lineup</h2></mj-text>
+          <mj-text font-size="14px" align="center"><p>Unsubscribe</p></mj-text>
+          <mj-text font-size="15px"><p>Gates 11am</p></mj-text>
+          <mj-text font-size="1em"><p>All ages</p></mj-text>
+        </mj-column></mj-section>`)
+      )
+    ).toEqual([
+      { ...paragraph(text('Legal')), attrs: { size: 'small' } },
+      { type: 'heading', attrs: { level: 2 }, content: [text('Lineup')] },
+      {
+        ...paragraph(text('Unsubscribe')),
+        attrs: { align: 'center', size: 'small' }
+      },
+      paragraph(text('Gates 11am')),
+      paragraph(text('All ages'))
+    ])
+  })
+
   it('reports what it drops, keeping text', () => {
     const imported = importEmail(
       mjml(
@@ -405,7 +427,7 @@ describe('importEmail from MJML', () => {
     expect(imported.unknownMergeTags).toEqual([])
   })
 
-  it('reads back an image’s link and alignment, centred text, and column widths and order', () => {
+  it('reads back an image’s link and alignment, centred and small text, and column widths and order', () => {
     const doc: JSONContent = {
       type: 'doc',
       content: [
@@ -420,6 +442,10 @@ describe('importEmail from MJML', () => {
           }
         },
         { ...paragraph(text('Gates 11am')), attrs: { align: 'center' } },
+        {
+          ...paragraph(text('Unsubscribe')),
+          attrs: { align: 'center', size: 'small' }
+        },
         {
           type: 'heading',
           attrs: { level: 2, align: 'center' },

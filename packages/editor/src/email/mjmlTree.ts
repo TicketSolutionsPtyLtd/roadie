@@ -8,7 +8,8 @@ import {
   columnsLook,
   imageLook,
   sectionLook,
-  textAlign
+  textAlign,
+  textSize
 } from '../schema/emailAttrs'
 import { preheaderOf } from '../schema/preheader'
 import type { ShowWhen } from '../schema/showWhen'
@@ -171,6 +172,7 @@ function blockContent(node: JSONContent, context: Context) {
       if (!kept) return []
       const html = textBlockHtml(kept, context)
       const align = textAlign(attrs.align)
+      const small = node.type === 'paragraph' && textSize(attrs.size)
       return html
         ? [
             leaf(
@@ -178,6 +180,7 @@ function blockContent(node: JSONContent, context: Context) {
               {
                 padding,
                 ...(align && { align }),
+                ...(small && SMALL_TEXT),
                 ...(context.filled && { color: context.theme.text })
               },
               html
@@ -187,6 +190,10 @@ function blockContent(node: JSONContent, context: Context) {
     }
   }
 }
+
+// Small enough to step back from body text, and above the 13px iOS Mail
+// enlarges.
+const SMALL_TEXT = { 'font-size': '14px', 'line-height': '20px' }
 
 const isBlankParagraph = (node: JSONContent) => isBlankText(node, 'paragraph')
 

@@ -13,7 +13,8 @@ import {
   linkVariable,
   sectionLook,
   spacerHeight,
-  textAlign
+  textAlign,
+  textSize
 } from './emailAttrs'
 import { embedAttrs } from './embedAttrs'
 import { headingLevel } from './headings'
@@ -117,7 +118,12 @@ function cleanedAttrs({ type, attrs }: JSONContent, email: boolean) {
   if (type === 'heading') {
     return { ...aligned(attrs), level: headingLevel(attrs?.level) }
   }
-  if (type === 'paragraph') return attrs && aligned(attrs)
+  if (type === 'paragraph') {
+    if (!attrs) return attrs
+    const { size, ...rest } = aligned(attrs)
+    const kept = textSize(size)
+    return kept ? { ...rest, size: kept } : rest
+  }
   if (type === 'image') {
     const alt: unknown = attrs?.alt
     const { align, href, variable, fullWidth, caption, ...rest } = attrs ?? {}

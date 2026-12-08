@@ -262,7 +262,48 @@ export const preview: EditorControl = {
   available: (ui) => Boolean(ui.preview)
 }
 
-const emailBlockType = { ...blockType, types: [paragraph, ...headings] }
+// Sets each paragraph the selection touches to body size or small, and
+// turns a heading into one first. A list's lines keep the list's size, as
+// they keep its alignment.
+const textSizeType = (
+  label: string,
+  size: 'small' | undefined
+): EditorBlockType => ({
+  label,
+  active: (editor) =>
+    editor.isActive('paragraph') &&
+    !editor.isActive('blockquote') &&
+    (size
+      ? editor.isActive('paragraph', { size })
+      : !editor.isActive('paragraph', { size: 'small' })),
+  run: (editor) =>
+    editor
+      .chain()
+      .focus()
+      .setParagraph()
+      .command(({ tr }) => {
+        const { from, to } = tr.selection
+        tr.doc.nodesBetween(from, to, (node, pos, parent) => {
+          if (
+            node.type.name === 'paragraph' &&
+            parent?.type.name !== 'listItem'
+          ) {
+            tr.setNodeAttribute(pos, 'size', size)
+          }
+        })
+        return true
+      })
+      .run()
+})
+
+const emailBlockType = {
+  ...blockType,
+  types: [
+    { ...textSizeType('Paragraph', undefined), shortcut: paragraph.shortcut },
+    textSizeType('Small text', 'small'),
+    ...headings
+  ]
+}
 
 const centredBlock = (editor: Editor) =>
   editor.isActive('paragraph', { align: 'center' }) ||
