@@ -35,9 +35,9 @@ buttons, spacers, and dividers.
 This newsletter has a header image, a hero, two event cards, a lineup in
 three columns, a section shown only when tickets are running low, and a
 footer. Its greeting and button hold a merge tag, `first_name`, which shows
-as a chip with the label from `variables`. Its footer, small text centred
-on a tint, links to two link variables, the unsubscribe page and the email in
-a browser.
+as a chip with the label from `variables`. Its footer, small text centred on
+the email's page below the card, links to two link variables, the unsubscribe
+page and the email in a browser.
 
 ```tsx-live-prose bleed
 <Editor
@@ -128,10 +128,9 @@ a browser.
             { type: 'paragraph', content: [{ type: 'text', text: 'Bringing a friend? Fewer than 50 tickets are left, so grab theirs soon.' }] }
           ]
         },
-        { type: 'spacer', attrs: { height: 32 } },
         {
           type: 'section',
-          attrs: { look: 'tint' },
+          attrs: { look: 'page' },
           content: [
             { type: 'paragraph', attrs: { align: 'center', size: 'small' }, content: [{ type: 'text', text: 'You’re getting this email because you bought tickets on Oztix.' }] },
             {
@@ -162,9 +161,12 @@ where it ends. Pass `toolbar='docked'` for a bar across the top.
 ### The email's colours
 
 The canvas stays light in a dark app, as the email it sends does. Pass the
-same `theme` that `renderEmail` takes, and its background, text, links,
-buttons, dividers, and font show in the canvas as they send, and a tinted
-or accent section swaps its blocks' colours as the email does. Without one, the canvas takes `defaultEmailTheme`, as
+same `theme` that `renderEmail` takes, and its page, background, text,
+links, buttons, dividers, and font show in the canvas as they send: the
+email is a card in its background colour on its page colour, and a tinted,
+accent, or page section swaps its blocks' colours as the email does. A
+boxless canvas, `emphasis='subtler'`, sits on the page around it instead, so
+only a page section shows the page colour. Without one, the canvas takes `defaultEmailTheme`, as
 `renderEmail` does, except that its links and strong buttons take the
 accent of a `ThemeProvider` around the editor, which `renderEmail` doesn't
 know, so pass `theme` for an exact match. Text sits 24
@@ -596,9 +598,14 @@ keeps the changes, and Undo takes the whole visit back in one step. The
 caret goes back where it was before the section was selected, or after it,
 never inside it, so text typed next can't take the section's rule.
 
-- **Look:** Plain, Tint, the theme's `tint`, or Accent, the strong
-  button's fill, with its text, links, and buttons turned to stay legible.
-  There's no free colour, so every section stays on brand.
+- **Look:** Plain, Tint, Accent, or Page. Tint fills the section with the
+  theme's `tint`, and Accent with the strong button's fill, its text, links,
+  and buttons turned to stay legible. Page sits the section off the email's
+  card, on the theme's `page`, where an email's legal line, unsubscribe
+  link, and address usually sit.
+  Use Page at the start, for a logo above the card, or at the end, for a
+  footer; one in the middle splits the card in two. There's no free colour,
+  so every section stays on brand.
 - **Spacing:** Tight, Normal, or Roomy: 8, 16, or 32 pixels above and below.
 - **Show to:** Everyone, or those whose merge tag is set, is or isn't a
   value, or is less or more than a number. It writes the section's
@@ -608,7 +615,7 @@ A section shown only to some keeps a faint outline, and its toolbar carries
 a badge that reads its rule, such as "Only when Tickets left < 50". A rule
 naming a merge tag that `variables` doesn't list shows a warning badge
 instead, as it can't send. A section saves only what
-differs from the defaults: `look: 'tint' | 'accent'` and
+differs from the defaults: `look: 'tint' | 'accent' | 'page'` and
 `spacing: 'tight' | 'roomy'`.
 
 ### Locked blocks
@@ -788,14 +795,19 @@ dependencies too, so Next can resolve it from the app:
 const nextConfig = { serverExternalPackages: ['mjml'] }
 ```
 
-- `theme` is the app's brand kit, over `defaultEmailTheme`: `background`,
-  `text`, `accent`, `link`, `button`, `buttonText`, `border`, `tint`,
+- `theme` is the app's brand kit, over `defaultEmailTheme`: `page`,
+  `background`, `text`, `accent`, `link`, `button`, `buttonText`, `border`, `tint`,
   `divider` as hex colours, `fontFamily` as a stack of web-safe fonts, and
   `buttonRadius` as a length in pixels. Mail clients don't read CSS
   variables, so the default is Roadie's light scales as hex. Keep the kit in
   the app, never in the saved value. A colour that isn't hex, or a font
   stack with more than names, quotes, and commas, or a radius that isn't in
-  pixels, throws. Links and strong
+  pixels, throws. The email's content is a card in `background`, white by
+  default, on `page`, a light neutral by default, with 24 pixels of the page
+  above and below it. Its corners round by 6 pixels, as the canvas draws
+  them, top and bottom of each stretch of card, so a page section between two
+  stretches rounds both; Outlook on Windows draws them square. Set `page` to the `background` colour for an email
+  with no card. Links and strong
   buttons take `accent`, Oztix blue by default, unless `link` or `button` is
   set. A normal button draws its border in `border` and a subtle one fills
   with `tint`. Every button is 48px tall, bold, and a pill, as Roadie draws a

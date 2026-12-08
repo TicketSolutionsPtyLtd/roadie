@@ -8,6 +8,7 @@ describe('emailCanvasStyle', () => {
     expect(
       emailCanvasStyle({ background: '#fdf6e3', buttonText: '#000' })
     ).toEqual({
+      '--email-theme-page': defaultEmailTheme.page,
       '--email-theme-background': '#fdf6e3',
       '--email-theme-text': defaultEmailTheme.text,
       '--email-theme-button-text': '#000',

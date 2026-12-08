@@ -27,6 +27,7 @@ const channels = (hex: string) =>
 
 describe('defaultEmailTheme', () => {
   it.each([
+    ['page', 'neutral-2'],
     ['background', 'neutral-light-0'],
     ['text', 'neutral-light-12'],
     ['accent', 'brand-light-9'],

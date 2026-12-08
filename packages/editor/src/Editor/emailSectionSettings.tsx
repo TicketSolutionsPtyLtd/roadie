@@ -20,7 +20,8 @@ type Attrs = Record<string, unknown>
 const LOOKS = [
   { value: 'plain', label: 'Plain' },
   { value: 'tint', label: 'Tint' },
-  { value: 'accent', label: 'Accent' }
+  { value: 'accent', label: 'Accent' },
+  { value: 'page', label: 'Page' }
 ] as const
 
 const SPACINGS = [

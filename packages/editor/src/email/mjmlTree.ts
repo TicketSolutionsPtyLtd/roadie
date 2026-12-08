@@ -269,7 +269,7 @@ const percent = (share: number) => `${Number(share.toFixed(2))}%`
 
 // MJML stacks columns in their order, so a reversed stack writes them last
 // first and lays the row out right to left, which puts them back on a desktop.
-function columns(node: JSONContent, text: TreeContext) {
+function columns(node: JSONContent, text: TreeContext, card: CardFill) {
   const context = { ...text, padding: COLUMN_BLOCK_PADDING }
   const look = columnsLook(node.attrs)
   const children = node.content ?? []
@@ -284,19 +284,30 @@ function columns(node: JSONContent, text: TreeContext) {
   return look.stack
     ? mj(
         'mj-section',
-        { padding: COLUMNS_PADDING, direction: 'rtl' },
+        { padding: COLUMNS_PADDING, direction: 'rtl', ...card },
         built.reverse()
       )
-    : mj('mj-section', { padding: COLUMNS_PADDING }, built)
+    : mj('mj-section', { padding: COLUMNS_PADDING, ...card }, built)
 }
 
 const SECTION_PADDING = { tight: '8px 0', roomy: '32px 0' } as const
+
+// A page section's row, which sits off the card, so the card rounds around it.
+const PAGE_ROWS = new WeakSet<MjmlNode>()
+
+// A row at the email's top level is part of the content's card, so it takes
+// the content's colour over the page's; inside a section it takes none.
+type CardFill = { 'background-color'?: string }
 
 // An accent fill takes the strong button's colours, and its strong button
 // swaps them, so text, links and buttons stay legible on it.
 function lookTheme(theme: EmailTheme, look: SectionLook): EmailTheme {
   if (look === 'tint') {
     return { ...theme, background: theme.tint, tint: theme.background }
+  }
+  // A subtle button's tint is too near the page's to show, so it takes the card's.
+  if (look === 'page') {
+    return { ...theme, background: theme.page, tint: theme.background }
   }
   return {
     ...theme,
@@ -312,19 +323,23 @@ function lookTheme(theme: EmailTheme, look: SectionLook): EmailTheme {
 }
 
 // MJML stacks columns below 480px, and its conditional tables hold them in Outlook.
-function rows(nodes: JSONContent[], text: TreeContext): MjmlNode[] {
+function rows(
+  nodes: JSONContent[],
+  text: TreeContext,
+  card: CardFill = {}
+): MjmlNode[] {
   const built: MjmlNode[] = []
   let run: JSONContent[] = []
   const endRun = () => {
     const runColumn = column(run, { ...text, padding: BLOCK_PADDING })
     if (runColumn.children?.length)
-      built.push(mj('mj-section', {}, [runColumn]))
+      built.push(mj('mj-section', card, [runColumn]))
     run = []
   }
   for (const node of nodes) {
     if (node.type === 'columns') {
       endRun()
-      built.push(columns(node, text))
+      built.push(columns(node, text, card))
     } else if (node.type === 'section') {
       endRun()
       const { look, spacing } = sectionLook(node.attrs)
@@ -340,18 +355,18 @@ function rows(nodes: JSONContent[], text: TreeContext): MjmlNode[] {
         ...shownNodes(node, text, () => {
           const built = rows(node.content ?? [], inner)
           // An empty section's padding is space to send, too.
-          return built.length > 0
-            ? [
-                mj(
-                  'mj-wrapper',
-                  {
-                    ...(spacing && { padding: SECTION_PADDING[spacing] }),
-                    ...(look && { 'background-color': inner.theme.background })
-                  },
-                  built
-                )
-              ]
-            : []
+          if (built.length === 0) return []
+          const wrapper = mj(
+            'mj-wrapper',
+            {
+              ...(spacing && { padding: SECTION_PADDING[spacing] }),
+              ...card,
+              ...(look && { 'background-color': inner.theme.background })
+            },
+            built
+          )
+          if (look === 'page') PAGE_ROWS.add(wrapper)
+          return [wrapper]
         })
       )
     } else {
@@ -395,6 +410,49 @@ function head(
   ])
 }
 
+// The card's corners, as the editor rounds its canvas. Outlook on Windows
+// draws them square.
+const CARD_RADIUS = '6px'
+
+// A rounded strip of the card above or below each stretch of it, between
+// page sections, so its corners stay put when a condition hides a row.
+function roundCard(rows: MjmlNode[], { background }: EmailTheme) {
+  const cap = (radius: string) =>
+    mj(
+      'mj-section',
+      { 'background-color': background, 'border-radius': radius },
+      [mj('mj-column', {}, [mj('mj-spacer', { height: CARD_RADIUS })])]
+    )
+  const top = cap(`${CARD_RADIUS} ${CARD_RADIUS} 0 0`)
+  const bottom = () => cap(`0 0 ${CARD_RADIUS} ${CARD_RADIUS}`)
+  const built: MjmlNode[] = []
+  let open = false
+  rows.forEach((row, index) => {
+    // A condition opens before its section, so the cap goes outside it.
+    const subject = row.tagName === 'mj-raw' ? rows[index + 1] : row
+    if (!subject || subject.tagName === 'mj-raw') {
+      built.push(row)
+      return
+    }
+    if (PAGE_ROWS.has(subject)) {
+      if (open) built.push(bottom())
+      open = false
+    } else if (!open) {
+      built.push({ ...top, attributes: { ...top.attributes } })
+      open = true
+    }
+    built.push(row)
+  })
+  if (open) built.push(bottom())
+  return built
+}
+
+// The page shows above and below the card, so it doesn't meet the window's edge.
+const pageSpace = () =>
+  mj('mj-section', {}, [
+    mj('mj-column', {}, [mj('mj-spacer', { height: '24px' })])
+  ])
+
 /** An email preset's doc as MJML's tree. */
 export function mjmlTree(doc: JSONContent, text: TreeContext): MjmlNode {
   const { theme } = text
@@ -402,8 +460,17 @@ export function mjmlTree(doc: JSONContent, text: TreeContext): MjmlNode {
     head(theme, preheaderOf(doc.attrs?.preheader)),
     mj(
       'mj-body',
-      { width: `${EMAIL_WIDTH}px`, 'background-color': theme.background },
-      rows(doc.content ?? [], text)
+      { width: `${EMAIL_WIDTH}px`, 'background-color': theme.page },
+      [
+        pageSpace(),
+        ...roundCard(
+          rows(doc.content ?? [], text, {
+            'background-color': theme.background
+          }),
+          theme
+        ),
+        pageSpace()
+      ]
     )
   ])
 }

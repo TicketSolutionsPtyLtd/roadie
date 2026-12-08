@@ -394,7 +394,9 @@ const FILLED_SECTION_SPACING = { tight: 'py-4', roomy: 'py-10', normal: 'py-6' }
 // Matches how renderEmail fills each look from the theme.
 const SECTION_LOOK = {
   tint: 'intent-neutral emphasis-subtle',
-  accent: 'intent-accent emphasis-strong'
+  accent: 'intent-accent emphasis-strong',
+  // Off the card, on the page's colour, which editor.css gives it.
+  page: ''
 } as const
 
 function sectionClass(attrs: Attrs) {
@@ -466,7 +468,8 @@ const EMAIL_EDITING_NODES: Record<string, Extensions[number]> = {
   }),
   section: outlined(Section, sectionClass, (attrs) => ({
     ...(attrs.showWhen ? { 'data-conditional': '' } : {}),
-    ...(sectionLook(attrs).look ? { 'data-filled': '' } : {})
+    ...(sectionLook(attrs).look ? { 'data-filled': '' } : {}),
+    ...(sectionLook(attrs).look === 'page' ? { 'data-look': 'page' } : {})
   })).extend({
     addKeyboardShortcuts: () => ({
       Enter: ({ editor }) => editor.commands.command(leaveSection)
