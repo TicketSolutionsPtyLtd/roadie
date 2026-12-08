@@ -264,6 +264,29 @@ function sectionNodes(reading: Reading, section: Element): Node[] {
   ]
 }
 
+// The page's room above and below the card, as `renderEmail` writes it: a row
+// of its own, unfilled, holding one 24px spacer.
+function isPageSpace(row: Element) {
+  return !row.hasAttribute('background-color') && isSpacerRow(row, '24px')
+}
+
+// A rounded end of the card, as `renderEmail` writes it above and below each
+// stretch of the card: a row with corners, holding one 6px spacer.
+const isCardEnd = (row: Element) =>
+  row.hasAttribute('border-radius') && isSpacerRow(row, '6px')
+
+function isSpacerRow(row: Element, height: string) {
+  if (tagOf(row) !== 'mj-section') return false
+  const blocks = elementsOf(row, 'mj-column').flatMap((column) => [
+    ...column.children
+  ])
+  return (
+    blocks.length === 1 &&
+    tagOf(blocks[0]!) === 'mj-spacer' &&
+    blocks[0]!.getAttribute('height') === height
+  )
+}
+
 const section = (reading: Reading, children: Node[]) =>
   created(reading, 'div', { 'data-type': 'section' }, children)
 
@@ -327,13 +350,19 @@ function readMjml(source: string): Reading & { container: HTMLElement } {
     reading.styles += head.querySelectorAll('mj-style').length
   }
   const body = elementsOf(root, 'mj-body')[0] ?? root
+  const rows = [...body.children].filter((child) => tagOf(child) !== 'mj-head')
+  // `renderEmail` writes the page's room at both ends, so a spacer row at
+  // only one is the source's own, and its card's ends are only in its email.
+  const framed =
+    rows.length >= 2 && isPageSpace(rows[0]!) && isPageSpace(rows.at(-1)!)
   const container = created(
     reading,
     'div',
     {},
-    [...body.children]
-      .filter((child) => tagOf(child) !== 'mj-head')
-      .flatMap((child) => bodyNodes(reading, child))
+    (framed
+      ? rows.slice(1, -1).filter((row) => !isCardEnd(row))
+      : rows
+    ).flatMap((child) => bodyNodes(reading, child))
   )
   for (const sheet of container.querySelectorAll('style')) {
     reading.styles += 1

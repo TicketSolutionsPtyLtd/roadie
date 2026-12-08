@@ -44,6 +44,14 @@ const email = (...content: JSONContent[]): StoredEmailContent => ({
 
 const body = (html: string) => html.slice(html.indexOf('<body'))
 
+// Each filled row's colour, in order, less the card's rounded ends.
+const rowFills = (html: string) =>
+  [
+    ...html.matchAll(
+      /<div\s+style="background:(#[0-9a-f]+);(?![^"]*border-radius)/g
+    )
+  ].map(([, fill]) => fill)
+
 const poster = 'https://assets.oztix.com.au/ochre-kite-weekender.webp'
 const tickets = 'https://www.oztix.com.au/ochre-kite-weekender'
 
@@ -427,8 +435,9 @@ describe('renderEmail', () => {
         )
       const left = (await split('wide-left')).html
       const right = (await split('wide-right')).html
+      // Less the page's space above and below the card, a column of its own.
       const classes = (html: string) =>
-        html.match(/class="mj-column-per-[\d-]+ /g)
+        html.match(/class="mj-column-per-(?!100 )[\d-]+ /g)
       expect(classes(left)).toEqual([
         'class="mj-column-per-66-67 ',
         'class="mj-column-per-33-33 '
@@ -451,6 +460,8 @@ describe('renderEmail', () => {
       expect(html).toMatch(/direction:rtl/)
       expect(html.match(/direction:ltr/g)?.length).toBeGreaterThanOrEqual(2)
       expect(plain).toBe('Details\n\nPoster')
+      // On the content's card, as columns in order are.
+      expect(rowFills(body(html))).toEqual([defaultEmailTheme.background])
     })
 
     it('renders a spacer at its height and a divider in the theme’s colour', async () => {
@@ -509,7 +520,8 @@ describe('renderEmail', () => {
       expect(plain).toBe(
         'Before\n\nOchre Kite Weekender\n\nFriday\n\nSaturday\n\nAfter'
       )
-      expect(html.match(/class="mj-column-per-100 /g)).toHaveLength(3)
+      // Three, the page's space above and below the card, and its rounded ends.
+      expect(html.match(/class="mj-column-per-100 /g)).toHaveLength(7)
       expect(html.match(/padding:16px 0;/g)).toHaveLength(1)
       expect(body(html)).toMatchSnapshot()
     })
@@ -570,6 +582,102 @@ describe('renderEmail', () => {
       )
     })
 
+    it('puts the page’s colour around the content’s card', async () => {
+      const { html } = await renderEmail(email(p(text('Gates 6pm'))))
+      const inside = body(html)
+      const space = 'height:24px;line-height:24px;'
+
+      expect(inside).toContain(`background-color:${defaultEmailTheme.page};`)
+      expect(rowFills(inside)).toEqual([defaultEmailTheme.background])
+      expect(inside.split(space)).toHaveLength(3)
+      expect(inside.indexOf(space)).toBeLessThan(inside.indexOf('Gates 6pm'))
+      expect(inside.lastIndexOf(space)).toBeGreaterThan(
+        inside.indexOf('Gates 6pm')
+      )
+    })
+
+    it('rounds the card’s top and bottom alike, above a page section too', async () => {
+      const { html } = await renderEmail(
+        email(p(text('Gates 6pm')), looked({ look: 'page' }))
+      )
+      const inside = body(html)
+      const top = inside.indexOf('border-radius:6px 6px 0 0')
+      const bottom = inside.indexOf('border-radius:0 0 6px 6px')
+
+      expect(top).toBeGreaterThan(-1)
+      expect(top).toBeLessThan(inside.indexOf('Gates 6pm'))
+      expect(bottom).toBeGreaterThan(inside.indexOf('Gates 6pm'))
+      expect(bottom).toBeLessThan(
+        inside.indexOf(`background:${defaultEmailTheme.page};`, bottom)
+      )
+      expect(
+        inside.indexOf(`background:${defaultEmailTheme.page};`, bottom)
+      ).toBeLessThan(inside.indexOf('Get tickets'))
+    })
+
+    it('rounds the card again below a page section between two stretches of it', async () => {
+      const { html } = await renderEmail(
+        email(p(text('Before')), looked({ look: 'page' }), p(text('After')))
+      )
+
+      // Two of each, each written on its row's div and its table.
+      expect(body(html).split('border-radius:6px 6px 0 0')).toHaveLength(5)
+      expect(body(html).split('border-radius:0 0 6px 6px')).toHaveLength(5)
+    })
+
+    it('fills a subtle button on the page with the card’s colour, so it shows', async () => {
+      const { html } = await renderEmail(
+        email({
+          type: 'section',
+          attrs: { look: 'page' },
+          content: [
+            {
+              type: 'button',
+              attrs: { href: tickets, emphasis: 'subtle' },
+              content: [text('Get tickets')]
+            }
+          ]
+        })
+      )
+
+      expect(body(html)).toMatch(
+        new RegExp(`background:${defaultEmailTheme.background};[^>]*>\\s*<a`)
+      )
+    })
+
+    it('sits a page section on the page, outside the content’s card', async () => {
+      const { html } = await renderEmail(
+        email(p(text('Gates 6pm')), looked({ look: 'page' })),
+        { theme: { page: '#eeeeee' } }
+      )
+
+      expect(body(html)).toContain(
+        'style="word-spacing:normal;background-color:#eeeeee;"'
+      )
+      // The text's row is the card, and the section is the page's colour.
+      expect(rowFills(body(html))).toEqual([
+        defaultEmailTheme.background,
+        '#eeeeee'
+      ])
+    })
+
+    it('mixes small text in a page section over the page, not the card', async () => {
+      const { html } = await renderEmail(
+        email({
+          ...looked({ look: 'page' }),
+          content: [{ ...p(text('Legal')), attrs: { size: 'small' } }]
+        }),
+        { theme: { text: '#000000', background: '#ffffff', page: '#eeeeee' } }
+      )
+      const style = html
+        .slice(0, html.indexOf('Legal'))
+        .match(/style="font-family[^"]*"/g)!
+        .at(-1)!
+
+      // The text 70% over #eeeeee; over the white card it would be #4d4d4d.
+      expect(/color:(#\w+)/.exec(style)![1]).toBe('#474747')
+    })
+
     it.each([
       ['tight', '8px 0'],
       [undefined, '16px 0'],
@@ -605,6 +713,7 @@ describe('renderEmail', () => {
     expect(html).toMatch(/^<!doctype html>/)
     expect(html).not.toContain('var(--')
     expect(html).toContain(`background-color:${defaultEmailTheme.background}`)
+    expect(html).toContain(`background-color:${defaultEmailTheme.page};`)
     expect(plain).toBe(
       [
         'Ochre Kite Weekender',

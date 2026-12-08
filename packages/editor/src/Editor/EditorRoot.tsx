@@ -204,7 +204,7 @@ export function EditorRoot(props: EditorRootProps) {
     const preheaderRoom = email ? (
       // Laid out as the field is, in the email's gutter, stacked on a phone,
       // its text unseen.
-      <div className='ps-(--email-gutter)'>
+      <div className='px-(--email-gutter)'>
         <div className='@container invisible mx-auto w-full max-w-[600px] px-6 py-3'>
           <div className='grid items-center gap-x-3 gap-y-1 @min-[30rem]:grid-cols-[auto_minmax(0,1fr)]'>
             <span className='text-sm'>Preview text</span>
@@ -250,7 +250,7 @@ export function EditorRoot(props: EditorRootProps) {
                 editorContentClass(size, emphasis),
                 // An email keeps its gutter and its 24px inset, as editor.css
                 // gives the loaded canvas, and the frame's room under it.
-                email && 'mb-3 ps-(--email-gutter)'
+                email && 'mb-3 px-(--email-gutter)'
               )}
             >
               {/* One block, so prose's flow spacing doesn't add to its height. */}

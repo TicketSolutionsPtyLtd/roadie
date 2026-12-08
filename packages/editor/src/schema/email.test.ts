@@ -989,10 +989,11 @@ describe('a section’s look and spacing in the email preset', () => {
     content: [p('Gates 6pm')]
   })
 
-  it('keeps a tint or accent look and tight or roomy spacing', () => {
+  it('keeps a tint, accent or page look and tight or roomy spacing', () => {
     const value = doc(
       looked({ look: 'tint', spacing: 'tight' }),
-      looked({ look: 'accent', spacing: 'roomy' })
+      looked({ look: 'accent', spacing: 'roomy' }),
+      looked({ look: 'page' })
     )
     expect(() => parse(value)).not.toThrow()
     expect(readEmail(value)).toEqual(value)

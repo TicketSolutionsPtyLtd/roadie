@@ -129,6 +129,103 @@ describe('Editor email colours', () => {
     expect(getComputedStyle(rule).borderTopColor).toBe(rgb('#cccccc'))
   })
 
+  it('sits the email on its page, and a page section off the card, on it', async () => {
+    render(
+      <div className='dark'>
+        <Editor
+          aria-label={LABEL}
+          theme={{ page: '#eeeeee' }}
+          defaultValue={{
+            version: 1,
+            preset: 'email',
+            doc: {
+              type: 'doc',
+              content: [
+                {
+                  type: 'section',
+                  attrs: { look: 'page' },
+                  content: [
+                    {
+                      type: 'button',
+                      attrs: { href: TICKETS, emphasis: 'normal' },
+                      content: [{ type: 'text', text: 'Lineup' }]
+                    },
+                    {
+                      type: 'button',
+                      attrs: { href: TICKETS, emphasis: 'subtle' },
+                      content: [{ type: 'text', text: 'Set times' }]
+                    }
+                  ]
+                },
+                {
+                  type: 'paragraph',
+                  content: [{ type: 'text', text: 'Gates 11am' }]
+                },
+                {
+                  type: 'section',
+                  attrs: { look: 'page' },
+                  content: [
+                    {
+                      type: 'paragraph',
+                      content: [{ type: 'text', text: 'Unsubscribe' }]
+                    }
+                  ]
+                }
+              ]
+            }
+          }}
+        />
+      </div>
+    )
+    const canvas = await screen.findByRole('textbox', { name: LABEL })
+    const footer = (
+      await screen.findByText('Unsubscribe')
+    ).closest<HTMLElement>('[data-type="section"]')!
+    const page = rgb('#eeeeee')
+
+    expect(getComputedStyle(canvas).backgroundColor).toBe(
+      rgb(defaultEmailTheme.background)
+    )
+    expect(getComputedStyle(canvas.parentElement!).backgroundColor).toBe(page)
+    expect(getComputedStyle(footer).backgroundColor).toBe(page)
+    // It runs to the card's edges and over the canvas's padding below it.
+    expect(footer.getBoundingClientRect().width).toBe(
+      canvas.getBoundingClientRect().width
+    )
+    expect(getComputedStyle(footer).boxShadow).toContain(' 12px')
+    // A page section's blocks sit on the page, as renderEmail fills them, and
+    // one at the start covers the canvas's padding above it.
+    const lineup = await screen.findByText('Lineup')
+    const header = lineup.closest<HTMLElement>('[data-type="section"]')!
+    expect(
+      getComputedStyle(lineup.closest<HTMLElement>('[data-type="button"]')!)
+        .backgroundColor
+    ).toBe(page)
+    expect(getComputedStyle(header).boxShadow).toContain('-12px')
+    // The card rounds above the footer as it does at its top, and below the
+    // header, the page filling its corners.
+    const corner = (element: HTMLElement, pseudo: '::before' | '::after') =>
+      getComputedStyle(element, pseudo)
+    expect(corner(footer, '::before').height).toBe(
+      getComputedStyle(canvas).borderTopLeftRadius
+    )
+    expect(corner(footer, '::before').backgroundImage).toContain(
+      'radial-gradient'
+    )
+    expect(corner(header, '::after').height).toBe(
+      getComputedStyle(canvas).borderTopLeftRadius
+    )
+    expect(corner(header, '::before').content).toBe('none')
+    // A subtle button takes the card's colour, as the tint is too near the page's.
+    expect(
+      getComputedStyle(
+        screen
+          .getByText('Set times')
+          .closest<HTMLElement>('[data-type="button"]')!
+      ).backgroundColor
+    ).toBe(rgb(defaultEmailTheme.background))
+  })
+
   it('takes a link and a button colour over the accent', async () => {
     const { styleOf } = await renderEmail({
       theme: { accent: '#5f270f', link: '#004400', button: '#000088' }

@@ -214,6 +214,26 @@ describe('Editor email block handle', () => {
     expect(add.left).toBeGreaterThanOrEqual(frame.left)
   })
 
+  it.each([400, 600, 642, 700, 900])(
+    'centres the email in a %ipx frame',
+    async (width) => {
+      render(
+        <div style={{ width }}>
+          <Editor aria-label={LABEL} preset='email' defaultValue={layout} />
+        </div>
+      )
+
+      const textbox = await screen.findByRole('textbox', { name: LABEL })
+      const frame = textbox
+        .closest('[data-slot="editor"]')!
+        .getBoundingClientRect()
+      const email = textbox.getBoundingClientRect()
+      expect(
+        Math.abs(email.left - frame.left - (frame.right - email.right))
+      ).toBeLessThanOrEqual(1)
+    }
+  )
+
   it('keeps a boxless email’s grip and add button in its gutter on a phone', async () => {
     render(
       <div style={{ width: 360 }}>
