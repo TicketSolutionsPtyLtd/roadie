@@ -664,17 +664,17 @@ locked block as it would any other, its link variables included.
         { type: 'paragraph', content: [{ type: 'text', text: 'The gates open at Jumbuck Orchard Park at 11am on Saturday 14 March.' }] },
         {
           type: 'section',
-          attrs: { lock: 'remove' },
+          attrs: { lock: 'remove', look: 'page' },
           content: [
             {
               type: 'paragraph',
-              attrs: { lock: 'all', align: 'center' },
+              attrs: { lock: 'all', align: 'center', size: 'small' },
               content: [
                 { type: 'text', text: 'You’re getting this email because you bought tickets on Oztix. ' },
                 { type: 'text', text: 'Unsubscribe', marks: [{ type: 'link', attrs: { variable: 'unsubscribe_url' } }] }
               ]
             },
-            { type: 'paragraph', attrs: { align: 'center' }, content: [{ type: 'text', text: 'Ochre Kite Presents, Jumbuck Orchard Park, Brisbane' }] }
+            { type: 'paragraph', attrs: { align: 'center', size: 'small' }, content: [{ type: 'text', text: 'Ochre Kite Presents, Jumbuck Orchard Park, Brisbane' }] }
           ]
         }
       ]
