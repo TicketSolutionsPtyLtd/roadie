@@ -417,10 +417,20 @@
     line-height: 1.5rem;
   }
 
-  /* Small text, as a footer's legal line, is the size the email writes it. */
+  /* Small text, as a footer's legal line, is the size and colour the email
+     writes it: the text 70% over its section's background, mixed in sRGB as
+     renderEmail mixes it. */
   [data-email] p[data-size='small'] {
-    font-size: 0.875rem;
-    line-height: 1.25rem;
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    color: color-mix(in srgb, var(--email-text) 70%, var(--email-background));
+  }
+
+  /* A list's line sends at the list's size and colour, so it shows at them. */
+  [data-email] li > p[data-size='small'] {
+    font-size: inherit;
+    line-height: inherit;
+    color: inherit;
   }
 
   /* A spacer, a section or a column shows its box under the pointer or the

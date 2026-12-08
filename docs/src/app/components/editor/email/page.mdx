@@ -566,8 +566,9 @@ The text toolbar's Centre centres a heading or a paragraph, and pressing it
 again puts it back at the start.
 
 Small text, in the Block type menu, sets a paragraph smaller than body text,
-for a footer's legal line and unsubscribe: 14 pixels on a 20 pixel line,
-above the 13 pixels iOS Mail enlarges. It turns a heading into a paragraph
+for a footer's legal line and unsubscribe: 12 pixels on an 18 pixel line,
+in a quieter colour, the text's mixed 70% over its section's background, so
+it follows a Tint or Accent look. It turns a heading into a paragraph
 first, and takes a list's line out of the list, as a heading does. Paragraph,
 or `Mod+Alt+0`, puts it back to body size.
 
@@ -743,7 +744,8 @@ const nextConfig = { serverExternalPackages: ['mjml'] }
   side by side in Outlook on Windows.
 - An image is an `mj-image` at its `align`, wrapped in its link, a
   centred heading or paragraph an `mj-text` with `align="center"`, and small
-  text an `mj-text` at 14px on a 20px line.
+  text an `mj-text` at 12px on an 18px line, in the text colour mixed 70%
+  over its section's background.
 - `text` writes each link as its text then its href in brackets, unless the
   two match, and leaves out images, spacers, and dividers.
 - An empty line, a paragraph with no text, is left out, as it's room to type

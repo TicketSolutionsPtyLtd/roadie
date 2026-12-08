@@ -345,22 +345,33 @@ describe('renderEmail', () => {
       expect(alignOf('All ages')).toBe('left')
     })
 
-    it('sends a small paragraph at 14px on a 20px line', async () => {
+    it('sends small text at 12px on an 18px line, in its section’s subtle colour', async () => {
+      const small = (words: string) => ({
+        ...p(text(words)),
+        attrs: { size: 'small' }
+      })
       const { html } = await renderEmail(
-        email(p(text('Gates 11am')), {
-          ...p(text('Unsubscribe')),
-          attrs: { size: 'small' }
+        email(p(text('Gates 11am')), small('Unsubscribe'), {
+          type: 'section',
+          attrs: { look: 'tint' },
+          content: [small('Legal')]
         })
       )
-      const sizeOf = (words: string) =>
-        html
+      const lookOf = (words: string) => {
+        const style = html
           .slice(0, html.indexOf(words))
           .match(/style="font-family[^"]*"/g)!
           .at(-1)!
-          .match(/font-size:(\w+);line-height:(\w+)/)!
-          .slice(1)
-      expect(sizeOf('Gates 11am')).toEqual(['16px', '24px'])
-      expect(sizeOf('Unsubscribe')).toEqual(['14px', '20px'])
+        return [
+          /font-size:(\w+)/.exec(style)![1],
+          /line-height:(\w+)/.exec(style)![1],
+          /color:(#\w+)/.exec(style)![1]
+        ]
+      }
+      expect(lookOf('Gates 11am')).toEqual(['16px', '24px', '#16202a'])
+      // The text 70% over the background: white, then the tint.
+      expect(lookOf('Unsubscribe')).toEqual(['12px', '18px', '#5c636a'])
+      expect(lookOf('Legal')).toEqual(['12px', '18px', '#565f68'])
     })
 
     it('renders columns at a 2:1 or 1:2 split', async () => {

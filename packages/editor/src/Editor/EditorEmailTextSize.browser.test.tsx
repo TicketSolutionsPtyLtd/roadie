@@ -55,6 +55,14 @@ function renderEmail(...content: JSONContent[]) {
 const lastDoc = (onValueChange: ReturnType<typeof vi.fn>) =>
   (onValueChange.mock.lastCall![0] as EditorValue).doc.content!
 
+// A computed colour can be `color(srgb …)`, so a canvas turns it into RGB.
+function rgbOf(color: string) {
+  const context = document.createElement('canvas').getContext('2d')!
+  context.fillStyle = color
+  context.fillRect(0, 0, 1, 1)
+  return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)]
+}
+
 const blockType = () => screen.getByRole('button', { name: /^Block type/ })
 
 async function choose(item: string) {
@@ -74,7 +82,9 @@ describe('Editor email text size', () => {
     )
     expect(blockType()).toHaveAccessibleName('Block type: Small text')
     const line = getComputedStyle(await screen.findByText('Unsubscribe'))
-    expect([line.fontSize, line.lineHeight]).toEqual(['14px', '20px'])
+    // The text 70% over the white background, as the email sends it.
+    expect([line.fontSize, line.lineHeight]).toEqual(['12px', '18px'])
+    expect(rgbOf(line.color)).toEqual([92, 99, 106])
 
     await choose('Paragraph')
     await waitFor(() =>
@@ -114,6 +124,23 @@ describe('Editor email text size', () => {
         ...p('Unsubscribe'),
         attrs: { size: 'small' }
       })
+    )
+  })
+
+  it('draws a saved small line in a list at body size, as the email sends it', async () => {
+    renderEmail({
+      type: 'bulletList',
+      content: [
+        {
+          type: 'listItem',
+          content: [{ ...p('All ages'), attrs: { size: 'small' } }]
+        }
+      ]
+    })
+    await screen.findByRole('textbox', { name: LABEL })
+
+    expect(getComputedStyle(await screen.findByText('All ages')).fontSize).toBe(
+      '16px'
     )
   })
 

@@ -180,8 +180,8 @@ function blockContent(node: JSONContent, context: Context) {
               {
                 padding,
                 ...(align && { align }),
-                ...(small && SMALL_TEXT),
-                ...(context.filled && { color: context.theme.text })
+                ...(context.filled && { color: context.theme.text }),
+                ...(small && smallText(context.theme))
               },
               html
             )
@@ -191,9 +191,38 @@ function blockContent(node: JSONContent, context: Context) {
   }
 }
 
-// Small enough to step back from body text, and above the 13px iOS Mail
-// enlarges.
-const SMALL_TEXT = { 'font-size': '14px', 'line-height': '20px' }
+const channels = (hex: string) => {
+  const digits = hex.slice(1)
+  const full =
+    digits.length === 3
+      ? [...digits].map((digit) => digit + digit).join('')
+      : digits
+  return [0, 2, 4].map((at) => parseInt(full.slice(at, at + 2), 16))
+}
+
+/**
+ * `color` mixed over `background`, `weight` of the way, as a hex value a
+ * mail client reads. Mixed in sRGB, as the canvas mixes it.
+ */
+function mixHex(color: string, background: string, weight: number) {
+  const over = channels(background)
+  return `#${channels(color)
+    .map((channel, index) =>
+      Math.round(channel * weight + over[index]! * (1 - weight))
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`
+}
+
+// A footer's legal line: smaller than body text, and quieter, in the text
+// colour 70% over its section's background, as Roadie's subtle text is. MJML
+// turns off iOS Mail's enlarging of small text.
+const smallText = ({ text, background }: EmailTheme) => ({
+  'font-size': '12px',
+  'line-height': '18px',
+  color: mixHex(text, background, 0.7)
+})
 
 const isBlankParagraph = (node: JSONContent) => isBlankText(node, 'paragraph')
 
