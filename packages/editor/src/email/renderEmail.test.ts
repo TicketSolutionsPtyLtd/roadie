@@ -411,8 +411,9 @@ describe('renderEmail', () => {
             .at(-1)!
         )![1]
       expect(colorOf('Unsubscribe')).toBe('#4d4d4d')
-      // The button's label, white, 70% over the accent fill.
-      expect(colorOf('Legal')).toBe('#b3c2d1')
+      // An accent's fill leaves too little contrast to mix over, so small
+      // text keeps the button's label, white.
+      expect(colorOf('Legal')).toBe('#ffffff')
     })
 
     it('renders columns at a 2:1 or 1:2 split', async () => {

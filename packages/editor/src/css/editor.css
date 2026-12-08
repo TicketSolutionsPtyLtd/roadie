@@ -426,6 +426,12 @@
     color: color-mix(in srgb, var(--email-text) 70%, var(--email-background));
   }
 
+  /* An accent's fill is already near 3:1 with its text, so small text there
+     keeps the section's text colour, as renderEmail sends it. */
+  [data-email] [data-type='section'].emphasis-strong p[data-size='small'] {
+    color: inherit;
+  }
+
   /* A list's line sends at the list's size and colour, so it shows at them. */
   [data-email] li > p[data-size='small'] {
     font-size: inherit;

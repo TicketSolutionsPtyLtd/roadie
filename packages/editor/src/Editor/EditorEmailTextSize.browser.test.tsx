@@ -162,6 +162,22 @@ describe('Editor email text size', () => {
     )
   })
 
+  it('draws small text in an accent section in the section’s text colour', async () => {
+    renderEmail({
+      type: 'section',
+      attrs: { look: 'accent' },
+      content: [p('Doors 7pm'), { ...p('Legal'), attrs: { size: 'small' } }]
+    })
+    await screen.findByRole('textbox', { name: LABEL })
+
+    // Mixed over the fill, it would fall under 3:1, so it keeps full colour.
+    expect(
+      rgbOf(getComputedStyle(await screen.findByText('Legal')).color)
+    ).toEqual(
+      rgbOf(getComputedStyle(await screen.findByText('Doors 7pm')).color)
+    )
+  })
+
   it('turns a heading into small text', async () => {
     const onValueChange = renderEmail({
       type: 'heading',

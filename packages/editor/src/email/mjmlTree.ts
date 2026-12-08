@@ -38,6 +38,8 @@ export type TreeContext = TextContext & {
   showsWhen: ShowsWhen
   /** Set inside a filled section, whose colours the head's defaults miss. */
   filled?: boolean
+  /** Set inside an accent section, whose fill leaves no room for subtle text. */
+  accent?: boolean
 }
 
 type Context = TreeContext & {
@@ -181,7 +183,7 @@ function blockContent(node: JSONContent, context: Context) {
                 padding,
                 ...(align && { align }),
                 ...(context.filled && { color: context.theme.text }),
-                ...(small && smallText(context.theme))
+                ...(small && smallText(context))
               },
               html
             )
@@ -218,10 +220,11 @@ function mixHex(color: string, background: string, weight: number) {
 // A footer's legal line: smaller than body text, and quieter, in the text
 // colour 70% over its section's background, as Roadie's subtle text is. MJML
 // turns off iOS Mail's enlarging of small text.
-const smallText = ({ text, background }: EmailTheme) => ({
+const smallText = ({ theme, accent }: Context) => ({
   'font-size': '12px',
   'line-height': '18px',
-  color: mixHex(text, background, 0.7)
+  // An accent's fill is already near 3:1 with its text, so it stays full.
+  color: accent ? theme.text : mixHex(theme.text, theme.background, 0.7)
 })
 
 const isBlankParagraph = (node: JSONContent) => isBlankText(node, 'paragraph')
@@ -326,7 +329,12 @@ function rows(nodes: JSONContent[], text: TreeContext): MjmlNode[] {
       endRun()
       const { look, spacing } = sectionLook(node.attrs)
       const inner = look
-        ? { ...text, theme: lookTheme(text.theme, look), filled: true }
+        ? {
+            ...text,
+            theme: lookTheme(text.theme, look),
+            filled: true,
+            accent: look === 'accent'
+          }
         : text
       built.push(
         ...shownNodes(node, text, () => {
