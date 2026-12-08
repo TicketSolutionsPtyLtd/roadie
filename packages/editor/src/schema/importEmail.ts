@@ -159,17 +159,27 @@ function button(reading: Reading, element: Element) {
   )
 }
 
+// 14px or less, the size a small paragraph sends at. Only pixels, as MJML
+// writes them.
+function isSmallText(fontSize: string | null) {
+  const pixels = /^(\d+(?:\.\d+)?)px$/.exec(fontSize?.trim() ?? '')
+  return pixels !== null && Number(pixels[1]) <= 14
+}
+
 function contentNodes(reading: Reading, element: Element): Node[] {
   if (isStyled(element)) reading.styles += 1
   switch (tagOf(element)) {
     case 'mj-text': {
-      // A centred `mj-text` centres each heading and paragraph in it.
-      if (element.getAttribute('align') === 'center') {
-        for (const child of element.children) {
-          if (/^(p|h[1-6])$/i.test(child.tagName)) {
-            child.setAttribute('data-align', 'center')
-          }
+      // A centred `mj-text` centres each heading and paragraph in it, and a
+      // small one sets its paragraphs small.
+      const centred = element.getAttribute('align') === 'center'
+      const small = isSmallText(element.getAttribute('font-size'))
+      for (const child of element.children) {
+        const isParagraph = /^p$/i.test(child.tagName)
+        if (centred && (isParagraph || /^h[1-6]$/i.test(child.tagName))) {
+          child.setAttribute('data-align', 'center')
         }
+        if (small && isParagraph) child.setAttribute('data-size', 'small')
       }
       return [created(reading, 'div', {}, [...element.childNodes])]
     }

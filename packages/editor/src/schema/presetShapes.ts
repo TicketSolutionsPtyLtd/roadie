@@ -123,7 +123,7 @@ export const presetShapes = {
         attrs: ['preheader'],
         holds: [...emailBlocks, 'section', 'columns']
       },
-      paragraph: { content: 'inline', attrs: ['align'] },
+      paragraph: { content: 'inline', attrs: ['align', 'size'] },
       listItem: { content: 'paragraphFirst', holds: textBlocks },
       heading: { content: 'inline', attrs: ['align', 'level'] },
       section: {

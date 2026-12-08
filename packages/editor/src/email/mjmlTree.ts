@@ -8,7 +8,8 @@ import {
   columnsLook,
   imageLook,
   sectionLook,
-  textAlign
+  textAlign,
+  textSize
 } from '../schema/emailAttrs'
 import { preheaderOf } from '../schema/preheader'
 import type { ShowWhen } from '../schema/showWhen'
@@ -37,6 +38,8 @@ export type TreeContext = TextContext & {
   showsWhen: ShowsWhen
   /** Set inside a filled section, whose colours the head's defaults miss. */
   filled?: boolean
+  /** Set inside an accent section, whose fill leaves no room for subtle text. */
+  accent?: boolean
 }
 
 type Context = TreeContext & {
@@ -171,6 +174,7 @@ function blockContent(node: JSONContent, context: Context) {
       if (!kept) return []
       const html = textBlockHtml(kept, context)
       const align = textAlign(attrs.align)
+      const small = node.type === 'paragraph' && textSize(attrs.size)
       return html
         ? [
             leaf(
@@ -178,7 +182,8 @@ function blockContent(node: JSONContent, context: Context) {
               {
                 padding,
                 ...(align && { align }),
-                ...(context.filled && { color: context.theme.text })
+                ...(context.filled && { color: context.theme.text }),
+                ...(small && smallText(context))
               },
               html
             )
@@ -187,6 +192,40 @@ function blockContent(node: JSONContent, context: Context) {
     }
   }
 }
+
+const channels = (hex: string) => {
+  const digits = hex.slice(1)
+  const full =
+    digits.length === 3
+      ? [...digits].map((digit) => digit + digit).join('')
+      : digits
+  return [0, 2, 4].map((at) => parseInt(full.slice(at, at + 2), 16))
+}
+
+/**
+ * `color` mixed over `background`, `weight` of the way, as a hex value a
+ * mail client reads. Mixed in sRGB, as the canvas mixes it.
+ */
+function mixHex(color: string, background: string, weight: number) {
+  const over = channels(background)
+  return `#${channels(color)
+    .map((channel, index) =>
+      Math.round(channel * weight + over[index]! * (1 - weight))
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('')}`
+}
+
+// A footer's legal line: smaller than body text, and quieter, in the text
+// colour 70% over its section's background, as Roadie's subtle text is. MJML
+// turns off iOS Mail's enlarging of small text.
+const smallText = ({ theme, accent }: Context) => ({
+  'font-size': '12px',
+  'line-height': '18px',
+  // An accent's fill is already near 3:1 with its text, so it stays full.
+  color: accent ? theme.text : mixHex(theme.text, theme.background, 0.7)
+})
 
 const isBlankParagraph = (node: JSONContent) => isBlankText(node, 'paragraph')
 
@@ -305,7 +344,12 @@ function rows(
       endRun()
       const { look, spacing } = sectionLook(node.attrs)
       const inner = look
-        ? { ...text, theme: lookTheme(text.theme, look), filled: true }
+        ? {
+            ...text,
+            theme: lookTheme(text.theme, look),
+            filled: true,
+            accent: look === 'accent'
+          }
         : text
       built.push(
         ...shownNodes(node, text, () => {
