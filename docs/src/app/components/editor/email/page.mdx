@@ -976,15 +976,15 @@ default is Roadie's light scales as hex.
 | -------------- | -------------------------------------------------------- | ------------------ |
 | `page`         | The page behind the card, and a page section             | A light neutral    |
 | `background`   | The card, behind every block                             | White              |
-| `text`         | Text                                                     |                    |
+| `text`         | Text                                                     | A dark neutral     |
 | `accent`       | The brand's colour                                       | Oztix blue         |
 | `link`         | Links in text                                            | `accent`           |
 | `button`       | A strong button's fill                                   | `accent`           |
-| `buttonText`   | A strong button's label                                  |                    |
-| `border`       | A normal button's border                                 |                    |
-| `tint`         | A subtle button's fill, and a tinted section             |                    |
-| `divider`      | A divider's line                                         |                    |
-| `fontFamily`   | A stack of web-safe fonts                                |                    |
+| `buttonText`   | A strong button's label                                  | White              |
+| `border`       | A normal button's border                                 | A mid neutral      |
+| `tint`         | A subtle button's fill, and a tinted section             | A light neutral    |
+| `divider`      | A divider's line                                         | A light neutral    |
+| `fontFamily`   | A stack of web-safe fonts                                | `'Helvetica, Arial, sans-serif'` |
 | `buttonRadius` | Every button's corners, in pixels, such as `'6px'`       | A pill             |
 
 Each colour is hex. A colour that isn't hex, a font stack with more than names,
@@ -995,7 +995,8 @@ quotes, and commas, or a radius that isn't in pixels, throws.
   colour for an email with no card.
 - **Card corners** round by 6 pixels, as the canvas draws them, top and bottom
   of each stretch of card, so a page section between two stretches rounds both.
-- **Buttons** are 48px tall, bold, and a pill, as Roadie draws a large button.
+- **Buttons** are 48px tall and bold, as Roadie draws a large button, and a
+  pill unless `buttonRadius` is set.
   `renderEmail` gives each strong button's cell the `roadie-button-strong`
   class, which Preview's Dark reads to keep the button's colours, and an app's
   own dark-mode CSS can use too.
