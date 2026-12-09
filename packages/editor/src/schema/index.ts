@@ -18,6 +18,7 @@ export {
 } from './importEmail'
 export { type DroppedContent, htmlToEditorValue } from './importHtml'
 export { type Preset, presets } from './presets'
+export type { EditorLock } from './lock'
 export type { ShowWhen } from './showWhen'
 export type { EditorVariable } from './variables'
 export { linkVariables, textVariables } from './variables'

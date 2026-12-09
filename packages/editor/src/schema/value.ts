@@ -20,6 +20,7 @@ import { embedAttrs } from './embedAttrs'
 import { headingLevel } from './headings'
 import { pageImageLook } from './imageAttrs'
 import { isSafeImageSrc } from './imageSrc'
+import { lockOf, placedLocks } from './lock'
 import { preheaderOf } from './preheader'
 import {
   BLOCK_ID,
@@ -172,6 +173,15 @@ function withRule(attrs: unknown, stored: unknown) {
   delete rest.showWhen
   const showWhen = isObject(stored) ? showWhenRule(stored.showWhen) : undefined
   return showWhen ? { ...rest, showWhen } : rest
+}
+
+// The preset's shape decides which nodes keep a lock, and `placedLocks`
+// where in the doc.
+function withLock(attrs: unknown, stored: unknown) {
+  const rest = isObject(attrs) ? { ...attrs } : {}
+  delete rest.lock
+  const lock = isObject(stored) ? lockOf(stored.lock) : undefined
+  return lock ? { ...rest, lock } : rest
 }
 
 // An id that isn't a string, or is empty, is dropped, so the editor gives the
@@ -421,8 +431,11 @@ function cleaned(
   const { type, text, marks, content, attrs: stored } = node
   const attrs = picked(
     withBlockId(
-      withRule(
-        cleanedAttrs({ type, attrs: stored }, shape.httpsImages === true),
+      withLock(
+        withRule(
+          cleanedAttrs({ type, attrs: stored }, shape.httpsImages === true),
+          stored
+        ),
         stored
       ),
       stored
@@ -538,7 +551,9 @@ function withCustomBlocks(
  * link's, button's or image's link variable, reading a blank one as none.
  * Keeps a
  * section's or an email block's `showWhen` only when it's a whole rule,
- * dropping a malformed one and keeping its block.
+ * dropping a malformed one and keeping its block. Keeps a block's `lock`,
+ * `'remove'` or `'all'`, only at the top level, and `'all'` only inside a
+ * top-level `'remove'` block, dropping it anywhere else.
  */
 export function migrate(
   value: StoredEditorValue,
@@ -568,7 +583,12 @@ export function migrate(
     shape,
     shape.nodes.doc
   )
-  return { version, preset, doc: withoutRepeatedIds(cleanedDoc) }
+  const ided = withoutRepeatedIds(cleanedDoc)
+  return {
+    version,
+    preset,
+    doc: preset === 'email' ? placedLocks(ided) : ided
+  }
 }
 
 export function createEmptyValue(preset: Preset): EditorValue {

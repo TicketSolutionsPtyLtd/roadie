@@ -1041,7 +1041,31 @@ describe('Editor blocks drawer sections', () => {
     )
   })
 
-  it('offers a tinted footer of small, centred lines linking to the unsubscribe page when the app has one', async () => {
+  it('keeps a footer on the page colour last when a section goes in after it', async () => {
+    const onValueChange = renderEmail({
+      defaultValue: email(p('Doors 7pm'), {
+        type: 'section',
+        attrs: { look: 'page' },
+        content: [p('Legal')]
+      })
+    })
+    await clickInto('Legal')
+
+    const drawer = await openFromDockedBar()
+    await userEvent.click(within(drawer).getByRole('button', { name: 'Event' }))
+
+    await waitFor(() =>
+      expect(onValueChange).toHaveBeenLastCalledWith(
+        email(
+          p('Doors 7pm'),
+          { type: 'section', content: event },
+          { type: 'section', attrs: { look: 'page' }, content: [p('Legal')] }
+        )
+      )
+    )
+  })
+
+  it('offers a footer on the page colour, of small, centred lines linking to the unsubscribe page when the app has one', async () => {
     const onValueChange = renderEmail({
       variables: [
         { key: 'first_name', label: 'First name', tokens: { ae: '#Name#' } },
@@ -1067,7 +1091,7 @@ describe('Editor blocks drawer sections', () => {
           p('Doors 7pm'),
           {
             type: 'section',
-            attrs: { look: 'tint' },
+            attrs: { look: 'page' },
             content: [
               {
                 ...p(

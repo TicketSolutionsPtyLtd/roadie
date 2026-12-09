@@ -1,6 +1,10 @@
 'use client'
 
-import { EyeSlashIcon, WarningIcon } from '@phosphor-icons/react'
+import {
+  EyeSlashIcon,
+  LockSimpleIcon,
+  WarningIcon
+} from '@phosphor-icons/react'
 import { Extension } from '@tiptap/core'
 import {
   type EditorState,
@@ -13,6 +17,7 @@ import { createRoot } from 'react-dom/client'
 
 import { Badge } from '@oztix/roadie-components/badge'
 
+import { type EditorLock, lockOf } from '../schema/lock'
 import { type ShowWhen, showWhenLabel, showWhenRule } from '../schema/showWhen'
 import type { EditorVariable } from '../schema/variables'
 import { EditorBlockLabel } from './EditorBlockLabel'
@@ -25,22 +30,38 @@ type SectionToolbarOptions = {
 }
 
 type Shown = {
+  /** The app has locked the section, so it can't go or change as it would. */
+  lock?: EditorLock
   rule?: ShowWhen
   /** The rule's merge tag, or undefined when the email doesn't list it. */
   label?: string
   open: () => void
 }
 
-function SectionToolbar({ rule, label, open }: Shown) {
+function SectionToolbar({ lock, rule, label, open }: Shown) {
   const unknown = rule && label === undefined
   return (
     // With no badge it's Settings alone, so the whole pill hides with it.
     <EditorBlockLabel
       label='Section'
       hidingSlot='editor-section-settings'
-      onSettings={open}
+      // A frozen section has nothing to set.
+      onSettings={lock === 'all' ? undefined : open}
       badge={
-        rule ? (
+        lock ? (
+          <Badge
+            emphasis='subtle'
+            size='sm'
+            title={
+              lock === 'all'
+                ? 'This section is set by the app and can’t be changed.'
+                : 'This section is set by the app and can’t be removed.'
+            }
+          >
+            <LockSimpleIcon weight='bold' aria-hidden />
+            Locked
+          </Badge>
+        ) : rule ? (
           <Badge
             intent={unknown ? 'warning' : 'info'}
             emphasis='subtle'
@@ -159,6 +180,7 @@ export const SectionToolbars = Extension.create<SectionToolbarOptions>({
             // Sections sit only at the top, so nothing inside is read.
             state.doc.forEach((node, pos) => {
               if (node.type.name !== 'section') return
+              const lock = lockOf(node.attrs.lock)
               const rule = showWhenRule(node.attrs.showWhen)
               const label = rule && labelOf(rule.key)
               // At the section's end, inside it, so no block moves for it.
@@ -182,13 +204,18 @@ export const SectionToolbars = Extension.create<SectionToolbarOptions>({
                     toolbars.set(dom, getPos)
                     const root = createRoot(dom)
                     root.render(
-                      <SectionToolbar rule={rule} label={label} open={open} />
+                      <SectionToolbar
+                        lock={lock}
+                        rule={rule}
+                        label={label}
+                        open={open}
+                      />
                     )
                     roots.set(dom, root)
                     return dom
                   },
                   {
-                    key: `section-toolbar:${JSON.stringify(rule ?? null)}:${label}`,
+                    key: `section-toolbar:${lock}:${JSON.stringify(rule ?? null)}:${label}`,
                     side: 1,
                     ignoreSelection: true,
                     stopEvent: () => true,

@@ -1135,6 +1135,28 @@ describe('renderEmail', () => {
       expect(liquid.html).toContain('<a href="{{ unsubscribe_url }}"')
     })
 
+    it('renders a locked footer as it would an unlocked one, its unsubscribe link included', async () => {
+      const lines = [
+        p(text('Ochre Kite Presents, 1 Wattle Lane, Brisbane')),
+        p(
+          text('Unsubscribe', [
+            { type: 'link', attrs: { variable: 'unsubscribe_url' } }
+          ])
+        )
+      ]
+      const unlocked = email(section(...lines))
+      const locked = email({
+        type: 'section',
+        attrs: { lock: 'remove' },
+        content: [lines[0]!, { ...lines[1]!, attrs: { lock: 'all' } }]
+      })
+      const sent = await renderEmail(locked, { syntax: 'ae', variables })
+      expect(sent).toEqual(
+        await renderEmail(unlocked, { syntax: 'ae', variables })
+      )
+      expect(sent.html).toMatch(/<a href="#OptOut#"[^>]*>Unsubscribe<\/a>/)
+    })
+
     it('writes a link variable’s token as a button’s href', async () => {
       const { html } = await renderEmail(
         email({
