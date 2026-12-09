@@ -364,7 +364,7 @@ const rowsOnPage = (rows: Element[], page: string): Element[] =>
       ? rowsOnPage(elementsOf(row, 'mj-section'), page).concat(
           elementsOf(row, 'mj-section').filter((child) => !rowFill(child))
         )
-      : rowFill(row) === page && !holdsCard(row, page)
+      : rowFill(row) === page
         ? [row]
         : []
   )
@@ -402,10 +402,8 @@ const isMostlyCard = (onPage: Element[], all: Element[]) =>
 // `fill` is the colour an unfilled row shows, its band's.
 function bodyNodes(reading: Reading, element: Element, fill?: string): Node[] {
   const { page } = reading
-  const onPage =
-    page !== undefined &&
-    (rowFill(element) ?? fill) === page &&
-    !holdsCard(element, page)
+  // A row in the page's colour that holds the card is a band of the page.
+  const onPage = page !== undefined && (rowFill(element) ?? fill) === page
   const carried = onPage ? ['background-color'] : []
   if (page !== undefined && isPageBand(element, page)) {
     if (isStyled(element, ['background-color'])) reading.styles += 1
