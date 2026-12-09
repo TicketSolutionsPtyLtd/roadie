@@ -1226,9 +1226,10 @@ describe('importEmail reads a footer on the page colour', () => {
   it('reads an MJML section or wrapper on the body’s colour as a page section', () => {
     const imported = importEmail(
       mjml(
-        `<mj-section background-color="#ffffff"><mj-column><mj-text><h2>Doors 7pm</h2><p>${CARD}</p></mj-text></mj-column></mj-section>
+        `<mj-section background-color="#ffffff"><mj-column><mj-text><h2>Doors 7pm</h2><p>${CARD}</p><p>See you there.</p></mj-text></mj-column></mj-section>
         <mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>
-        <mj-wrapper background-color="#F5FAFE" border="1px solid #000"><mj-section><mj-column><mj-text>Help</mj-text></mj-column></mj-section></mj-wrapper>`
+        <mj-wrapper background-color="#F5FAFE" border="1px solid #000"><mj-section><mj-column><mj-text>Help</mj-text></mj-column></mj-section></mj-wrapper>
+        <mj-wrapper background-color="#f5fafe"><mj-section><mj-column><mj-text>Oztix</mj-text></mj-column></mj-section></mj-wrapper>`
       ).replace('<mj-body>', '<mj-body background-color="#f5fafe">'),
       { variables }
     )
@@ -1236,8 +1237,10 @@ describe('importEmail reads a footer on the page colour', () => {
     expect(imported.value.doc.content).toEqual([
       heading,
       paragraph(text(CARD)),
+      paragraph(text('See you there.')),
       footer(paragraph(text('Legal'))),
-      footer(paragraph(text('Help')))
+      footer(paragraph(text('Help'))),
+      footer(paragraph(text('Oztix')))
     ])
     // The page's colour is held by the look; a white card and a border aren't.
     expect(imported.restyled).toEqual({ styles: 2, tables: 0 })
@@ -1365,14 +1368,20 @@ describe('importEmail reads a footer on the page colour', () => {
   })
 
   it('reads a wrapper round the card as the card, not the page', () => {
-    expect(
-      blocks(
-        mjml(
-          `<mj-wrapper background-color="#f5fafe"><mj-section background-color="#ffffff"><mj-column><mj-text>${CARD}</mj-text></mj-column></mj-section></mj-wrapper>
-          <mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>`
-        ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
-      )
-    ).toEqual([paragraph(text(CARD)), footer(paragraph(text('Legal')))])
+    const imported = importEmail(
+      mjml(
+        `<mj-wrapper background-color="#f5fafe" border="1px solid #000"><mj-section background-color="#ffffff"><mj-column><mj-text>${CARD}</mj-text></mj-column></mj-section></mj-wrapper>
+        <mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>`
+      ).replace('<mj-body>', '<mj-body background-color="#f5fafe">'),
+      { variables }
+    )
+
+    expect(imported.value.doc.content).toEqual([
+      paragraph(text(CARD)),
+      footer(paragraph(text('Legal')))
+    ])
+    // The wrapper's border and the white card.
+    expect(imported.restyled.styles).toBe(2)
   })
 
   it('reads an unfilled section in a page wrapper round the card as a page section', () => {
@@ -1387,6 +1396,34 @@ describe('importEmail reads a footer on the page colour', () => {
       )
     ).toEqual([paragraph(text(CARD)), footer(paragraph(text('Legal')))])
   })
+
+  it.each([
+    ['unfilled', ''],
+    ['in the page’s colour', ' background-color="#f5fafe"']
+  ])(
+    'reads a box, not the card, in a page wrapper whose sections %s hold most of the email',
+    (_, fill) => {
+      expect(
+        blocks(
+          mjml(
+            `<mj-wrapper background-color="#f5fafe">
+              <mj-section background-color="#ffffff"><mj-column><mj-text>All ages</mj-text></mj-column></mj-section>
+              <mj-section${fill}><mj-column><mj-text><p>${CARD}</p><p>Doors 7pm</p></mj-text></mj-column></mj-section>
+            </mj-wrapper>`
+          ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
+        )
+      ).toEqual([
+        {
+          type: 'section',
+          content: [
+            paragraph(text('All ages')),
+            paragraph(text(CARD)),
+            paragraph(text('Doors 7pm'))
+          ]
+        }
+      ])
+    }
+  )
 
   it('weighs no hidden text or style sheet in a page row against the card', () => {
     expect(
@@ -1443,12 +1480,12 @@ describe('importEmail reads a footer on the page colour', () => {
       blocks(
         mjml(
           `<mj-section background-color="#ffffff" border-radius="6px 6px 0 0"><mj-column><mj-spacer height="6px" /></mj-column></mj-section>
-          <mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>`
+          <mj-section background-color="#f5fafe"><mj-column><mj-divider /></mj-column></mj-section>`
         ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
       )
     ).toEqual([
       { type: 'spacer', attrs: { height: 8 } },
-      paragraph(text('Legal'))
+      { type: 'horizontalRule' }
     ])
   })
 
@@ -1543,6 +1580,100 @@ describe('importEmail reads a footer on the page colour', () => {
     ])
     // The body's colour, the white card, and the image.
     expect(imported.restyled.styles).toBe(3)
+  })
+
+  it('counts a page section’s colour as held, written as a background', () => {
+    const imported = importEmail(`<body bgcolor="#f5fafe">
+      <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+      <table width="100%" style="background: #f5fafe"><tr><td><p>Legal</p></td></tr></table>
+    </body>`)
+
+    expect(imported.value.doc.content).toEqual([
+      paragraph(text(CARD)),
+      footer(paragraph(text('Legal')))
+    ])
+    // The body's colour and the white card.
+    expect(imported.restyled.styles).toBe(2)
+  })
+
+  it('reads a logo on the page’s colour as a page section', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#f5fafe"><tr><td><img src="https://cdn.oztix.com.au/logo.png" alt="Oztix"></td></tr></table>
+        <table width="100%" bgcolor="#ffffff"><tr><td><h2>Doors 7pm</h2><p>${CARD}</p></td></tr></table>
+      </body>`)
+    ).toEqual([
+      footer({
+        type: 'image',
+        attrs: {
+          src: 'https://cdn.oztix.com.au/logo.png',
+          alt: 'Oztix',
+          width: null
+        }
+      }),
+      heading,
+      paragraph(text(CARD))
+    ])
+  })
+
+  it('keeps a page row in its table, beside a row of columns', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+        <table width="100%">
+          <tr><td width="50%"><p>Doors</p></td><td width="50%"><p>7pm</p></td></tr>
+          <tr bgcolor="#f5fafe"><td colspan="2"><p>Legal</p></td></tr>
+        </table>
+      </body>`)
+    ).toEqual([
+      paragraph(text(CARD)),
+      {
+        type: 'columns',
+        content: [
+          { type: 'column', content: [paragraph(text('Doors'))] },
+          { type: 'column', content: [paragraph(text('7pm'))] }
+        ]
+      },
+      footer(paragraph(text('Legal')))
+    ])
+  })
+
+  it('keeps a page cell in its row, so the cells beside it don’t become columns', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+        <table width="100%"><tr>
+          <td bgcolor="#f5fafe"><p>Legal</p></td>
+          <td width="50%"><p>Doors</p></td>
+          <td width="50%"><p>7pm</p></td>
+        </tr></table>
+      </body>`)
+    ).toEqual([
+      paragraph(text(CARD)),
+      footer(paragraph(text('Legal'))),
+      paragraph(text('Doors')),
+      paragraph(text('7pm'))
+    ])
+  })
+
+  it('keeps a page-filled row of columns as columns', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+        <table width="100%"><tr bgcolor="#f5fafe">
+          <td width="50%"><p>Doors</p></td><td width="50%"><p>7pm</p></td>
+        </tr></table>
+      </body>`)
+    ).toEqual([
+      paragraph(text(CARD)),
+      {
+        type: 'columns',
+        content: [
+          { type: 'column', content: [paragraph(text('Doors'))] },
+          { type: 'column', content: [paragraph(text('7pm'))] }
+        ]
+      }
+    ])
   })
 
   const doc: JSONContent = {
