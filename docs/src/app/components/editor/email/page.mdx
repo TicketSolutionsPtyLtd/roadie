@@ -650,9 +650,9 @@ same dialog with it filled in, in place of pasting the tags.
   included. When the `mj-body` has a colour and a section has another, as a
   card does, an `mj-section` or `mj-wrapper` in the body's colour becomes a
   page section, so a footer stays off the card. A wrapper round a section of
-  another colour is the card. When most of the text is in the body's colour,
-  the other colour is a box, such as a callout, and nothing moves off the
-  card. A button keeps
+  another colour is the card. When more than half the email's lines and
+  images are in the body's colour, the other colour is a box, such as a
+  callout, and nothing moves off the card. A button keeps
   its centre or right alignment and a 100% width. A navbar or social row
   becomes a line of links. Any other element keeps its text.
 - **HTML:** a link alone on its line, or beside only blocks and breaks,
@@ -666,7 +666,7 @@ same dialog with it filled in, in place of pasting the tags.
   has, is data, not a layout. It and any other table give way to their text
   and images, in order. Content filled with the page colour, the body's or
   the colour of a table around the whole email, becomes a page section when
-  most of the text sits on a card of another colour. A box in the page colour
+  at least half the email's lines and images sit off it. A box in the page colour
   on the card, a column in it, or a band of it round the card stays where it
   is.
 - **Merge tags:** a token from `variables`, such as `#FirstName#` or

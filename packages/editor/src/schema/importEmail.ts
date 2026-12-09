@@ -356,19 +356,33 @@ function pageOf(body: Element, rows: Element[]) {
   return isMostlyCard(onPage, rows) ? page : undefined
 }
 
-// Words only: a source's indentation is no text.
-const textLength = (elements: Element[]) =>
-  elements.reduce(
+const LINE_BLOCK =
+  'p, h1, h2, h3, h4, h5, h6, li, td, th, div, center, mj-text, mj-button'
+const IMAGE = 'img, mj-image'
+
+// Lines of text and images, each one block whatever its length, so a card
+// of images weighs against a long legal line.
+function blockCount(elements: Element[]) {
+  const shows = (element: Element) => !!element.textContent?.trim()
+  const isLine = (element: Element) =>
+    element.matches(LINE_BLOCK) &&
+    shows(element) &&
+    ![...element.querySelectorAll(LINE_BLOCK)].some(shows)
+  return elements.reduce(
     (sum, element) =>
-      sum + (element.textContent?.replace(/\s+/g, '').length ?? 0),
+      sum +
+      [element, ...element.querySelectorAll('*')].filter(
+        (inner) => inner.matches(IMAGE) || isLine(inner)
+      ).length,
     0
   )
+}
 
-// The card holds most of an email's text, and the page a logo or a footer.
-// Most of the text in the page's colour makes the other fill a box on it,
-// such as a callout.
+// The card holds most of an email, and the page a logo or a footer. More
+// than half its blocks in the page's colour make the other fill a box on
+// it, such as a callout.
 const isMostlyCard = (onPage: Element[], all: Element[]) =>
-  textLength(onPage) * 2 < textLength(all)
+  blockCount(onPage) * 2 <= blockCount(all)
 
 function bodyNodes(reading: Reading, element: Element): Node[] {
   const onPage =
@@ -638,7 +652,10 @@ const contentCells = (row: Element) =>
 // there's a card: blocks in another fill. Its fill is the section's look now.
 function pageSections(container: HTMLElement) {
   const words = (element: Element) => element.textContent?.trim() ?? ''
-  const holdsAll = (element: Element) => words(element) === words(container)
+  const holdsAll = (element: Element) =>
+    words(element) === words(container) &&
+    element.querySelectorAll('img').length ===
+      container.querySelectorAll('img').length
   const outer = outermost(container, 'table')
   const page =
     fillOf(container) ??
@@ -919,10 +936,10 @@ function linkedImages(container: HTMLElement, dropped: DroppedContent[]) {
  * four cells of blocks whose widths share 100% is columns; and any other
  * layout table gives way to its text and images. A link around an image
  * becomes the image's link. When the email is a card on a page colour (the
- * `mj-body`'s, or HTML's body or outer table's) and the card holds most of
- * its text, a row filled with the page colour becomes a section with the
- * `page` look, as `renderEmail` writes one, unless it's on the card or a
- * column or holds the card.
+ * `mj-body`'s, or HTML's body or outer table's) and the card holds at least
+ * half its lines and images, a row filled with the page colour becomes a
+ * section with the `page` look, as `renderEmail` writes one, unless it's on
+ * the card or a column or holds the card.
  * A centred or small `mj-text` centres or sets small its paragraphs,
  * text written straight into it included.
  * Hidden text before any the email shows, or `mj-preview`, becomes the

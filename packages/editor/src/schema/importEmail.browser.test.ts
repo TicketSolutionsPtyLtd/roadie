@@ -1184,8 +1184,13 @@ describe('importEmail with unsafe source', () => {
 })
 
 describe('importEmail reads a footer on the page colour', () => {
-  // The card holds most of an email's text.
+  // The card holds most of an email.
   const CARD = 'Hi, the gates open at Jumbuck Orchard Park on Saturday.'
+  const heading: JSONContent = {
+    type: 'heading',
+    attrs: { level: 2 },
+    content: [text('Doors 7pm')]
+  }
   const unsubscribe = text('Unsubscribe', [
     { type: 'link', attrs: { variable: 'unsubscribe_url' } }
   ])
@@ -1221,7 +1226,7 @@ describe('importEmail reads a footer on the page colour', () => {
   it('reads an MJML section or wrapper on the body’s colour as a page section', () => {
     const imported = importEmail(
       mjml(
-        `<mj-section background-color="#ffffff"><mj-column><mj-text>${CARD}</mj-text></mj-column></mj-section>
+        `<mj-section background-color="#ffffff"><mj-column><mj-text><h2>Doors 7pm</h2><p>${CARD}</p></mj-text></mj-column></mj-section>
         <mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>
         <mj-wrapper background-color="#F5FAFE" border="1px solid #000"><mj-section><mj-column><mj-text>Help</mj-text></mj-column></mj-section></mj-wrapper>`
       ).replace('<mj-body>', '<mj-body background-color="#f5fafe">'),
@@ -1229,6 +1234,7 @@ describe('importEmail reads a footer on the page colour', () => {
     )
 
     expect(imported.value.doc.content).toEqual([
+      heading,
       paragraph(text(CARD)),
       footer(paragraph(text('Legal'))),
       footer(paragraph(text('Help')))
@@ -1247,7 +1253,7 @@ describe('importEmail reads a footer on the page colour', () => {
     ).toEqual([paragraph(text('Legal'))])
   })
 
-  it('reads a callout in another colour as a box, not the card, when the body’s colour holds most of the text', () => {
+  it('reads a callout in another colour as a box, not the card, when the body’s colour holds most of the email', () => {
     const rows = `<mj-section background-color="#ffffff"><mj-column><mj-text><h2>Doors 7pm</h2><p>The gates open at Jumbuck Orchard Park on Saturday, with food trucks from 5pm.</p></mj-text></mj-column></mj-section>
       <mj-section background-color="#eeeeee"><mj-column><mj-text>All ages</mj-text></mj-column></mj-section>
       <mj-section background-color="#ffffff"><mj-column><mj-text>See you there.</mj-text></mj-column></mj-section>`
@@ -1274,6 +1280,37 @@ describe('importEmail reads a footer on the page colour', () => {
         <table width="100%" bgcolor="#ffffff"><tr><td><p>See you there.</p></td></tr></table>
       </body>`)
     ).toEqual(expected)
+  })
+
+  it('reads a long footer under a card of images off the card', () => {
+    const legal =
+      'You received this email because you subscribed to Oztix news. Unsubscribe any time from your account.'
+    const hero = {
+      type: 'image',
+      attrs: { src: 'https://cdn.oztix.com.au/hero.jpg', alt: '', width: null }
+    }
+
+    expect(
+      blocks(
+        mjml(
+          `<mj-section background-color="#ffffff"><mj-column>
+            <mj-image src="https://cdn.oztix.com.au/hero.jpg" />
+            <mj-text>On sale Friday 9am</mj-text>
+          </mj-column></mj-section>
+          <mj-section background-color="#f5fafe"><mj-column><mj-text>${legal}</mj-text></mj-column></mj-section>`
+        ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
+      )
+    ).toEqual([
+      hero,
+      paragraph(text('On sale Friday 9am')),
+      footer(paragraph(text(legal)))
+    ])
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><img src="https://cdn.oztix.com.au/hero.jpg" alt=""></td></tr></table>
+        <table width="100%" bgcolor="#f5fafe"><tr><td><p>${legal}</p></td></tr></table>
+      </body>`)
+    ).toEqual([hero, footer(paragraph(text(legal)))])
   })
 
   it('reads no page sections when every row is on the body’s colour, as there’s no card', () => {
@@ -1401,42 +1438,18 @@ describe('importEmail reads a footer on the page colour', () => {
     ).toEqual([paragraph(text(CARD)), footer(paragraph(text('Legal')))])
   })
 
-  it('weighs a footer by its words, not the indentation between them', () => {
-    const indent = `\n${' '.repeat(60)}`.repeat(2)
-
-    expect(
-      blocks(`<body bgcolor="#f5fafe">
-        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
-        <table width="100%" bgcolor="#f5fafe"><tr><td><p>Legal</p>${indent}<p>Help</p></td></tr></table>
-      </body>`)
-    ).toEqual([
-      paragraph(text(CARD)),
-      footer(paragraph(text('Legal')), paragraph(text('Help')))
-    ])
-    expect(
-      blocks(
-        mjml(
-          `<mj-section background-color="#ffffff"><mj-column><mj-text>${CARD}</mj-text></mj-column></mj-section>
-          <mj-section background-color="#f5fafe"><mj-column><mj-text><p>Legal</p>${indent}<p>Help</p></mj-text></mj-column></mj-section>`
-        ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
-      )
-    ).toEqual([
-      paragraph(text(CARD)),
-      footer(paragraph(text('Legal')), paragraph(text('Help')))
-    ])
-  })
-
   it('reads a band of the page’s colour round the card as the card', () => {
     expect(
       blocks(`<body bgcolor="#f5fafe">
         <table width="100%" bgcolor="#f5fafe"><tr><td><p>View online</p></td></tr></table>
         <table width="100%" bgcolor="#f5fafe"><tr><td align="center">
-          <table width="600" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+          <table width="600" bgcolor="#ffffff"><tr><td><h2>Doors 7pm</h2><p>${CARD}</p></td></tr></table>
         </td></tr></table>
         <table width="100%" bgcolor="#f5fafe"><tr><td><p>Legal</p></td></tr></table>
       </body>`)
     ).toEqual([
       footer(paragraph(text('View online'))),
+      heading,
       paragraph(text(CARD)),
       footer(paragraph(text('Legal')))
     ])
@@ -1463,13 +1476,14 @@ describe('importEmail reads a footer on the page colour', () => {
   it('reads page-filled cells of a row that isn’t columns as page sections, not columns', () => {
     expect(
       blocks(`<body bgcolor="#f5fafe">
-        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+        <table width="100%" bgcolor="#ffffff"><tr><td><h2>Doors 7pm</h2><p>${CARD}</p></td></tr></table>
         <table width="100%"><tr>
           <td width="50%" bgcolor="#f5fafe">Oztix</td>
           <td width="50%" bgcolor="#f5fafe"><a href="https://oztix.com.au">Help</a></td>
         </tr></table>
       </body>`)
     ).toEqual([
+      heading,
       paragraph(text(CARD)),
       footer(paragraph(text('Oztix'))),
       footer(
