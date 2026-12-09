@@ -336,19 +336,27 @@ function colourOf(doc: Document, value: string | null | undefined) {
 const rowFill = (row: Element) =>
   colourOf(row.ownerDocument, row.getAttribute('background-color'))
 
-// A row on the body's colour sits off the card only when there's a card: a
-// row of content in another fill.
+// A row of content in a fill other than the page's, or a wrapper holding one,
+// is the card.
+function holdsCard(row: Element, page: string | undefined) {
+  const isCard = (element: Element) => {
+    const fill = rowFill(element)
+    return fill !== undefined && fill !== page && !isSpacerRow(element, '6px')
+  }
+  return isCard(row) || elementsOf(row, 'mj-section').some(isCard)
+}
+
+// A row on the body's colour sits off the card only when there's a card.
 function pageOf(body: Element, rows: Element[]) {
   const page = rowFill(body)
-  const isCard = (row: Element) => {
-    const fill = rowFill(row)
-    return fill !== undefined && fill !== page && !isSpacerRow(row, '6px')
-  }
-  return page && rows.some(isCard) ? page : undefined
+  return page && rows.some((row) => holdsCard(row, page)) ? page : undefined
 }
 
 function bodyNodes(reading: Reading, element: Element): Node[] {
-  const onPage = reading.page !== undefined && rowFill(element) === reading.page
+  const onPage =
+    reading.page !== undefined &&
+    rowFill(element) === reading.page &&
+    !holdsCard(element, reading.page)
   const carried = onPage ? ['background-color'] : []
   switch (tagOf(element)) {
     case 'mj-section': {
@@ -566,12 +574,38 @@ function fillOf(element: Element) {
   )
 }
 
+// Only the colour: a background image is styling the editor doesn't hold.
 function withoutFill(element: Element) {
   element.removeAttribute('bgcolor')
   if (!(element instanceof HTMLElement)) return
-  element.style.removeProperty('background')
-  element.style.removeProperty('background-color')
-  if (!element.style.length) element.removeAttribute('style')
+  const { style } = element
+  if (/^(?:|none|initial)$/.test(style.backgroundImage)) {
+    style.removeProperty('background')
+  }
+  style.removeProperty('background-color')
+  if (!style.length) element.removeAttribute('style')
+}
+
+// A cell `layoutColumns` makes a column, or anything in one, as a column
+// holds no section.
+function inColumn(element: Element) {
+  for (
+    let cell = element.closest('td, th');
+    cell;
+    cell = cell.parentElement?.closest('td, th') ?? null
+  ) {
+    const row = cell.parentElement
+    const table = row?.closest('table')
+    if (
+      row &&
+      table &&
+      layoutCells(row)?.includes(cell) &&
+      !isDataTable(table)
+    ) {
+      return true
+    }
+  }
+  return false
 }
 
 const CARD_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, ul, ol, img, table'
@@ -596,12 +630,27 @@ function pageSections(container: HTMLElement) {
       fill !== undefined && fill !== page && element.querySelector(CARD_BLOCKS)
   )
   if (!hasCard) return
+  const fills = new Map(filled.map(({ element, fill }) => [element, fill]))
+  // On the card, a box in the page's colour is the card's.
+  const onCard = (element: Element) => {
+    for (
+      let parent = element.parentElement;
+      parent && parent !== container;
+      parent = parent.parentElement
+    ) {
+      const fill = fills.get(parent)
+      if (fill !== undefined && fill !== page) return true
+    }
+    return false
+  }
   const onPage = filled
     .filter(
       ({ element, fill }) =>
         fill === page &&
         !element.matches('tr, tbody, thead, tfoot') &&
-        !holdsAll(element)
+        !holdsAll(element) &&
+        !onCard(element) &&
+        !inColumn(element)
     )
     .map(({ element }) => element)
   onPage.forEach(withoutFill)
@@ -838,7 +887,8 @@ function linkedImages(container: HTMLElement, dropped: DroppedContent[]) {
  * layout table gives way to its text and images. A link around an image
  * becomes the image's link. When the email is a card on a page colour (the
  * `mj-body`'s, or HTML's body or outer table's), a row filled with the page
- * colour becomes a section with the `page` look, as `renderEmail` writes one.
+ * colour becomes a section with the `page` look, as `renderEmail` writes one,
+ * unless it's on the card or a column.
  * A centred or small `mj-text` centres or sets small its paragraphs,
  * text written straight into it included.
  * Hidden text before any the email shows, or `mj-preview`, becomes the

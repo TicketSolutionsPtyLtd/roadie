@@ -1296,6 +1296,94 @@ describe('importEmail reads a footer on the page colour', () => {
     ])
   })
 
+  it('reads a wrapper round the card as the card, not the page', () => {
+    expect(
+      blocks(
+        mjml(
+          `<mj-wrapper background-color="#f5fafe"><mj-section background-color="#ffffff"><mj-column><mj-text>Hi</mj-text></mj-column></mj-section></mj-wrapper>
+          <mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>`
+        ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
+      )
+    ).toEqual([
+      { type: 'section', content: [paragraph(text('Hi'))] },
+      footer(paragraph(text('Legal')))
+    ])
+  })
+
+  it('keeps a box on the card in the page’s colour on the card', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>Hi</p>
+          <table width="100%"><tr><td bgcolor="#f5fafe"><p>Doors 7pm</p></td></tr></table>
+        </td></tr></table>
+        <table width="100%" bgcolor="#f5fafe"><tr><td><p>Legal</p></td></tr></table>
+      </body>`)
+    ).toEqual([
+      paragraph(text('Hi')),
+      paragraph(text('Doors 7pm')),
+      footer(paragraph(text('Legal')))
+    ])
+  })
+
+  it('keeps a column in the page’s colour a column', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>Hi</p></td></tr></table>
+        <table width="100%"><tr>
+          <td width="50%" bgcolor="#f5fafe"><p>Doors</p></td>
+          <td width="50%"><p>7pm</p></td>
+        </tr></table>
+      </body>`)
+    ).toEqual([
+      paragraph(text('Hi')),
+      {
+        type: 'columns',
+        content: [
+          { type: 'column', content: [paragraph(text('Doors'))] },
+          { type: 'column', content: [paragraph(text('7pm'))] }
+        ]
+      }
+    ])
+  })
+
+  it('reads no card from a card’s rounded end alone', () => {
+    expect(
+      blocks(
+        mjml(
+          `<mj-section background-color="#ffffff" border-radius="6px 6px 0 0"><mj-column><mj-spacer height="6px" /></mj-column></mj-section>
+          <mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>`
+        ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
+      )
+    ).toEqual([
+      { type: 'spacer', attrs: { height: 8 } },
+      paragraph(text('Legal'))
+    ])
+  })
+
+  it('reads no empty page section from a page-filled spacer, and keeps a filled row’s table whole', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>Hi</p></td></tr></table>
+        <table width="100%"><tr><td bgcolor="#f5fafe" height="24">&nbsp;</td></tr></table>
+        <table width="100%"><tr bgcolor="#f5fafe"><td><p>Legal</p></td></tr></table>
+      </body>`)
+    ).toEqual([paragraph(text('Hi')), paragraph(text('Legal'))])
+  })
+
+  it('counts a page section’s background image as styling', () => {
+    const imported = importEmail(`<body bgcolor="#f5fafe">
+      <table width="100%" bgcolor="#ffffff"><tr><td><p>Hi</p></td></tr></table>
+      <table width="100%" style="background: #f5fafe url(https://cdn.oztix.com.au/grain.png)"><tr><td><p>Legal</p></td></tr></table>
+    </body>`)
+
+    expect(imported.value.doc.content).toEqual([
+      paragraph(text('Hi')),
+      footer(paragraph(text('Legal')))
+    ])
+    // The body's colour, the white card, and the image.
+    expect(imported.restyled.styles).toBe(3)
+  })
+
   const doc: JSONContent = {
     type: 'doc',
     content: [
