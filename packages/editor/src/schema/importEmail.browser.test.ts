@@ -1372,10 +1372,34 @@ describe('importEmail reads a footer on the page colour', () => {
           <mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>`
         ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
       )
-    ).toEqual([
-      { type: 'section', content: [paragraph(text(CARD))] },
-      footer(paragraph(text('Legal')))
-    ])
+    ).toEqual([paragraph(text(CARD)), footer(paragraph(text('Legal')))])
+  })
+
+  it('reads an unfilled section in a page wrapper round the card as a page section', () => {
+    expect(
+      blocks(
+        mjml(
+          `<mj-wrapper background-color="#f5fafe">
+            <mj-section background-color="#ffffff"><mj-column><mj-text>${CARD}</mj-text></mj-column></mj-section>
+            <mj-section><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>
+          </mj-wrapper>`
+        ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
+      )
+    ).toEqual([paragraph(text(CARD)), footer(paragraph(text('Legal')))])
+  })
+
+  it('weighs no hidden text or style sheet in a page row against the card', () => {
+    expect(
+      blocks(
+        mjml(
+          `<mj-section background-color="#ffffff"><mj-column><mj-text>${CARD}</mj-text></mj-column></mj-section>
+          <mj-section background-color="#f5fafe"><mj-column>
+            <mj-raw><style>.legal { color: grey }</style></mj-raw>
+            <mj-text><p style="display:none">Doors open 7pm on Saturday</p><p>Legal</p></mj-text>
+          </mj-column></mj-section>`
+        ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
+      )
+    ).toEqual([paragraph(text(CARD)), footer(paragraph(text('Legal')))])
   })
 
   it('keeps a box on the card in the page’s colour on the card', () => {

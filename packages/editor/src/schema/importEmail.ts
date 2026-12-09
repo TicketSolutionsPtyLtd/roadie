@@ -350,11 +350,24 @@ function holdsCard(row: Element, page: string | undefined) {
 function pageOf(body: Element, rows: Element[]) {
   const page = rowFill(body)
   if (!page || !rows.some((row) => holdsCard(row, page))) return undefined
-  const onPage = rows.filter(
-    (row) => rowFill(row) === page && !holdsCard(row, page)
-  )
-  return isMostlyCard(onPage, rows) ? page : undefined
+  return isMostlyCard(rowsOnPage(rows, page), rows) ? page : undefined
 }
+
+// A wrapper in the page's colour round the card is a band of the page, so
+// its sections are rows of the email, and an unfilled one is on the page.
+const isPageBand = (row: Element, page: string) =>
+  tagOf(row) === 'mj-wrapper' && rowFill(row) === page && holdsCard(row, page)
+
+const rowsOnPage = (rows: Element[], page: string): Element[] =>
+  rows.flatMap((row) =>
+    isPageBand(row, page)
+      ? rowsOnPage(elementsOf(row, 'mj-section'), page).concat(
+          elementsOf(row, 'mj-section').filter((child) => !rowFill(child))
+        )
+      : rowFill(row) === page && !holdsCard(row, page)
+        ? [row]
+        : []
+  )
 
 const LINE_BLOCK =
   'p, h1, h2, h3, h4, h5, h6, li, td, th, div, center, mj-text, mj-button'
@@ -372,7 +385,9 @@ function blockCount(elements: Element[]) {
     (sum, element) =>
       sum +
       [element, ...element.querySelectorAll('*')].filter(
-        (inner) => inner.matches(IMAGE) || isLine(inner)
+        (inner) =>
+          !inner.closest(`${HIDDEN}, style, script`) &&
+          (inner.matches(IMAGE) || isLine(inner))
       ).length,
     0
   )
@@ -384,12 +399,22 @@ function blockCount(elements: Element[]) {
 const isMostlyCard = (onPage: Element[], all: Element[]) =>
   blockCount(onPage) * 2 <= blockCount(all)
 
-function bodyNodes(reading: Reading, element: Element): Node[] {
+// `fill` is the colour an unfilled row shows, its band's.
+function bodyNodes(reading: Reading, element: Element, fill?: string): Node[] {
+  const { page } = reading
   const onPage =
-    reading.page !== undefined &&
-    rowFill(element) === reading.page &&
-    !holdsCard(element, reading.page)
+    page !== undefined &&
+    (rowFill(element) ?? fill) === page &&
+    !holdsCard(element, page)
   const carried = onPage ? ['background-color'] : []
+  if (page !== undefined && isPageBand(element, page)) {
+    if (isStyled(element, ['background-color'])) reading.styles += 1
+    return [...element.children].flatMap((child) =>
+      tagOf(child) === 'mj-section'
+        ? bodyNodes(reading, child, page)
+        : contentNodes(reading, child)
+    )
+  }
   switch (tagOf(element)) {
     case 'mj-section': {
       if (isStyled(element, carried)) reading.styles += 1
