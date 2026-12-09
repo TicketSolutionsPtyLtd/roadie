@@ -548,6 +548,41 @@ describe('Editor email block handle', () => {
       )
     })
 
+    it('moves a section after the section it’s dropped in, from that section’s lower half', async () => {
+      const footer: JSONContent = {
+        type: 'section',
+        attrs: { look: 'page' },
+        content: [p('Legal'), p('Unsubscribe')]
+      }
+      const onValueChange = renderNewsletter(
+        newsletter(footer, p('Doors 7pm'), {
+          type: 'section',
+          content: [
+            p('One'),
+            p('Two'),
+            p('Three'),
+            {
+              type: 'heading',
+              attrs: { level: 2 },
+              content: [{ type: 'text', text: 'Something' }]
+            },
+            p()
+          ]
+        })
+      )
+      await hoverSection('Legal')
+
+      await dropBelow('Something')
+
+      await waitFor(() =>
+        expect(
+          (
+            onValueChange.mock.lastCall?.[0] as EditorValue | undefined
+          )?.doc.content?.map((block) => block.attrs?.look ?? block.type)
+        ).toEqual(['paragraph', 'section', 'page'])
+      )
+    })
+
     it('refuses a section dropped in a column', async () => {
       const onValueChange = renderNewsletter()
       await hoverSection('Bravo one')

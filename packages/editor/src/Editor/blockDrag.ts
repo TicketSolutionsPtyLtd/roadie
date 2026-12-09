@@ -1,5 +1,6 @@
 import { Extension } from '@tiptap/core'
 import { closeHistory } from '@tiptap/pm/history'
+import type { Node as PMNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 
@@ -17,6 +18,27 @@ export const draggedBlocks = new WeakMap<EditorView, DraggedBlock>()
 
 type Pointer = { clientX: number; clientY: number }
 
+// Columns sit side by side, so a block that can't go in one is refused there
+// rather than put before or after them all.
+const SIDE_BY_SIDE = new Set(['column', 'columns'])
+
+/**
+ * The block at `pos`, or, where its parent can't hold `dragged`, as a section
+ * can't hold a section, the nearest block around it whose parent can, so a
+ * section dropped on a line in another goes before or after that one.
+ */
+function outerFit(doc: PMNode, pos: number | null, dragged: PMNode | null) {
+  if (pos === null || !dragged) return pos
+  let at = pos
+  for (;;) {
+    const $at = doc.resolve(at)
+    const index = $at.index()
+    if ($at.depth === 0 || SIDE_BY_SIDE.has($at.parent.type.name)) return at
+    if ($at.parent.canReplaceWith(index, index, dragged.type)) return at
+    at = $at.before()
+  }
+}
+
 /**
  * Where the dragged block would go: before the block under the pointer, or
  * after it once the pointer is past its middle. Undefined when no block is
@@ -33,10 +55,10 @@ function dropTarget(view: EditorView, { clientX, clientY }: Pointer) {
   if (inside && dragged.containers.has(inside.type.name)) {
     return blockDropTarget(state.doc, dragged.from, hit.pos, dragged.containers)
   }
-  const under = blockAt(
-    state,
-    hit.inside >= 0 ? hit.inside : hit.pos,
-    dragged.containers
+  const under = outerFit(
+    state.doc,
+    blockAt(state, hit.inside >= 0 ? hit.inside : hit.pos, dragged.containers),
+    state.doc.nodeAt(dragged.from)
   )
   const dom = under === null ? null : view.nodeDOM(under)
   if (under === null || !(dom instanceof HTMLElement)) return null
