@@ -755,8 +755,9 @@ same dialog with it filled in, in place of pasting the tags.
   and images, in order. Content filled with the page colour, the body's or
   the colour of a table around the whole email, becomes a page section when
   at least half the email's lines and images sit off it, and each cell of a
-  filled row becomes one. A box in the page colour on the card, a column in
-  it, or a band of it round the card stays where it is.
+  filled row, or of a row in a filled table body, becomes one. A data
+  table's lines stay together. A box in the page colour on the card, a
+  column in it, or a band of it round the card stays where it is.
 - **Merge tags:** a token from `variables`, such as `#FirstName#` or
   `{{ customer.first_name }}`, becomes its merge tag, and a Liquid
   `default` becomes its fallback. A link or button whose whole href is a link

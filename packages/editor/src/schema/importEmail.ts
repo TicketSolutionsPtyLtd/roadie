@@ -665,6 +665,12 @@ function inColumn(element: Element) {
   return false
 }
 
+// A data table's lines stay together, so only the table can be a section.
+function inDataTable(element: Element) {
+  const table = element.matches('tr, td, th') ? element.closest('table') : null
+  return !!table && isDataTable(table)
+}
+
 const CARD_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, ul, ol, img, table'
 
 const contentCells = (row: Element) =>
@@ -684,10 +690,19 @@ function pageSections(container: HTMLElement) {
     fillOf(container) ??
     (outer.length === 1 && holdsAll(outer[0]!) ? fillOf(outer[0]!) : undefined)
   if (!page) return
-  const filled = [...container.querySelectorAll('*')].map((element) => ({
-    element,
-    fill: fillOf(element)
-  }))
+  // A row takes the fill of the table body round it, as a cell takes none.
+  const groupOf = (element: Element) =>
+    element.matches('tr') &&
+    element.parentElement?.matches('tbody, thead, tfoot')
+      ? element.parentElement
+      : undefined
+  const filled = [...container.querySelectorAll('*')].map((element) => {
+    const group = groupOf(element)
+    return {
+      element,
+      fill: fillOf(element) ?? (group ? fillOf(group) : undefined)
+    }
+  })
   const cards = filled
     .filter(
       ({ element, fill }) =>
@@ -716,6 +731,7 @@ function pageSections(container: HTMLElement) {
         fill === page &&
         !element.matches('tbody, thead, tfoot') &&
         (!element.matches('tr') || !isColumnsRow(element)) &&
+        !inDataTable(element) &&
         !holdsAll(element) &&
         !cards.some((card) => element.contains(card)) &&
         !onCard(element) &&
@@ -727,7 +743,11 @@ function pageSections(container: HTMLElement) {
       !onPage.some((other) => other !== element && other.contains(element))
   )
   if (!isMostlyCard(outermostOnPage, [container])) return
-  onPage.forEach(withoutFill)
+  onPage.forEach((element) => {
+    withoutFill(element)
+    const group = groupOf(element)
+    if (group && fillOf(group) === page) withoutFill(group)
+  })
   for (const element of outermostOnPage) {
     if (!words(element) && !element.querySelector('img')) continue
     // A cell keeps its place in its table, as the column and data-table

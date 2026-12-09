@@ -1680,6 +1680,42 @@ describe('importEmail reads a footer on the page colour', () => {
     expect(imported.restyled.styles).toBe(2)
   })
 
+  it('reads a footer filled through its table body as a page section', () => {
+    const imported = importEmail(`<body bgcolor="#f5fafe">
+      <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+      <table width="100%"><tbody bgcolor="#f5fafe"><tr><td><p>Legal</p></td></tr></tbody></table>
+    </body>`)
+
+    expect(imported.value.doc.content).toEqual([
+      paragraph(text(CARD)),
+      footer(paragraph(text('Legal')))
+    ])
+    // The body's colour and the white card.
+    expect(imported.restyled.styles).toBe(2)
+  })
+
+  it('keeps the lines of a receipt on the page together', () => {
+    const receipt = blocks(`<body bgcolor="#f5fafe">
+      <table width="100%" bgcolor="#ffffff"><tr><td><h2>Doors 7pm</h2><p>${CARD}</p><p>Bring ID.</p><p>No pass-outs.</p><p>See you there.</p></td></tr></table>
+      <table width="100%">
+        <tr bgcolor="#f5fafe"><td width="70%"><p>General admission</p></td><td width="30%"><p>$89.00</p></td></tr>
+        <tr bgcolor="#f5fafe"><td width="70%"><p>Booking fee</p></td><td width="30%"><p>$4.50</p></td></tr>
+      </table>
+    </body>`)
+
+    // Its lines read as lines, not one page section a cell.
+    expect(receipt).toEqual([
+      heading,
+      paragraph(text(CARD)),
+      ...['Bring ID.', 'No pass-outs.', 'See you there.'].map((line) =>
+        paragraph(text(line))
+      ),
+      ...['General admission', '$89.00', 'Booking fee', '$4.50'].map((line) =>
+        paragraph(text(line))
+      )
+    ])
+  })
+
   it('keeps a page-filled row of columns as columns', () => {
     const imported = importEmail(`<body bgcolor="#f5fafe">
       <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
