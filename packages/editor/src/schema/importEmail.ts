@@ -349,8 +349,24 @@ function holdsCard(row: Element, page: string | undefined) {
 // A row on the body's colour sits off the card only when there's a card.
 function pageOf(body: Element, rows: Element[]) {
   const page = rowFill(body)
-  return page && rows.some((row) => holdsCard(row, page)) ? page : undefined
+  if (!page || !rows.some((row) => holdsCard(row, page))) return undefined
+  const onPage = rows.filter(
+    (row) => rowFill(row) === page && !holdsCard(row, page)
+  )
+  return isMostlyCard(onPage, rows) ? page : undefined
 }
+
+const textLength = (elements: Element[]) =>
+  elements.reduce(
+    (sum, element) => sum + (element.textContent?.trim().length ?? 0),
+    0
+  )
+
+// The card holds most of an email's text, and the page a logo or a footer.
+// Most of the text in the page's colour makes the other fill a box on it,
+// such as a callout.
+const isMostlyCard = (onPage: Element[], all: Element[]) =>
+  textLength(onPage) * 2 < textLength(all)
 
 function bodyNodes(reading: Reading, element: Element): Node[] {
   const onPage =
@@ -653,11 +669,13 @@ function pageSections(container: HTMLElement) {
         !inColumn(element)
     )
     .map(({ element }) => element)
+  const outermostOnPage = onPage.filter(
+    (element) =>
+      !onPage.some((other) => other !== element && other.contains(element))
+  )
+  if (!isMostlyCard(outermostOnPage, [container])) return
   onPage.forEach(withoutFill)
-  for (const element of onPage) {
-    if (onPage.some((other) => other !== element && other.contains(element))) {
-      continue
-    }
+  for (const element of outermostOnPage) {
     if (!words(element) && !element.querySelector('img')) continue
     const section = element.ownerDocument.createElement('div')
     section.dataset.type = 'section'
@@ -886,7 +904,8 @@ function linkedImages(container: HTMLElement, dropped: DroppedContent[]) {
  * four cells of blocks whose widths share 100% is columns; and any other
  * layout table gives way to its text and images. A link around an image
  * becomes the image's link. When the email is a card on a page colour (the
- * `mj-body`'s, or HTML's body or outer table's), a row filled with the page
+ * `mj-body`'s, or HTML's body or outer table's), holding most of its text, a
+ * row filled with the page
  * colour becomes a section with the `page` look, as `renderEmail` writes one,
  * unless it's on the card or a column.
  * A centred or small `mj-text` centres or sets small its paragraphs,
