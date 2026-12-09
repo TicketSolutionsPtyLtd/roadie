@@ -934,7 +934,7 @@ const { value, format, dropped, restyled, unknownMergeTags } = importEmail(
 | `value`            | The email, with any preview text in `value.doc.attrs.preheader`                                                                             |
 | `format`           | `'mjml'` or `'html'`, the format it read                                                                                                    |
 | `dropped`          | In order: images, embeds, video and audio, hidden text past the preheader, unsafe links on text such as `javascript:` (their text is kept), links around an image that an email can't open such as a path on the site, and MJML elements with no block of their own |
-| `restyled`         | `{ styles, tables }`: counts of style sheets and styled elements, and of tables, outermost only                                             |
+| `restyled`         | `{ styles, tables }`, counts of style sheets and styled elements, and of tables, outermost only                                             |
 | `unknownMergeTags` | Each token no variable matches, kept as text                                                                                                |
 
 A text link to a path on the site isn't in `dropped`. It's kept, and
