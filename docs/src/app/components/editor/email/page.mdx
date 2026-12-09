@@ -737,11 +737,12 @@ same dialog with it filled in, in place of pasting the tags.
   card does, an `mj-section` or `mj-wrapper` in the body's colour becomes a
   page section, so a footer stays off the card. A wrapper in the body's colour
   round a section of another colour is a band of the page: that section
-  stays on the card, and an unfilled one beside it becomes a page section. When more than half the email's lines and
-  images are in the body's colour, the other colour is a box, such as a
-  callout, and nothing moves off the card. A button keeps
-  its centre or right alignment and a 100% width. A navbar or social row
-  becomes a line of links. Any other element keeps its text.
+  stays on the card, and an unfilled one beside it becomes a page section.
+  When more than half the email's lines and images are in the body's colour,
+  the other colour is a box, such as a callout, and nothing moves off the
+  card. A button keeps its centre or right alignment and a 100% width. A
+  navbar or social row becomes a line of links. Any other element keeps its
+  text.
 - **HTML:** a link alone on its line, or beside only blocks and breaks,
   becomes a button when it has its own fill or border and is padded or
   `inline-block`, or when it fills a padded one-cell table, as a bulletproof
@@ -753,9 +754,9 @@ same dialog with it filled in, in place of pasting the tags.
   has, is data, not a layout. It and any other table give way to their text
   and images, in order. Content filled with the page colour, the body's or
   the colour of a table around the whole email, becomes a page section when
-  at least half the email's lines and images sit off it. A box in the page colour
-  on the card, a column in it, or a band of it round the card stays where it
-  is.
+  at least half the email's lines and images sit off it, and each cell of a
+  filled row becomes one. A box in the page colour on the card, a column in
+  it, or a band of it round the card stays where it is.
 - **Merge tags:** a token from `variables`, such as `#FirstName#` or
   `{{ customer.first_name }}`, becomes its merge tag, and a Liquid
   `default` becomes its fallback. A link or button whose whole href is a link
