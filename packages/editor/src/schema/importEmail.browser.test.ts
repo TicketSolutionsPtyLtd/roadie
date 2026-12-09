@@ -1401,6 +1401,98 @@ describe('importEmail reads a footer on the page colour', () => {
     ).toEqual([paragraph(text(CARD)), footer(paragraph(text('Legal')))])
   })
 
+  it('weighs a footer by its words, not the indentation between them', () => {
+    const indent = `\n${' '.repeat(60)}`.repeat(2)
+
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+        <table width="100%" bgcolor="#f5fafe"><tr><td><p>Legal</p>${indent}<p>Help</p></td></tr></table>
+      </body>`)
+    ).toEqual([
+      paragraph(text(CARD)),
+      footer(paragraph(text('Legal')), paragraph(text('Help')))
+    ])
+    expect(
+      blocks(
+        mjml(
+          `<mj-section background-color="#ffffff"><mj-column><mj-text>${CARD}</mj-text></mj-column></mj-section>
+          <mj-section background-color="#f5fafe"><mj-column><mj-text><p>Legal</p>${indent}<p>Help</p></mj-text></mj-column></mj-section>`
+        ).replace('<mj-body>', '<mj-body background-color="#f5fafe">')
+      )
+    ).toEqual([
+      paragraph(text(CARD)),
+      footer(paragraph(text('Legal')), paragraph(text('Help')))
+    ])
+  })
+
+  it('reads a band of the page’s colour round the card as the card', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#f5fafe"><tr><td><p>View online</p></td></tr></table>
+        <table width="100%" bgcolor="#f5fafe"><tr><td align="center">
+          <table width="600" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+        </td></tr></table>
+        <table width="100%" bgcolor="#f5fafe"><tr><td><p>Legal</p></td></tr></table>
+      </body>`)
+    ).toEqual([
+      footer(paragraph(text('View online'))),
+      paragraph(text(CARD)),
+      footer(paragraph(text('Legal')))
+    ])
+  })
+
+  it('keeps a button on the page’s colour in its page section', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+        <table width="100%"><tr><td bgcolor="#f5fafe" align="center">
+          <a href="https://oztix.com.au" style="padding: 12px; background: #000000">Find tickets</a>
+        </td></tr></table>
+      </body>`)
+    ).toEqual([
+      paragraph(text(CARD)),
+      footer({
+        type: 'button',
+        attrs: { href: 'https://oztix.com.au', align: 'center' },
+        content: [text('Find tickets')]
+      })
+    ])
+  })
+
+  it('reads page-filled cells of a row that isn’t columns as page sections, not columns', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+        <table width="100%"><tr>
+          <td width="50%" bgcolor="#f5fafe">Oztix</td>
+          <td width="50%" bgcolor="#f5fafe"><a href="https://oztix.com.au">Help</a></td>
+        </tr></table>
+      </body>`)
+    ).toEqual([
+      paragraph(text(CARD)),
+      footer(paragraph(text('Oztix'))),
+      footer(
+        paragraph(
+          text('Help', [
+            { type: 'link', attrs: { href: 'https://oztix.com.au' } }
+          ])
+        )
+      )
+    ])
+  })
+
+  it('reads a page-filled row through its one cell between gutters', () => {
+    expect(
+      blocks(`<body bgcolor="#f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+        <table width="100%"><tr bgcolor="#f5fafe">
+          <td width="20"></td><td><p>Legal</p></td><td width="20"></td>
+        </tr></table>
+      </body>`)
+    ).toEqual([paragraph(text(CARD)), footer(paragraph(text('Legal')))])
+  })
+
   it('counts a page section’s background image as styling', () => {
     const imported = importEmail(`<body bgcolor="#f5fafe">
       <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>

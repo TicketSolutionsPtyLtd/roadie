@@ -356,9 +356,11 @@ function pageOf(body: Element, rows: Element[]) {
   return isMostlyCard(onPage, rows) ? page : undefined
 }
 
+// Words only: a source's indentation is no text.
 const textLength = (elements: Element[]) =>
   elements.reduce(
-    (sum, element) => sum + (element.textContent?.trim().length ?? 0),
+    (sum, element) =>
+      sum + (element.textContent?.replace(/\s+/g, '').length ?? 0),
     0
   )
 
@@ -518,8 +520,10 @@ function cellWidth(cell: Element) {
 const isGutter = (cell: Element) =>
   !cell.textContent?.trim() && !cell.querySelector('img')
 
-// A layout cell holds blocks; a data table's cell holds a value.
-const CELL_BLOCKS = 'p, div, h1, h2, h3, h4, h5, h6, ul, ol, img, table, a'
+// A layout cell holds blocks; a data table's cell holds a value. A page
+// section put in a cell makes no column of it.
+const CELL_BLOCKS =
+  'p, div:not([data-type="section"]), h1, h2, h3, h4, h5, h6, ul, ol, img, table, a'
 
 function layoutCells(row: Element) {
   const allCells = [...row.children].filter((child) =>
@@ -626,11 +630,12 @@ function inColumn(element: Element) {
 
 const CARD_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, ul, ol, img, table'
 
+const contentCells = (row: Element) =>
+  elementsOf(row, 'td', 'th').filter((cell) => !isGutter(cell))
+
 // The page is the body's fill, or the fill of a table round the whole email.
 // What sits in a fill of its own matching it is off the card, as long as
 // there's a card: blocks in another fill. Its fill is the section's look now.
-const cellsOf = (row: Element) => elementsOf(row, 'td', 'th')
-
 function pageSections(container: HTMLElement) {
   const words = (element: Element) => element.textContent?.trim() ?? ''
   const holdsAll = (element: Element) => words(element) === words(container)
@@ -643,11 +648,15 @@ function pageSections(container: HTMLElement) {
     element,
     fill: fillOf(element)
   }))
-  const hasCard = filled.some(
-    ({ element, fill }) =>
-      fill !== undefined && fill !== page && element.querySelector(CARD_BLOCKS)
-  )
-  if (!hasCard) return
+  const cards = filled
+    .filter(
+      ({ element, fill }) =>
+        fill !== undefined &&
+        fill !== page &&
+        element.querySelector(CARD_BLOCKS)
+    )
+    .map(({ element }) => element)
+  if (!cards.length) return
   const fills = new Map(filled.map(({ element, fill }) => [element, fill]))
   // On the card, a box in the page's colour is the card's.
   const onCard = (element: Element) => {
@@ -666,8 +675,9 @@ function pageSections(container: HTMLElement) {
       ({ element, fill }) =>
         fill === page &&
         !element.matches('tbody, thead, tfoot') &&
-        (!element.matches('tr') || cellsOf(element).length === 1) &&
+        (!element.matches('tr') || contentCells(element).length === 1) &&
         !holdsAll(element) &&
+        !cards.some((card) => element.contains(card)) &&
         !onCard(element) &&
         !inColumn(element)
     )
@@ -685,7 +695,7 @@ function pageSections(container: HTMLElement) {
     section.dataset.look = 'page'
     // A cell keeps its place in its table, as the column and data-table
     // checks read a table's rows, and a row of one cell is read through it.
-    const cell = element.matches('tr') ? cellsOf(element)[0]! : element
+    const cell = element.matches('tr') ? contentCells(element)[0]! : element
     if (cell.matches('td, th')) {
       section.append(...cell.childNodes)
       cell.append(section)
@@ -838,8 +848,8 @@ function htmlButtons(container: HTMLElement) {
     const align = alignmentOf(shape === link ? line : line.closest('table')!)
     if (align) button.dataset.align = align
     button.append(...link.childNodes)
-    // A cell or column keeps its place in the layout.
-    if (line.matches('td, th, [data-type="column"]'))
+    // A cell, column, or section keeps its place in the layout.
+    if (line.matches('td, th, [data-type="column"], [data-type="section"]'))
       line.replaceChildren(button)
     else line.replaceWith(button)
   }
@@ -909,10 +919,10 @@ function linkedImages(container: HTMLElement, dropped: DroppedContent[]) {
  * four cells of blocks whose widths share 100% is columns; and any other
  * layout table gives way to its text and images. A link around an image
  * becomes the image's link. When the email is a card on a page colour (the
- * `mj-body`'s, or HTML's body or outer table's), holding most of its text, a
- * row filled with the page
- * colour becomes a section with the `page` look, as `renderEmail` writes one,
- * unless it's on the card or a column.
+ * `mj-body`'s, or HTML's body or outer table's) and the card holds most of
+ * its text, a row filled with the page colour becomes a section with the
+ * `page` look, as `renderEmail` writes one, unless it's on the card or a
+ * column or holds the card.
  * A centred or small `mj-text` centres or sets small its paragraphs,
  * text written straight into it included.
  * Hidden text before any the email shows, or `mj-preview`, becomes the
