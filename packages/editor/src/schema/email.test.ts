@@ -101,17 +101,20 @@ describe('presets.email', () => {
   it.each([
     [
       'button',
-      ['href', 'variable', 'align', 'emphasis', 'fullWidth', 'showWhen']
+      ['lock', 'href', 'variable', 'align', 'emphasis', 'fullWidth', 'showWhen']
     ],
-    ['image', ['src', 'alt', 'width', 'align', 'href', 'variable', 'showWhen']],
-    ['paragraph', ['align', 'size']],
-    ['heading', ['align', 'level']],
-    ['spacer', ['height', 'showWhen']],
-    ['horizontalRule', ['showWhen']],
+    [
+      'image',
+      ['lock', 'src', 'alt', 'width', 'align', 'href', 'variable', 'showWhen']
+    ],
+    ['paragraph', ['lock', 'align', 'size']],
+    ['heading', ['lock', 'align', 'level']],
+    ['spacer', ['lock', 'height', 'showWhen']],
+    ['horizontalRule', ['lock', 'showWhen']],
     ['variable', ['key', 'fallback']],
-    ['section', ['showWhen', 'look', 'spacing']],
-    ['columns', ['layout', 'stack']],
-    ['column', []]
+    ['section', ['lock', 'showWhen', 'look', 'spacing']],
+    ['columns', ['lock', 'layout', 'stack']],
+    ['column', ['lock']]
   ])('saves only these attrs of a %s', (name, attrs) => {
     expect(Object.keys(schema.nodes[name]!.spec.attrs ?? {})).toEqual(attrs)
   })
@@ -1162,5 +1165,87 @@ describe('a rule for showing a block in the email preset', () => {
       Record<string, string>?
     ]
     expect(attributes).not.toHaveProperty('data-show-when')
+  })
+})
+
+const locked = (lock: unknown, node: JSONContent): JSONContent => ({
+  ...node,
+  attrs: { ...node.attrs, lock }
+})
+const footer = (lock: unknown, ...content: JSONContent[]) =>
+  locked(lock, section(...content))
+
+describe('a locked block in the email preset', () => {
+  it('fits the schema at the top level and inside a block that stays', () => {
+    expect(() =>
+      parse(
+        doc(
+          locked('all', p('Header')),
+          footer('remove', p('Address'), locked('all', p('Unsubscribe')))
+        )
+      )
+    ).not.toThrow()
+  })
+
+  it.each([
+    ['a section that stays', doc(footer('remove', p('a')))],
+    ['a frozen section', doc(footer('all', p('a')))],
+    ['a frozen top-level image', doc(locked('all', image(poster, 600)))],
+    [
+      'a frozen top-level divider',
+      doc(locked('remove', { type: 'horizontalRule' }))
+    ],
+    [
+      'a frozen paragraph in a section that stays',
+      doc(footer('remove', p('a'), locked('all', p('b'))))
+    ],
+    [
+      'frozen columns in a section that stays',
+      doc(
+        footer('remove', locked('all', columns(column(p('a')), column(p('b')))))
+      )
+    ],
+    [
+      'a frozen column in a section that stays',
+      doc(
+        footer('remove', columns(locked('all', column(p('a'))), column(p('b'))))
+      )
+    ]
+  ])('keeps %s', (_name, content) => {
+    expect(readEmail(content)).toEqual(content)
+  })
+
+  it.each([
+    [
+      'a lock that isn’t remove or all',
+      doc(footer('yes', p('a'))),
+      doc(section(p('a')))
+    ],
+    [
+      'a lock in an unlocked section',
+      doc(section(locked('all', p('a')))),
+      doc(section(p('a')))
+    ],
+    [
+      'a block that stays inside a block that stays',
+      doc(footer('remove', locked('remove', p('a')))),
+      doc(footer('remove', p('a')))
+    ],
+    [
+      'a lock inside a frozen block',
+      doc(footer('all', locked('all', p('a')))),
+      doc(footer('all', p('a')))
+    ]
+  ])('drops %s', (_name, content, read) => {
+    expect(readEmail(content)).toEqual(read)
+  })
+
+  it('drops a lock outside the email preset', () => {
+    expect(
+      migrate(
+        { version: 1, preset: 'email', doc: doc(footer('all', p('a'))) },
+        'rich'
+      ).doc
+    ).toEqual(doc(p('a')))
   })
 })

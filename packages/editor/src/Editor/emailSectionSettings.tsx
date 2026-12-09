@@ -221,13 +221,15 @@ export function emailSectionSettings(
       {
         name: 'showWhen',
         type: 'own',
-        render: (attrs: Attrs, set) => (
-          <ShowTo
-            rule={showWhenRule(attrs.showWhen)}
-            variables={variables() ?? []}
-            onRuleChange={(showWhen) => set({ showWhen })}
-          />
-        )
+        // A locked section goes to everyone, as the app placed it.
+        render: (attrs: Attrs, set) =>
+          attrs.lock ? null : (
+            <ShowTo
+              rule={showWhenRule(attrs.showWhen)}
+              variables={variables() ?? []}
+              onRuleChange={(showWhen) => set({ showWhen })}
+            />
+          )
       }
     ]
   }

@@ -260,6 +260,7 @@ export function EditorBlockSheet({
               <Row
                 icon={remove.icon}
                 intent='danger'
+                disabled={remove.disabled}
                 onClick={() => run(remove)}
               >
                 {remove.label}

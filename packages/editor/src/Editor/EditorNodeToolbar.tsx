@@ -18,6 +18,7 @@ import {
   type EditorNodeType,
   nodeControls
 } from './controls'
+import { frozenAt } from './emailLocks'
 import { useOnPhone } from './toolbarMode'
 import { EDITOR_TOOLBAR_SIZE, type EditorSize } from './variants'
 
@@ -44,7 +45,7 @@ const HOLDING = new Set<EditorNodeType>(['button'])
  * columns, or the button holding the selection. Columns wait to be selected
  * whole, so their toolbar never sits over the text being typed in them.
  */
-export function selectedNode(
+function heldNode(
   state: EditorState
 ): { type: EditorNodeType; pos: number } | undefined {
   const { selection } = state
@@ -72,6 +73,12 @@ export function selectedNode(
     }
   }
   return undefined
+}
+
+/** As `heldNode`, but none in a frozen block, as nothing there can change. */
+export function selectedNode(state: EditorState) {
+  const found = heldNode(state)
+  return found && !frozenAt(state.doc, found.pos) ? found : undefined
 }
 
 export const selectedNodeType = (state: EditorState) =>

@@ -23,6 +23,7 @@ import {
   parentBlock,
   withoutIds
 } from './blockActions'
+import { pinnedBetween } from './emailLocks'
 
 const holdsBlocks = ($anchor: ResolvedPos, $head: ResolvedPos) =>
   $anchor.parent === $head.parent &&
@@ -370,11 +371,17 @@ const onRange =
     const { state, view } = editor
     const range = selectedBlocks(state, containers)
     const pos = blockAt(state, state.selection.from, containers)
-    const tr = range
-      ? onBlocks(state, range)
-      : pos === null
-        ? null
-        : onBlock(state, pos)
+    const node = pos === null ? null : state.doc.nodeAt(pos)
+    const pinned = range
+      ? pinnedBetween(state.doc, range.from, range.to)
+      : node !== null && pinnedBetween(state.doc, pos!, pos! + node.nodeSize)
+    const tr = pinned
+      ? null
+      : range
+        ? onBlocks(state, range)
+        : pos === null
+          ? null
+          : onBlock(state, pos)
     // Each its own undo step, even straight after the last.
     if (tr) view.dispatch(closeHistory(tr))
     return range !== null || pos !== null

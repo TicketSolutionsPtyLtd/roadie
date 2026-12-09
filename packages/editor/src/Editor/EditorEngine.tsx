@@ -88,6 +88,7 @@ import { BlockKeys } from './blockSelection'
 import type { EditorControlUi } from './controls'
 import { emailCanvasStyle } from './emailCanvas'
 import { withEmailEditing } from './emailEditing'
+import { LOAD_VALUE, frozenAt } from './emailLocks'
 import { emailSectionSettings } from './emailSectionSettings'
 import { EmbedPaste } from './embedPaste'
 import { EmptyLineHint } from './emptyLineHint'
@@ -514,7 +515,7 @@ export function EditorEngine({
   const editorRef = useRef<TiptapEditor | null>(null)
   const editSettingsAt = (pos: number) => {
     const current = editorRef.current
-    if (!current?.isEditable) return
+    if (!current?.isEditable || frozenAt(current.state.doc, pos)) return
     current.view.dispatch(
       current.state.tr.setSelection(
         NodeSelection.create(current.state.doc, pos)
@@ -899,7 +900,11 @@ export function EditorEngine({
     if (!editor || !valueDoc || holdsDoc(editor, readableDoc, holdsBlocks)) {
       return
     }
-    editor.commands.setContent(readableDoc, { emitUpdate: false })
+    editor
+      .chain()
+      .setMeta(LOAD_VALUE, true)
+      .setContent(readableDoc, { emitUpdate: false })
+      .run()
     if (preset === 'email') {
       const { state, view } = editor
       view.dispatch(
@@ -954,6 +959,9 @@ export function EditorEngine({
   // From the keyboard, the node stays selected as they close, as a block does.
   const editNodeSettings = (name: string, fromKeyboard = false) => {
     if (!editor?.isEditable || !editor.schema.nodes[name]) return
+    // A frozen node has nothing to set, however its settings are reached.
+    const { doc, selection } = editor.state
+    if (frozenAt(doc, selection.from)) return
     setKeepNodeSelected(fromKeyboard)
     if (name === 'image') {
       setAddingImage(false)

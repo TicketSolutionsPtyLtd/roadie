@@ -187,7 +187,10 @@ it does in `renderEmail`.
 <Editor
   aria-label='Newsletter'
   preset='email'
-  theme={{ background: '#fdf6e3', text: '#2b2b2b', accent: '#5f270f', tint: '#f3e6cf' }}
+  theme={{ page: '#f6efe2', background: '#fdf6e3', text: '#2b2b2b', accent: '#5f270f', tint: '#f3e6cf' }}
+  variables={[
+    { key: 'unsubscribe_url', label: 'Unsubscribe page', kind: 'url', tokens: { ae: '#OptOut#', liquid: '{{ unsubscribe_url }}' } }
+  ]}
   defaultValue={{
     version: 1,
     preset: 'email',
@@ -197,7 +200,21 @@ it does in `renderEmail`.
         { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Ochre Kite Weekender' }] },
         { type: 'paragraph', content: [{ type: 'text', text: 'Gates 11am at Jumbuck Orchard Park. ' }, { type: 'text', text: 'See the lineup', marks: [{ type: 'link', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender' } }] }, { type: 'text', text: '.' }] },
         { type: 'button', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender' }, content: [{ type: 'text', text: 'Get tickets' }] },
-        { type: 'button', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender', emphasis: 'subtle' }, content: [{ type: 'text', text: 'Set times' }] }
+        { type: 'button', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender', emphasis: 'subtle' }, content: [{ type: 'text', text: 'Set times' }] },
+        {
+          type: 'section',
+          attrs: { look: 'page' },
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { align: 'center', size: 'small' },
+              content: [
+                { type: 'text', text: 'You’re getting this email because you bought tickets on Oztix. ' },
+                { type: 'text', text: 'Unsubscribe', marks: [{ type: 'link', attrs: { variable: 'unsubscribe_url' } }] }
+              ]
+            }
+          ]
+        }
       ]
     }
   }}
@@ -291,9 +308,11 @@ function PreviewedEmail() {
             { type: 'button', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender' }, content: [{ type: 'text', text: 'Get tickets' }] },
             {
               type: 'section',
+              attrs: { look: 'page' },
               content: [
                 {
                   type: 'paragraph',
+                  attrs: { align: 'center', size: 'small' },
                   content: [
                     { type: 'text', text: 'You’re getting this email because you bought tickets on Oztix. ' },
                     { type: 'text', text: 'Unsubscribe', marks: [{ type: 'link', attrs: { variable: 'unsubscribe_url' } }] }
@@ -368,7 +387,7 @@ only, with `variables`.
   or loading it again, leave the lines empty, and an editor that's
   read-only or disabled shows none.
   Their buttons have no link until you set one, and send as text until then.
-  Footer, also found as `/unsubscribe`, a tinted section with a line on why
+  Footer, also found as `/unsubscribe`, a page section outside the card with a line on why
   the reader gets the email and an Unsubscribe link in small, centred text,
   shows when one of `variables` is a link
   variable whose key or label names the unsubscribe page.
@@ -604,7 +623,9 @@ never inside it, so text typed next can't take the section's rule.
   card, on the theme's `page`, where an email's legal line, unsubscribe
   link, and address usually sit.
   Use Page at the start, for a logo above the card, or at the end, for a
-  footer; one in the middle splits the card in two. There's no free colour,
+  footer; one in the middle splits the card in two. A Page section that
+  ends the email stays last: a block added or dragged after it goes just
+  above it, though you can still move the section itself. There's no free colour,
   so every section stays on brand.
 - **Spacing:** Tight, Normal, or Roomy: 8, 16, or 32 pixels above and below.
 - **Show to:** Everyone, or those whose merge tag is set, is or isn't a
@@ -617,6 +638,71 @@ naming a merge tag that `variables` doesn't list shows a warning badge
 instead, as it can't send. A section saves only what
 differs from the defaults: `look: 'tint' | 'accent' | 'page'` and
 `spacing: 'tight' | 'roomy'`.
+
+### Locked blocks
+
+An app can lock a top-level block, such as a footer that holds the
+unsubscribe link, so the email can't go out without it. Set `lock` in the
+value it passes to the editor:
+
+- **`lock: 'remove'`** keeps the block in the email. It can't be deleted,
+  duplicated, or turned into another block, nor moved by its grip, menu, or
+  keys, though other blocks can still move past it. A section's Settings has
+  no Show to, so everyone gets it. What's in it stays editable.
+- **`lock: 'all'`** does the same and freezes what's in it too: no typing,
+  no settings, and nothing dropped into it.
+
+Inside a `'remove'` block, any block can take `lock: 'all'`, so a footer can
+fix its legal line and unsubscribe link while its address stays editable. A
+`lock` anywhere else is dropped when the value loads.
+
+A locked section's toolbar shows Locked, and its block menu offers Move up,
+Move down, Duplicate, and Delete disabled. A key, a selection, a drop, or a
+paste that would remove a locked block, or change a frozen one, does
+nothing, so select all and Delete leaves the email as it was. A copy pasted
+back in is an ordinary block, so a paste can't add a second locked footer.
+Import, In place of the whole email, keeps the locked blocks: those that
+lead the email stay first, and the rest go last. A new `value` from the app
+loads as it is, locks and all, even one without the old ones.
+
+`lock` saves with the block and renders as nothing, so `renderEmail` sends a
+locked block as it would any other, its link variables included.
+
+```tsx-live-prose bleed
+<Editor
+  aria-label='Newsletter with a locked footer'
+  preset='email'
+  variables={[
+    { key: 'unsubscribe_url', label: 'Unsubscribe page', kind: 'url', tokens: { ae: '#OptOut#', liquid: '{{ unsubscribe_url }}' } }
+  ]}
+  defaultValue={{
+    version: 1,
+    preset: 'email',
+    doc: {
+      type: 'doc',
+      content: [
+        { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Ochre Kite Weekender' }] },
+        { type: 'paragraph', content: [{ type: 'text', text: 'The gates open at Jumbuck Orchard Park at 11am on Saturday 14 March.' }] },
+        {
+          type: 'section',
+          attrs: { lock: 'remove', look: 'page' },
+          content: [
+            {
+              type: 'paragraph',
+              attrs: { lock: 'all', align: 'center', size: 'small' },
+              content: [
+                { type: 'text', text: 'You’re getting this email because you bought tickets on Oztix. ' },
+                { type: 'text', text: 'Unsubscribe', marks: [{ type: 'link', attrs: { variable: 'unsubscribe_url' } }] }
+              ]
+            },
+            { type: 'paragraph', attrs: { align: 'center', size: 'small' }, content: [{ type: 'text', text: 'Ochre Kite Presents, Jumbuck Orchard Park, Brisbane' }] }
+          ]
+        }
+      ]
+    }
+  }}
+/>
+```
 
 ### Importing HTML or MJML
 
@@ -670,7 +756,9 @@ Try it with this source:
 <mjml><mj-body><mj-section><mj-column>
   <mj-text><h2>Doors 7pm</h2><p>Hi #FirstName#, the gates open at Jumbuck Orchard Park on Saturday.</p></mj-text>
   <mj-button href="https://www.oztix.com.au/ochre-kite-weekender" align="center">Get tickets</mj-button>
-  <mj-text><a href="#OptOut#">Unsubscribe</a></mj-text>
+</mj-column></mj-section>
+<mj-section><mj-column>
+  <mj-text align="center" font-size="12px"><p>You’re getting this email because you bought tickets on Oztix. <a href="#OptOut#">Unsubscribe</a></p></mj-text>
 </mj-column></mj-section></mj-body></mjml>
 ```
 

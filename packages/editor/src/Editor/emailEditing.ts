@@ -17,6 +17,8 @@ import {
 } from '../schema/emailAttrs'
 import { Button, Column, Columns, Section, Spacer } from '../schema/emailPreset'
 import { BlockSelection } from './blockSelection'
+import { footerStaysLast } from './emailFooter'
+import { LockEditing } from './emailLocks'
 
 function firstTextblock(node: PMNode) {
   let found: { offset: number; size: number } | undefined
@@ -442,6 +444,7 @@ function buttonClass(attrs: Attrs) {
 }
 
 const EMAIL_EDITING_NODES: Record<string, Extensions[number]> = {
+  lock: LockEditing,
   // Drawn as a div, as Chrome types over a whole link's text outside it.
   button: Button.extend({
     addNodeView:
@@ -471,7 +474,10 @@ const EMAIL_EDITING_NODES: Record<string, Extensions[number]> = {
   })).extend({
     addKeyboardShortcuts: () => ({
       Enter: ({ editor }) => editor.commands.command(leaveSection)
-    })
+    }),
+    addProseMirrorPlugins() {
+      return [...(this.parent?.() ?? []), footerStaysLast()]
+    }
   }),
   // Side by side from a 480px canvas, as MJML sets them from a 480px
   // screen; the query reads the canvas inside its 24px insets. 24px apart,

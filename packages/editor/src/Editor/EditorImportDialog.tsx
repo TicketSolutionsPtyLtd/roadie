@@ -20,6 +20,7 @@ import {
   importEmail
 } from '../schema'
 import { withPreheader } from './EditorPreheader'
+import { withLockedBlocks } from './emailLocks'
 import { importLosses } from './importLosses'
 
 type Placement = 'replace' | 'add'
@@ -83,7 +84,10 @@ function ImportForm({
     if (placement === 'replace') {
       editor
         .chain()
-        .setContent(doc)
+        .setContent({
+          ...doc,
+          content: withLockedBlocks(editor.state.doc, doc.content ?? [])
+        })
         .command(({ tr }) => {
           // The email's own preheader stays unless the source brings one.
           if (doc.attrs?.preheader) withPreheader(tr, doc.attrs.preheader)

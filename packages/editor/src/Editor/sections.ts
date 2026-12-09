@@ -124,7 +124,8 @@ const twoEvents = section('Two events', SquareSplitHorizontalIcon, {
   ]
 })
 
-// Small and centred on a tint, as most marketing emails set a footer.
+// Small and centred on the page colour, outside the card, as most marketing
+// emails set a footer.
 const footerLine = (...content: JSONContent[]): JSONContent => ({
   ...paragraph(...content),
   attrs: { align: 'center', size: 'small' }
@@ -136,7 +137,7 @@ const footer = (unsubscribe: string) =>
     AlignBottomIcon,
     {
       type: 'section',
-      attrs: { look: 'tint' },
+      attrs: { look: 'page' },
       content: [
         footerLine(
           text(
