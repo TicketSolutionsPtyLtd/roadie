@@ -23,21 +23,29 @@ states, and forms, which work the same in each preset.
 
 ### Default
 
-`preset='email'` is for composing an email. Its content sits in a canvas at
-most 600 pixels wide, an email's width, spaced as the email will be: 16
-pixels between blocks, and 16 above and below a section. A section, a
-column, or a spacer shows a dashed outline under the pointer or the caret,
-drawn outside it so it takes no room. Columns sit side by side from 480 pixels and stack below that, as
-they do on a phone. It holds the text blocks of the rich preset, without
-quotes, and an email's own blocks: sections, two to four columns, images,
-buttons, spacers, and dividers.
+`preset='email'` composes an email that sends through
+[`renderEmail`](#sending-email).
 
-This newsletter has a header image, a hero, two event cards, a lineup in
-three columns, a section shown only when tickets are running low, and a
-footer. Its greeting and button hold a merge tag, `first_name`, which shows
-as a chip with the label from `variables`. Its footer, small text centred on
-the email's page below the card, links to two link variables, the unsubscribe
-page and the email in a browser.
+- **Canvas.** It's at most 600 pixels wide, an email's width.
+- **Spacing.** Blocks sit 16 pixels apart, and 16 above and below a section,
+  as the email sends.
+- **Columns.** They sit side by side from 480 pixels, and stack below that,
+  as on a phone.
+- **Blocks.** It holds the rich preset's text blocks, without quotes, plus an
+  email's own: sections, two to four columns, images, buttons, spacers, and
+  dividers.
+- **Outlines.** A section, a column, or a spacer shows a dashed outline under
+  the pointer or the caret. It's drawn outside the block, so it takes no
+  room.
+
+This newsletter has a header image, a hero, two event cards, a three-column
+lineup, a section shown only when tickets are running low, and a footer.
+
+- The greeting and button hold the `first_name` merge tag, which shows as a
+  chip with its label from `variables`.
+- The footer is small, centred text on the page colour, below the card. It
+  links to two link variables: the unsubscribe page and the email in a
+  browser.
 
 ```tsx-live-prose bleed
 <Editor
@@ -154,34 +162,43 @@ page and the email in a browser.
 ### Toolbar
 
 An email opens with `toolbar='floating'`, as the blocks have their own
-toolbars: select text to format it. It keeps its box, unlike a `blocks`
-page, as an email isn't read on the page it's written on, and the box shows
-where it ends. Pass `toolbar='docked'` for a bar across the top.
+toolbars. Select text to format it. Pass `toolbar='docked'` for a bar across the
+top.
+
+Unlike a `blocks` page, an email keeps its box, which shows where the email
+ends, as it isn't read on the page it's written on.
 
 ### The email's colours
 
-The canvas stays light in a dark app, as the email it sends does. Pass the
-same `theme` that `renderEmail` takes, and its page, background, text,
-links, buttons, dividers, and font show in the canvas as they send: the
-email is a card in its background colour on its page colour, and a tinted,
-accent, or page section swaps its blocks' colours as the email does. A
-boxless canvas, `emphasis='subtler'`, sits on the page around it instead, so
-only a page section shows the page colour. Without one, the canvas takes `defaultEmailTheme`, as
-`renderEmail` does, except that its links and strong buttons take the
-accent of a `ThemeProvider` around the editor, which `renderEmail` doesn't
-know, so pass `theme` for an exact match. Text sits 24
-pixels in from each side of the canvas, in columns and sections too, so it
-wraps where it sends. Columns sit side by side from a 480-pixel canvas, the
-width the email stops stacking them at. The grip and
-add button sit in the gutter beside the canvas, which the editor keeps
-where the frame is too narrow for one. In a frame narrower than 544
-pixels, as on a phone, the email sends at the screen's width, so the canvas
-takes the frame's whole width with no gutter: the grip sits in the email's
-own padding, and Blocks in the toolbar or `/` adds a block. A boxless
-editor keeps its gutter for its handles. The outlines, the
-caret's tint, selected text, and the placeholder mix from the theme's
-colours, so they show on any background. A colour that isn't hex throws, as
-it does in `renderEmail`.
+Pass the same `theme` that `renderEmail` takes, and the canvas shows the
+email's page, background, text, links, buttons, dividers, and font as they
+send. The canvas stays light in a dark app, as the sent email does.
+
+- **Card and page.** The email is a card in its `background` colour on its
+  `page` colour. A tinted, accent, or page section swaps its blocks' colours,
+  as the email does.
+- **Boxless.** With `emphasis='subtler'`, the canvas sits on the page around
+  it instead, so only a page section shows the page colour.
+- **No `theme`.** The canvas takes `defaultEmailTheme`, as `renderEmail` does,
+  except that links and strong buttons take the accent of a `ThemeProvider`
+  around the editor. `renderEmail` doesn't know that accent, so pass `theme`
+  for an exact match.
+- **Editing colours.** The outlines, the caret's tint, selected text, and the
+  placeholder mix from the theme's colours, so they show on any background.
+- **Errors.** A colour that isn't hex throws, as it does in `renderEmail`.
+
+The canvas also wraps and lays out as the email sends:
+
+- Text sits 24 pixels in from each side, in columns and sections too, so it
+  wraps where it sends.
+- Columns sit side by side from a 480-pixel canvas, the width the email stops
+  stacking them at.
+- The grip and add button sit in a gutter beside the canvas, which the editor
+  keeps where the frame is too narrow for one.
+- In a frame narrower than 544 pixels, as on a phone, the email sends at the
+  screen's width. The canvas takes the frame's whole width with no gutter:
+  the grip sits in the email's own padding, and Blocks in the toolbar or `/`
+  adds a block. A boxless editor keeps its gutter for its handles.
 
 ```tsx-live-prose bleed
 <Editor
@@ -223,40 +240,47 @@ it does in `renderEmail`.
 
 ### Previewing and sending a test
 
-With `onRenderPreview`, Preview shows the email as it sends in place of the
-canvas. On the docked toolbar it's the last button but any Unpin toolbar,
-never moves into More, and is labelled on a bar 448 pixels wide or more. The
-floating toolbar has it in its … menu. The host renders it: call
-`renderEmail` with the values it's given, on your server, since MJML needs
-Node, and resolve to its `html`. This page has no server, so it renders in the browser.
+With `onRenderPreview`, Preview shows the email as it sends, in place of the
+canvas.
 
-- **Desktop** and **Phone** lay it out 600 and 375 pixels wide, as
+- **Where it is.** It's the last button on the docked toolbar but Unpin. It
+  never moves into More, and is labelled on a bar 448 pixels wide or more. The
+  floating toolbar has it in its … menu.
+- **Rendering.** The host renders the email. Call `renderEmail` with the values
+  Preview gives you, on your server, since MJML needs Node, and resolve to its
+  `html`. This page has no server, so it renders in the browser.
+
+Preview's bar:
+
+- **Desktop** and **Phone** lay the email out 600 and 375 pixels wide, as
   [`EmailHtmlField`](#html-emails) does, scaled down to fit a narrower
   screen.
-- **Dark** simulates the forced dark mode some mail apps apply, inverting
-  the email's colours but not its images or strong buttons, and says it's simulated, as other
-  apps keep an email light. The frame stays light, so an email's own dark
-  styles don't apply under the inversion.
+- **Dark** simulates the forced dark mode some mail apps apply. It inverts the
+  email's colours, but not its images or strong buttons, and says it's
+  simulated, as other apps keep an email light. The frame stays light, so an
+  email's own dark styles don't apply under the inversion.
 - **Preview as**, with `previewRecipients`, fills the merge tags with a
   recipient's values and shows only the sections their conditions allow. It
-  starts on the first. Without recipients, merge tags show their fallbacks.
-  As the editor narrows, the bar's labels give way to icons, and Preview as
-  becomes an icon that opens a menu of the recipients. The bar wraps to a
-  second row rather than overflow.
-- **Send test**, with `onSendTest`, asks for an address and calls it with
-  the value, the address, and the recipient's values. Until the address is
-  whole, it says what Send needs. A rejection's message shows under the
-  address.
+  starts on the first recipient. Without recipients, merge tags show their
+  fallbacks.
+- **Send test**, with `onSendTest`, asks for an address and calls it with the
+  value, the address, and the recipient's values. Until the address is whole,
+  it says what Send needs. A rejection's message shows under the address.
 - **The inbox row**, above the frame, shows the email as an inbox lists it:
   `sender` and `subject` when you pass them, and the
   [preview text](#preview-text).
 
-This example's footer links to the unsubscribe page, a link variable, so
-Footer is in the Blocks drawer's Sections, and each recipient's
-`unsubscribe_url` is the link Preview shows. Preview shows the email as it
-was when Preview opened. Back to editing, or
+As the editor narrows, the bar's labels give way to icons, and Preview as
+becomes an icon that opens a menu of the recipients. The bar wraps to a second
+row rather than overflow.
+
+Preview shows the email as it was when Preview opened. Back to editing, or
 Escape, puts the canvas back and focuses it. The frame is sandboxed, so it
 runs none of the email's scripts.
+
+This example's footer links to the unsubscribe page, a link variable, so
+Footer is in the Blocks drawer's Sections, and Preview links to each
+recipient's `unsubscribe_url`.
 
 ```tsx-live-noinline bleed
 const variables = [
@@ -333,12 +357,16 @@ render(<PreviewedEmail />)
 ### Preview text
 
 Preview text, above the canvas, is the email's preheader: the line an inbox
-shows after the subject. Its label sits beside the field, or above it on a
-phone, so the field keeps its width. Under it, a hint says about 40 to 90 characters
-show, and Preview's inbox row shows it after the subject. It saves as the doc's `preheader` attr, on one
-line, with none when it's empty, and `renderEmail` writes it as the
-`mj-preview` an inbox reads, left out of the plain text. Typing there is its
-own undo, not the email's.
+shows after the subject.
+
+- **Saved.** It saves as the doc's `preheader` attr, on one line, with none when it's
+  empty.
+- **Sent.** `renderEmail` writes it as the `mj-preview` an inbox reads, and
+  leaves it out of the plain text.
+- **Hint.** Under the field, a hint says about 40 to 90 characters show.
+  Preview's inbox row shows it after the subject.
+- **Field.** Its label sits beside the field, or above it on a phone, so the
+  field keeps its width. Typing there is its own undo, not the email's.
 
 ```ts
 const value = {
@@ -350,52 +378,75 @@ const value = {
 
 ### Adding blocks
 
-There are two ways to add a block. Both list the blocks under the same
-headings: Text, Media, Layout, Email, and Sections. Image adds one from its
-link, or an upload with `onUploadImage`, and Merge tag is in the `/` menu
-only, with `variables`.
+Add a block from the Blocks drawer or the `/` menu. Both list the blocks under
+the same headings: Text, Media, Layout, Email, and Sections.
 
-- **An empty email** says "Type / for blocks, or pick a section" on its
-  first line ("Tap Blocks to add a block or section" on a touch screen), as the empty line with the caret does while the editor has
-  focus, unless `placeholder` replaces it. Under it, Start your email offers
-  Sections and Blocks, which open the drawer at its sections or its blocks,
-  and Import, which opens Import HTML or MJML. It goes once the email holds
-  anything, and doesn't show when the editor is read-only or disabled.
+- **Image** adds one from its link, or an upload with `onUploadImage`.
+- **Merge tag** is in the `/` menu only, with `variables`.
+
+#### Ways in
+
+- **An empty email** says "Type / for blocks, or pick a section" on its first
+  line, or "Tap Blocks to add a block or section" on a touch screen, unless
+  `placeholder` replaces it. The empty line with the caret says the same while
+  the editor has focus. Under it, Start your email offers:
+  - **Sections** and **Blocks**, which open the drawer at its sections or its
+    blocks.
+  - **Import**, which opens [Import HTML or MJML](#importing-html-or-mjml).
+
+  It goes once the email holds anything, and doesn't show when the editor is
+  read-only or disabled.
 - **Blocks** in the toolbar opens a drawer of tiles, one per block, in its
   group. It starts the docked toolbar, so it shows on a phone, and ends the
-  floating toolbar over a selection. The drawer opens from the right, or
-  from the bottom on a phone. A tile adds its block after the block with the
-  caret, and the drawer closes with the caret in the new block. On an empty
-  line, the block takes the line's place, so no empty line is left behind,
-  except one an empty button holds on its own. A section or columns picked in a column goes after the whole row,
-  since columns can't hold one. Image and Button open the file picker and
-  the link field on a new line there, or on the empty line. Find a block
-  filters the tiles as `/` does, and from 1280 pixels wide the drawer
-  leaves the email usable beside it, padding the editor's end so it covers
-  none of the email.
-- **Sections** lead the drawer and end the `/` menu. They're ready-made
-  groups of blocks to edit: Header (also `/banner`), Event (`/tickets`,
-  `/cta`), Two events, and Lineup. Each goes after the top-level block with
-  the caret, or in place of an empty top-level line, never inside a section,
-  and no empty line follows it. Its placeholder copy, such as Headline,
-  shows as a hint on each empty line, in the subtler text colour, and saves
-  as nothing, so there's nothing to delete: the caret starts on its first
-  line, a hint goes once its line has text, and Enter at the end of a line
-  moves into the next one while it shows a hint, as a form moves to its
-  next field. Hints live only while
-  the email is open in the editor that added the section: undo and redo,
-  or loading it again, leave the lines empty, and an editor that's
-  read-only or disabled shows none.
-  Their buttons have no link until you set one, and send as text until then.
-  Footer, also found as `/unsubscribe`, a page section outside the card with a line on why
-  the reader gets the email and an Unsubscribe link in small, centred text,
-  shows when one of `variables` is a link
-  variable whose key or label names the unsubscribe page.
-- **`/`** opens the insert menu under the caret. Type to filter it. A
-  heading with no matches hides, and the arrow keys step through the
-  matches in the order shown, across the headings.
+  floating toolbar over a selection. The drawer opens from the right, or from
+  the bottom on a phone. Find a block filters the tiles as `/` does. From 1280
+  pixels wide the drawer leaves the email usable beside it, padding the
+  editor's end so it covers none of the email.
+- **`/`** opens the insert menu under the caret. Type to filter it. A heading
+  with no matches hides, and the arrow keys step through the matches in the
+  order shown, across the headings. [Composing a layout](#composing-a-layout)
+  has the detail.
 
-```tsx-live-prose bleed
+#### Where a tile's block goes
+
+- After the block with the caret, and the drawer closes with the caret in the
+  new block.
+- On an empty line, in that line's place, so no empty line is left behind,
+  except one an empty button holds on its own.
+- A section or columns picked in a column goes after the whole row, since
+  columns can't hold one.
+- Image and Button open the file picker and the link field on their new line,
+  or on the empty line.
+
+#### Ready-made sections
+
+Sections lead the drawer and end the `/` menu. Each is a group of blocks to
+edit.
+
+| Section    | Also found as                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| Header     | `/banner`, `/hero`                                                                        |
+| Event      | `/tickets`, `/cta`, `/gig`, `/show`                                                       |
+| Two events |                                                                                           |
+| Lineup     | `/acts`, `/set times`, `/schedule`                                                        |
+| Footer     | `/unsubscribe`, shown only when a link variable's key or label names the unsubscribe page |
+
+- **Placement.** A section goes after the top-level block with the caret, or
+  in place of an empty top-level line, never inside a section, and no empty
+  line follows it.
+- **Hints.** Placeholder copy, such as Headline, shows as a hint on each empty
+  line, in the subtler text colour, and saves as nothing, so there's nothing to
+  delete. The caret starts on the first line, a hint goes once its line has
+  text, and Enter at the end of a line with a hint after it moves into the
+  next one, as a form moves to its next field.
+- **Hints don't last.** They show only while the email is open in the editor
+  that added the section. Undo and redo, or loading the email again, leave the
+  lines empty, and a read-only or disabled editor shows none.
+- **Buttons** have no link until you set one, and send as text until then.
+- **Footer** is a page section outside the card, with a line on why the
+  reader gets the email and an Unsubscribe link, in small, centred text.
+
+```tsx-live-prose bleed id=adding-blocks
 <Editor
   aria-label='Newsletter'
   preset='email'
@@ -419,74 +470,102 @@ only, with `variables`.
 
 ### Moving and adding blocks
 
-A grip and an add button show at the start of the block under the pointer,
-or of the block with the caret while the editor has focus. Each block in a
-section or column has its own, and so does a whole section or row of
-columns: point at its edge to show it. A single column has none, as its
-menu sets how many columns there are.
+A grip and an add button show at the start of the block under the pointer, or
+of the block with the caret while the editor has focus. Each block in a section
+or column has its own, and so does a whole section or row of columns. Point at
+its edge to show it. A single column has none, as its menu sets how many
+columns there are.
 
-- **Drag the grip** to move the block. It lands in the section or column
-  under the pointer, where a line shows, or at the top level outside them.
-  A drop that place can't hold, such as a section in a column, shows no
-  line and moves nothing. A section or column left with no blocks keeps an
-  empty line.
+- **Drag the grip** to move the block. It lands in the section or column under
+  the pointer, where a line shows, or at the top level outside them. A drop
+  that place can't hold, such as a section in a column, shows no line and
+  moves nothing. A section or column left with no blocks keeps an empty line.
 - **Click or tap the grip**, or press `Mod+/` in the text, for the block's
-  menu: Move up, Move down, Duplicate, and Delete. Move up and Move down go
-  to the next place the block can go, into and out of sections and columns,
-  so the keyboard reaches every place a drag does. For a block in a
-  section or row of columns, Select section or Select columns turns the
-  menu to the block holding it, to move a whole section by keyboard. In the
-  text, `Mod+Shift+ArrowUp` and `Mod+Shift+ArrowDown` move the caret's block
-  the same way, and `Mod+D` duplicates it.
-- **The add button** opens the insert menu on a new line after the block,
-  with the same items as `/`. On an empty line, such as in an empty section
-  or column, it opens there.
+  menu: Move up, Move down, Duplicate, and Delete.
+  - Move up and Move down go to the next place the block can go, into and out
+    of sections and columns, so the keyboard reaches every place a drag does.
+  - For a block in a section or row of columns, Select section or Select
+    columns turns the menu to the block holding it, to move a whole section by
+    keyboard.
+  - In the text, `Mod+Shift+ArrowUp` and `Mod+Shift+ArrowDown` move the
+    caret's block the same way, and `Mod+D` duplicates it.
+- **The add button** opens the insert menu on a new line after the block, with
+  the same items as `/`. On an empty line, such as in an empty section or
+  column, it opens there.
 
 Each move is one step to undo. On a touch screen the grip shows beside the
 block you're typing in, and its menu moves the block.
 
 ### Composing a layout
 
-Type `/` to insert a block at the caret, after a space or straight after a word, as in `7pm/section`; after a word it opens only once you type the start of a block's name, and not in a word with `.`, `:`, `/` or `@`, so dates such as `7/8` and links stay text. The list filters as you type, by the
-start of each word in a block's name or its other names, such as `/h1`, `/img`,
-`/hr`, `/btn`, or `/cta`, listing first a block whose name starts with what you typed, so `/2` offers 2 columns before Heading 2. The arrow keys move through it, Enter inserts, and
-Escape closes it, keeping what you typed, as does moving focus away. When
-nothing matches, a No blocks match row keeps it open, so Enter inserts nothing,
-until you type a space. With a mouse or trackpad, each block made by markdown
-shows its shortcut, such as `##` for Heading 2. One undo takes a block the menu inserts
-back to the line as it was before the `/`, with no query left, as it does an
-image, embed, or button once its upload or link arrives. A paragraph, heading, or list turns the caret's line into
-one. Any other block takes an empty line's place, goes before a line the `/` starts, or after a line with text, and a
-section or columns puts the caret in its first line. Enter on the empty last
-line of a section takes that line out after the section, as Enter on an empty
-list item leaves the list, so what you type next isn't in the section. An
-email can end with a section or columns, with no empty line after them. Only the blocks that fit
-at the caret are offered, and only the other list type inside a list. Inside
-a section, columns, or list, Section and columns that can't go there, and
-the ready-made sections, go after that whole block instead, and the menu
-says so beside them, such as "after this section". Enter at the end of a
-button moves into an empty line already after it, so a second Enter leaves
-a section.
+Type `/` to insert a block at the caret. The menu filters as you type, and
+offers only the blocks that fit at the caret.
+
+#### Opening the menu
+
+- After a space, or straight after a word, as in `7pm/section`.
+- After a word, it opens only once you type the start of a block's name, and
+  not in a word with `.`, `:`, `/`, or `@`, so dates such as `7/8` and links
+  stay text.
+
+#### Finding a block
+
+- It matches the start of each word in a block's name or its other names, such
+  as `/h1`, `/img`, `/hr`, `/btn`, or `/cta`.
+- A block whose name starts with what you typed comes first, so `/2` offers 2
+  columns before Heading 2.
+- Inside a list, only the other list type is offered.
+- With a mouse or trackpad, each block that markdown makes shows its shortcut,
+  such as `##` for Heading 2.
+- When nothing matches, a No blocks match row keeps the menu open, so Enter
+  inserts nothing, until you type a space.
+- The arrow keys move through it, Enter inserts, and Escape closes it, keeping
+  what you typed, as does moving focus away.
+
+#### Where the block goes
+
+- A paragraph, heading, or list turns the caret's line into one.
+- Any other block takes an empty line's place, goes before a line the `/`
+  starts, or goes after a line with text.
+- A section or columns puts the caret in its first line.
+- Inside a section, columns, or a list, a section or columns that can't go
+  there, and the ready-made sections, go after that whole block instead. The
+  menu says so beside them, such as "after this section".
+- An email can end with a section or columns, with no empty line after them.
+
+#### Leaving a section and undoing
+
+- Enter on the empty last line of a section takes that line out after the
+  section, as Enter on an empty list item leaves the list, so what you type
+  next isn't in the section.
+- Enter at the end of a button moves into an empty line already after it, so a
+  second Enter leaves a section.
+- One undo takes a block the menu inserted back to the line as it was before
+  the `/`, with no query left. It does the same for an image, embed, or button
+  once its upload or link arrives.
 
 ### Adding and editing merge tags
 
-With `variables`, type `{{` anywhere, even straight after a word, to list
-them under the caret. The list filters by label or key as you type, and Enter
-inserts the active one as a chip. Merge tag in the `/` menu opens the same
-list, and Escape there takes its `{{` back out. A button's label takes merge tags too.
+With `variables`, type `{{` anywhere, even straight after a word, to insert a
+merge tag. Without `variables`, `{{` is only text and `/` offers no Merge tag.
 
-A variable's `fallback`, such as `'there'` for a first name, goes on each tag
-as it's inserted. A tag without one goes in all the same, with the caret after
-it, so the sentence carries on. Each chip shows its fallback after its label,
-as "First name · there", or a warning dot when it has none, and Edit merge
-tag on a tag without one opens with focus in Fallback.
-
-Click a chip to select it, and its toolbar shows below it: Edit merge tag and
-Remove merge tag. Edit merge tag, or Enter on the selected chip, opens a form to change which variable the
-tag shows and its fallback, the text anyone without a value sees. Each change
-shows in the email as you make it. Enter in Fallback or a click away keeps
-them, as does Escape, as one step to undo, and Undo puts the tag back. An empty
-fallback saves none. Without `variables`, `{{` is only text and `/` offers no Merge tag.
+- **Inserting.** The list filters by label or key as you type, and Enter
+  inserts the active one as a chip. Merge tag in the `/` menu opens the same
+  list, and Escape there takes its `{{` back out. A button's label takes merge
+  tags too.
+- **Fallback.** Each variable's `fallback`, such as `'there'` for a first name,
+  goes on each tag as it's inserted. A tag without one goes in all the same,
+  with the caret after it, so the sentence carries on.
+- **Chip.** A tag shows its fallback after its label, as "First name ·
+  there", or a warning dot when it has none.
+- **Selecting.** Click a chip to select it, and its toolbar shows below it:
+  Edit merge tag and Remove merge tag.
+- **Editing.** Edit merge tag, or Enter on the selected chip, opens a form to
+  change which variable the tag shows and its fallback, the text anyone without
+  a value sees. On a tag with no fallback it opens with focus in Fallback.
+- **Keeping changes.** Each change shows in the email as you make it. Enter in
+  Fallback, a click away, or Escape keeps them, as one step to undo, and Undo
+  puts the tag back. An empty fallback saves none.
 
 ### Unsubscribe and view-in-browser links
 
@@ -495,10 +574,10 @@ unsubscribe page or the email in a browser. List each as a variable with
 `kind: 'url'`, and a link or a button can link to it in place of a web
 address. A link variable is never a merge tag, so `{{` leaves it out.
 
-- **A link:** select the text and press Link, or Mod+K. Under the address,
-  Or link to lists each link variable. With nothing selected, it inserts the
+- **A link.** Select the text and press Link, or Mod+K. Under the address, Or
+  link to lists each link variable. With nothing selected, it inserts the
   variable's label, linked.
-- **A button:** Button settings has Links to, with A web address or each link
+- **A button.** Button settings has Links to, with A web address or each link
   variable.
 
 The link saves the variable's key, `{ variable: 'unsubscribe_url' }`, with no
@@ -506,167 +585,214 @@ href.
 
 ### Buttons, columns, and spacers
 
-Button asks for its link first, which must be a full web address, or a
-`mailto:` or `tel:` link, as an email opens outside your site. A bare domain,
-such as oztix.com.au, gets `https://`. The button's label is selected, so
-typing replaces it, and Enter in a button starts a new paragraph after it.
+Each of these blocks has its own toolbar and saves only the settings that
+differ from its default.
 
-A click on a button puts the caret in its label, and its toolbar shows below
-it. Button settings, first in that toolbar, edits its link and its look, as
-does Settings in its block menu or, on a phone with the button selected, the
-docked bar. It opens as image settings do: under the button, clear of it, or
-on a phone as a half-height sheet from the bottom, over an unblurred page with
-the button scrolled above it, led by its title, a line saying changes apply as
-you go, and Done. It opens with focus on Emphasis, or on Link while the button
-has no link yet. Each change shows on the button as it's made, so there's no
-Save. Done, Enter in Link, Escape, or a click away keeps the changes, as one
-step to undo, and Undo puts the button back. A link applies once it's a full
-address, and the button keeps its last one until then.
-
-- **Emphasis:** Strong, a fill in the theme's accent, for the action that
-  matters. Normal, a neutral border, or Subtle, a neutral tint, for one beside
-  it.
-- **Width:** Fit, at its label's width, or Full width across its column.
-- **Align:** Left, Centre, or Right in its column. A full-width button has
-  none.
-
-A button saves only what differs from a strong, left-aligned button at its
-label's width: `align`, `emphasis: 'normal' | 'subtle'`, and
-`fullWidth: true`. On the page, a button takes the colours of
-[`theme`](#the-emails-colours), as the email does.
-
-Images, text, and columns save their look the same way, only where it
-differs from the default:
-
-- **An image** fills its column with no `width`, or sits at its `width`,
-  centred, as a mail client centres it, unless `align` is `'left'` or
-  `'right'`. It links to `href`, a web address, or `variable`, a link
-  variable such as the unsubscribe page.
-- **A heading or a paragraph** saves `align: 'center'` when it's centred.
-- **A paragraph** saves `size: 'small'` when it's small text.
-- **Columns** save `layout: 'wide-left' | 'wide-right'`, which makes the
-  first or last column twice the width of each other, 2:1 or 1:2 in two, and
-  `stack: 'reverse'`, which stacks them last column first on a phone.
+| Block              | Saves                                                                       |
+| ------------------ | --------------------------------------------------------------------------- |
+| Button             | `align`, `emphasis: 'normal'` or `'subtle'`, and `fullWidth: true`          |
+| Image              | `width`, `align: 'left'` or `'right'`, and `href` or `variable` for a link  |
+| Heading, paragraph | `align: 'center'`                                                           |
+| Paragraph          | `size: 'small'`                                                             |
+| Columns            | `layout: 'wide-left'` or `'wide-right'`, and `stack: 'reverse'`             |
 
 `migrate` drops any other value. Pasted HTML keeps them through `data-align`,
 `data-size`, `data-href`, `data-variable`, `data-layout`, and `data-stack`,
 and only those.
 
-Each of these blocks has its own toolbar:
+#### Buttons
 
-- **A button**, with the caret in it: Button settings and Remove button, below
-  it.
-- **Columns**, selected whole: a menu of 2, 3, or 4 columns, a
-  Layout menu of Equal, Wide left (2:1), and Wide right (1:2), and a Stack on
-  phone menu of Left first and Right first. On a phone or a touch screen the
-  three are one Layout menu, with a group for each. The toolbar sits in the
-  first place that covers no text: past their end, above their end or start,
-  in their top-end or top-start corner, or in the top padding of the section
-  holding them, or a clear gap between their lines at their end or start.
-  With none clear it sits in their top-end corner. It never goes below them,
-  where the next block's controls sit. Select them with a click between the
-  columns, or Escape from a block in one; while you type in a column the
-  toolbar stays out of the way. Removing columns moves their blocks into the
-  last column left, and undo puts them back.
-- **A selected merge tag**: Edit merge tag and Remove merge tag, below it.
-- **A selected spacer**: a Height menu of Small (16px), Medium (32px), Large
-  (64px), and Extra large (96px), and Remove spacer, past the spacer's end, or
-  inside it where there's no room.
+A button's link must be a full web address, or a `mailto:` or `tel:` link, as
+an email opens outside your site. A bare domain, such as oztix.com.au, gets
+`https://`.
 
-A column has a grip of its own, on its top edge while the pointer or the
+- **Adding.** Button asks for its link first. The label is then selected, so
+  typing replaces it, and Enter in a button starts a new paragraph after it.
+- **Toolbar.** A click on a button puts the caret in its label, and its
+  toolbar shows below it: Button settings and Remove button.
+- **Colours.** A button takes the colours of [`theme`](#the-emails-colours),
+  as the email does.
+
+| Setting  | Options                                                                                                          |
+| -------- | ---------------------------------------------------------------------------------------------------------------- |
+| Emphasis | Strong, a fill in the theme's accent, for the action that matters. Normal, a neutral border, or Subtle, a neutral tint, for one beside it. |
+| Width    | Fit, at its label's width, or Full width across its column.                                                      |
+| Align    | Left, Centre, or Right in its column. A full-width button has none.                                              |
+
+The default is a strong, left-aligned button at its label's width.
+
+- **Opening settings.** Use Button settings in the toolbar, Settings in the
+  block menu, or, on a phone with the button selected, the docked bar.
+- **Where they open.** They open as image settings do: under the button, clear
+  of it. On a phone they're a half-height sheet from the bottom, over an
+  unblurred page with the button scrolled above it, led by their title, a line
+  saying changes apply as you go, and Done.
+- **Focus.** It starts on Emphasis, or on Link while the button has no link
+  yet.
+
+Each change shows on the button as it's made, so there's no Save. Done, Enter
+in Link, Escape, or a click away keeps the changes, as one step to undo, and
+Undo puts the button back. A link applies once it's a full address, and the
+button keeps its last one until then.
+
+#### Images
+
+- With no `width`, an image fills its column. With one, it sits at that width,
+  centred, as a mail client centres it, unless `align` is `'left'` or
+  `'right'`.
+- It links to `href`, a web address, or `variable`, a link variable such as the
+  unsubscribe page.
+- It must be served over https, as a mail client loads it from outside your
+  site. An `onUploadImage` that resolves to a path on the site shows an error
+  and adds nothing.
+
+#### Centred and small text
+
+- **Centre**, in the text toolbar, centres a heading or a paragraph. Press it
+  again to put it back at the start.
+- **Small text**, in the Block type menu, sets a paragraph smaller than body
+  text, for a footer's legal line and unsubscribe link. Paragraph, or
+  `Mod+Alt+0`, puts it back to body size.
+
+Small text is 12 pixels on an 18 pixel line, in a quieter colour: the text's
+colour mixed 70% over its section's background, so it follows a Tint look. On
+Accent it keeps the section's text colour, as the fill leaves too little
+contrast to quieten it. It turns a heading into a paragraph first, and takes a
+list's line out of the list, as a heading does.
+
+#### Columns
+
+Select columns whole with a click between them, or Escape from a block in one.
+Their toolbar has three menus:
+
+| Menu           | Options                                       |
+| -------------- | --------------------------------------------- |
+| Columns        | 2, 3, or 4 columns                            |
+| Layout         | Equal, Wide left (2:1), and Wide right (1:2)  |
+| Stack on phone | Left first and Right first                    |
+
+- **Wide columns.** Wide left or Wide right makes the first or last column twice the
+  width of each other one.
+- **Touch.** On a phone or a touch screen the three menus are one Layout menu,
+  with a group for each.
+- **Removing columns** moves their blocks into the last column left, and undo
+  puts them back.
+- **Placement.** While you type in a column, the toolbar stays out of the way.
+  Otherwise it sits in the first place that covers no text: past their end,
+  above their end or start, in their top-end or top-start corner, in the top
+  padding of the section holding them, or in a clear gap between their lines
+  at their end or start. With none clear it sits in their top-end corner. It
+  never goes below them, where the next block's controls sit.
+
+Each column has a grip of its own, on its top edge while the pointer or the
 caret is in it, and the column holding the caret is the one box outlined.
-Drag the grip along the row to move the column, up or down where a phone
-stacks them; a line shows where it lands. A click opens its menu, which
-moves the whole column left or right, duplicates it while the row has fewer
-than four, and deletes it while the row keeps two. A
-block's grip in a column sits in the gap before it, and adds a block from
-its menu's Insert below. The block menu's Column actions opens the column's
-menu from the keyboard.
 
-The text toolbar's Centre centres a heading or a paragraph, and pressing it
-again puts it back at the start.
+- **Drag** the grip along the row to move the column, or up or down where a
+  phone stacks them. A line shows where it lands.
+- **Click** the grip for the column's menu. It moves the whole column left or
+  right, duplicates it while the row has fewer than four, and deletes it while
+  the row keeps two. Column actions, in a block's menu, opens it from the
+  keyboard.
+- A block's grip in a column sits in the gap before it, and adds a block from
+  its menu's Insert below.
 
-Small text, in the Block type menu, sets a paragraph smaller than body text,
-for a footer's legal line and unsubscribe: 12 pixels on an 18 pixel line,
-in a quieter colour, the text's mixed 70% over its section's background, so
-it follows a Tint look. On Accent it keeps the section's text colour, as the
-fill leaves too little contrast to quieten it. It turns a heading into a paragraph
-first, and takes a list's line out of the list, as a heading does. Paragraph,
-or `Mod+Alt+0`, puts it back to body size.
+#### Spacers
 
-An image the email shows must be served over https, as a mail client loads it
-from outside your site. An `onUploadImage` that resolves to a path on the site
-shows an error and adds nothing.
+A selected spacer's toolbar has a Height menu and Remove spacer. It sits past
+the spacer's end, or inside it where there's no room.
+
+| Height      | Pixels |
+| ----------- | ------ |
+| Small       | 16     |
+| Medium      | 32     |
+| Large       | 64     |
+| Extra large | 96     |
 
 ### Section settings
 
-A section has a small toolbar on its top edge, on its own floating surface so
-it reads in either scheme. It names the section beside a labelled Settings
-button, which shows while the editor has focus and the section holds the
-caret outside its columns or is selected, or while the pointer is over the
-section outside its columns, and its menu leads with Settings too. Inside a
-column, the column's own grip is the one shown, and the section's outline
-steps back. A click on a section's own padding, or between
-its columns, selects the section or the columns whole, rather than putting
-the caret in the nearest text, and Escape on a selected block selects the
-one holding it, up to the section. Settings opens from the side,
-shifting the email over so nothing's covered, or as a sheet under half a
-phone's screen, with the section scrolled above it. Each change shows as
-it's made, and the drawer says so. Done, Escape, or a click or tap away
-keeps the changes, and Undo takes the whole visit back in one step. The
-caret goes back where it was before the section was selected, or after it,
-never inside it, so text typed next can't take the section's rule.
+A section's Settings sets its look, its spacing, and who gets it.
 
-- **Look:** Plain, Tint, Accent, or Page. Tint fills the section with the
-  theme's `tint`, and Accent with the strong button's fill, its text, links,
-  and buttons turned to stay legible. Page sits the section off the email's
-  card, on the theme's `page`, where an email's legal line, unsubscribe
-  link, and address usually sit.
-  Use Page at the start, for a logo above the card, or at the end, for a
-  footer; one in the middle splits the card in two. A Page section that
-  ends the email stays last: a block added or dragged after it goes just
-  above it, though you can still move the section itself. There's no free colour,
-  so every section stays on brand.
-- **Spacing:** Tight, Normal, or Roomy: 8, 16, or 32 pixels above and below.
-- **Show to:** Everyone, or those whose merge tag is set, is or isn't a
-  value, or is less or more than a number. It writes the section's
-  [`showWhen`](#conditions), and applies once the rule is whole.
+| Setting | Options                                      | Saves                                   |
+| ------- | -------------------------------------------- | --------------------------------------- |
+| Look    | Plain, Tint, Accent, or Page                 | `look: 'tint'`, `'accent'`, or `'page'` |
+| Spacing | Tight, Normal, or Roomy: 8, 16, or 32 pixels above and below | `spacing: 'tight'` or `'roomy'` |
+| Show to | Everyone, or those a merge tag rule allows   | [`showWhen`](#conditions)               |
 
-A section shown only to some keeps a faint outline, and its toolbar carries
-a badge that reads its rule, such as "Only when Tickets left < 50". A rule
-naming a merge tag that `variables` doesn't list shows a warning badge
-instead, as it can't send. A section saves only what
-differs from the defaults: `look: 'tint' | 'accent' | 'page'` and
-`spacing: 'tight' | 'roomy'`.
+A section saves only what differs from Plain, Normal, and Everyone.
+
+**Look.** There's no free colour, so every section stays on brand.
+
+- **Tint** fills the section with the theme's `tint`.
+- **Accent** fills it with the strong button's fill, its text, links, and
+  buttons turned to stay legible.
+- **Page** sits the section off the email's card, on the theme's `page`, where
+  an email's legal line, unsubscribe link, and address usually sit. Use it at
+  the start, for a logo above the card, or at the end, for a footer. One in the
+  middle splits the card in two.
+- **A Page section that ends the email stays last.** A block added or dragged
+  after it goes just above it, though you can still move the section itself.
+
+**Show to.** A rule shows the section to those whose merge tag is set, is or
+isn't a value, or is less or more than a number. It applies once the rule is
+whole.
+
+- A section shown only to some keeps a faint outline, and its toolbar carries a
+  badge that reads its rule, such as "Only when Tickets left < 50".
+- A rule naming a merge tag that `variables` doesn't list shows a warning badge
+  instead, as it can't send.
+
+**Opening Settings.** A section's toolbar sits on its top edge, on its own
+floating surface so it reads in either scheme. It names the section beside a
+labelled Settings button, and its menu leads with Settings too.
+
+- The toolbar shows while the editor has focus and the section holds the caret
+  outside its columns or is selected, or while the pointer is over the section
+  outside its columns. Inside a column, the column's own grip is the one shown,
+  and the section's outline steps back.
+- A click on a section's own padding, or between its columns, selects the
+  section or the columns whole, rather than putting the caret in the nearest
+  text. Escape on a selected block selects the one holding it, up to the
+  section.
+- Settings opens from the side, shifting the email over so nothing's covered,
+  or on a phone as a sheet under half the screen, with the section scrolled
+  above it.
+- Each change shows as it's made, and the drawer says so. Done, Escape, or a
+  click or tap away keeps the changes, and Undo takes the whole visit back in
+  one step.
+- The caret goes back where it was before the section was selected, or after
+  it, never inside it, so text typed next can't take the section's rule.
 
 ### Locked blocks
 
-An app can lock a top-level block, such as a footer that holds the
-unsubscribe link, so the email can't go out without it. Set `lock` in the
-value it passes to the editor:
+An app can lock a top-level block, such as a footer that holds the unsubscribe
+link, so the email can't go out without it. Set `lock` in the value it passes
+to the editor:
 
 - **`lock: 'remove'`** keeps the block in the email. It can't be deleted,
   duplicated, or turned into another block, nor moved by its grip, menu, or
   keys, though other blocks can still move past it. A section's Settings has
   no Show to, so everyone gets it. What's in it stays editable.
-- **`lock: 'all'`** does the same and freezes what's in it too: no typing,
-  no settings, and nothing dropped into it.
+- **`lock: 'all'`** does the same and freezes what's in it too: no typing, no
+  settings, and nothing dropped into it.
 
 Inside a `'remove'` block, any block can take `lock: 'all'`, so a footer can
 fix its legal line and unsubscribe link while its address stays editable. A
 `lock` anywhere else is dropped when the value loads.
 
-A locked section's toolbar shows Locked, and its block menu offers Move up,
-Move down, Duplicate, and Delete disabled. A key, a selection, a drop, or a
-paste that would remove a locked block, or change a frozen one, does
-nothing, so select all and Delete leaves the email as it was. A copy pasted
-back in is an ordinary block, so a paste can't add a second locked footer.
-Import, In place of the whole email, keeps the locked blocks: those that
-lead the email stay first, and the rest go last. A new `value` from the app
-loads as it is, locks and all, even one without the old ones.
-
-`lock` saves with the block and renders as nothing, so `renderEmail` sends a
-locked block as it would any other, its link variables included.
+- **In the editor.** A locked section's toolbar shows Locked, and its block
+  menu offers Move up, Move down, Duplicate, and Delete disabled.
+- **Edits that would break it.** A key, a selection, a drop, or a paste that
+  would remove a locked block, or change a frozen one, does nothing, so select
+  all and Delete leaves the email as it was.
+- **Copies.** A copy pasted back in is an ordinary block, so a paste can't add
+  a second locked footer.
+- **Import.** In place of the whole email keeps the locked blocks. Those that
+  lead the email stay first, and the rest go last.
+- **A new `value`** from the app loads as it is, locks and all, even one
+  without the old ones.
+- **Sending.** `lock` saves with the block and renders as nothing, so
+  `renderEmail` sends a locked block as it would any other, its link variables
+  included.
 
 ```tsx-live-prose bleed
 <Editor
@@ -706,62 +832,79 @@ locked block as it would any other, its link variables included.
 
 ### Importing HTML or MJML
 
-Import HTML or MJML, in the docked toolbar's More menu, or in the floating
-toolbar's … menu,
-brings an existing email across. Paste its source, whole or in part, or
-pick an `.html` or `.mjml` file with Choose a file, and the
-dialog says whether it's reading MJML, which starts with `<mjml>`, or HTML.
-Before anything changes, it lists what won't come across: styles, a table's
-layout, images not on https, unsafe links such as `javascript:`, a link
-around an image that an email can't open, hidden text past the preheader,
-and merge tags the editor doesn't know. Text is always kept, and
-a link around an image becomes the image's link. An
+Import HTML or MJML brings an existing email across as blocks. It's in the
+docked toolbar's More menu, or the floating toolbar's … menu. To send an email
+as written, with its own look, save it as an [HTML email](#html-emails)
+instead.
+
+- **Source.** Paste the source, whole or in part, or pick an `.html` or
+  `.mjml` file with Choose a file. The dialog says whether it's reading MJML,
+  which starts with `<mjml>`, or HTML.
+- **Pasting markup** as text into the editor, such as source copied from a
+  code editor, opens the same dialog with it filled in, in place of pasting the
+  tags.
+- **Put it.** Into an empty email, Import fills it. With content, choose Below
+  the cursor, the default, or In place of the whole email, which undo
+  reverses.
+- **Check first.** Before anything changes, the dialog lists what won't come
+  across: styles, a table's layout, images not on https, unsafe links such as
+  `javascript:`, a link around an image that an email can't open, hidden text
+  past the preheader, and merge tags the editor doesn't know.
+
+Text is always kept, and a link around an image becomes the image's link. An
 `mj-preview`, or hidden text before any the email shows, becomes the
 [preview text](#preview-text). In place of the whole email, the email keeps
 its own preview text unless the source has one; below the cursor, it takes
-the source's only when it has none. To send an email as written,
-with its own look, save it as an [HTML email](#html-emails) instead.
+the source's only when it has none.
 
-Into an empty email, Import fills it. With content, Put it chooses Below the
-cursor, the default, or In place of the whole email, which undo reverses.
-Pasting markup as text, such as source copied from a code editor, opens the
-same dialog with it filled in, in place of pasting the tags.
+#### From MJML
 
-- **MJML:** each `mj-section` with one column becomes its blocks, two to four
-  columns become columns, and an `mj-wrapper` or `mj-hero` becomes a section.
-  `mj-text` is read as HTML, and `mj-button`, `mj-image`, `mj-spacer`, and
-  `mj-divider` become a button, image, spacer, and divider. A centred
-  `mj-text` centres its headings and paragraphs, and one with a `font-size`
-  of 14px or less sets its paragraphs small, text written straight into it
-  included. When the `mj-body` has a colour and a section has another, as a
-  card does, an `mj-section` or `mj-wrapper` in the body's colour becomes a
-  page section, so a footer stays off the card. A wrapper in the body's colour
-  round a section of another colour is a band of the page: that section
-  stays on the card, and an unfilled one beside it becomes a page section.
-  When more than half the email's lines and images are in the body's colour,
-  the other colour is a box, such as a callout, and nothing moves off the
-  card. A button keeps its centre or right alignment and a 100% width. A
-  navbar or social row becomes a line of links. Any other element keeps its
-  text.
-- **HTML:** a link alone on its line, or beside only blocks and breaks,
+| MJML                                       | Becomes                                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `mj-section` with one column               | Its blocks                                                                                                |
+| `mj-section` with two to four columns      | Columns                                                                                                   |
+| `mj-wrapper` or `mj-hero`                  | A section                                                                                                 |
+| `mj-text`                                  | Its HTML. A centred one centres its headings and paragraphs, and one with a `font-size` of 14px or less sets its paragraphs small, text written straight into it included. |
+| `mj-button`                                | A button, keeping its centre or right alignment and a 100% width                                         |
+| `mj-image`, `mj-spacer`, `mj-divider`      | An image, a spacer, and a divider                                                                         |
+| A navbar or social row                     | A line of links                                                                                           |
+| Any other element                          | Its text                                                                                                  |
+
+- **Page sections.** When the `mj-body` has a colour and a section has
+  another, as a card does, an `mj-section` or `mj-wrapper` in the body's colour
+  becomes a page section, so a footer stays off the card. A wrapper in the
+  body's colour round a section of another colour is a band of the page: that
+  section stays on the card, and an unfilled one beside it becomes a page
+  section. When more than half the email's lines and images are in the body's
+  colour, the other colour is a box, such as a callout, and nothing moves off
+  the card.
+
+#### From HTML
+
+- **Buttons.** A link alone on its line, or beside only blocks and breaks,
   becomes a button when it has its own fill or border and is padded or
   `inline-block`, or when it fills a padded one-cell table, as a bulletproof
-  button does. A class's style from the source's style sheet counts, though
-  not one inside a media query. It keeps its centre or right
-  alignment. A row of two to four cells of blocks, whose widths add up to
-  100%, becomes columns, leaving out an empty gutter cell. A table with a
-  header row, or several such rows with no image or heading, as a receipt
-  has, is data, not a layout. It and any other table give way to their text
-  and images, in order. Content filled with the page colour, the body's or
-  the colour of a table around the whole email, becomes a page section when
-  at least half the email's lines and images sit off it, and each cell of a
-  filled row, or of a row in a filled table body, becomes one. A data
-  table's lines stay together. A box in the page colour on the card, a
-  column in it, or a band of it round the card stays where it is.
-- **Merge tags:** a token from `variables`, such as `#FirstName#` or
-  `{{ customer.first_name }}`, becomes its merge tag, and a Liquid
-  `default` becomes its fallback. A link or button whose whole href is a link
-  variable's token, such as `#OptOut#`, links to that variable.
+  button does. It keeps its centre or right alignment. A class's style from the
+  source's style sheet counts, though not one inside a media query.
+- **Columns.** In HTML, a row of two to four cells of blocks, whose widths add up to
+  100%, becomes columns, leaving out an empty gutter cell.
+- **Tables.** A table with a header row, or several such rows with no image or
+  heading, as a receipt has, is data, not a layout. It and any other table give
+  way to their text and images, in order.
+- **Page sections.** Content filled with the page colour, the body's or the
+  colour of a table around the whole email, becomes a page section when at
+  least half the email's lines and images sit off it, and each cell of a filled
+  row, or of a row in a filled table body, becomes one. A data table's lines
+  stay together. A box in the page colour on the card, a column in it, or a
+  band of it round the card stays where it is.
+
+#### Tokens
+
+- A token from `variables`, such as `#FirstName#` or
+  `{{ customer.first_name }}`, becomes its merge tag, and a Liquid `default`
+  becomes its fallback.
+- A link or button whose whole href is a link variable's token, such as
+  `#OptOut#`, links to that variable.
 
 Try it with this source:
 
@@ -777,7 +920,7 @@ Try it with this source:
 </mj-body></mjml>
 ```
 
-```tsx-live-prose bleed
+```tsx-live-prose bleed id=importing-html-or-mjml
 <Editor
   aria-label='Imported email'
   preset='email'
@@ -788,9 +931,11 @@ Try it with this source:
 />
 ```
 
-`importEmail(source, { variables })` from `@oztix/roadie-editor/schema` is
-the same import, for a migration script or your own UI. It runs in a browser,
-with no MJML package, and returns the value with what it couldn't keep.
+#### `importEmail`
+
+`importEmail(source, { variables })` from `@oztix/roadie-editor/schema` is the
+same import, for a migration script or your own UI. It runs in a browser, with
+no MJML package, and returns the value with what it couldn't keep.
 
 ```ts
 import { importEmail } from '@oztix/roadie-editor/schema'
@@ -801,14 +946,16 @@ const { value, format, dropped, restyled, unknownMergeTags } = importEmail(
 )
 ```
 
-`dropped` lists images, embeds, hidden text past the preheader, which
-`value.doc.attrs.preheader` holds, unsafe links on text, such as
-`javascript:`, whose text it keeps, links around an image that an email
-can't open, such as a path on the site, and MJML elements with no block of
-their own, in order. A text link to a path on the site isn't listed: it's
-kept, and `renderEmail` sends it as its text. `restyled` counts style sheets
-and styled elements, and tables, outermost only. `unknownMergeTags` lists
-each token no variable matches, kept as text.
+| Field              | Holds                                                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`            | The email, with any preview text in `value.doc.attrs.preheader`                                                                             |
+| `format`           | `'mjml'` or `'html'`, the format it read                                                                                                    |
+| `dropped`          | In order: images, embeds, video and audio, hidden text past the preheader, unsafe links on text such as `javascript:` (their text is kept), links around an image that an email can't open such as a path on the site, and MJML elements with no block of their own |
+| `restyled`         | `{ styles, tables }`, counts of style sheets and styled elements, and of tables, outermost only                                             |
+| `unknownMergeTags` | Each token no variable matches, kept as text                                                                                                |
+
+A text link to a path on the site isn't in `dropped`. It's kept, and
+`renderEmail` sends it as its text.
 
 ## Sending email
 
@@ -824,8 +971,8 @@ const { html, text } = await renderEmail({ kind: 'design', value: template }, {
 })
 ```
 
-It runs on the server only, since MJML, the renderer behind it, needs Node.
-A Next.js app keeps MJML out of its server bundle, and adds `mjml` to its own
+It runs on the server only, since MJML, the renderer behind it, needs Node. A
+Next.js app keeps MJML out of its server bundle, and adds `mjml` to its own
 dependencies too, so Next can resolve it from the app:
 
 ```ts
@@ -833,54 +980,74 @@ dependencies too, so Next can resolve it from the app:
 const nextConfig = { serverExternalPackages: ['mjml'] }
 ```
 
-- `theme` is the app's brand kit, over `defaultEmailTheme`: `page`,
-  `background`, `text`, `accent`, `link`, `button`, `buttonText`, `border`, `tint`,
-  `divider` as hex colours, `fontFamily` as a stack of web-safe fonts, and
-  `buttonRadius` as a length in pixels. Mail clients don't read CSS
-  variables, so the default is Roadie's light scales as hex. Keep the kit in
-  the app, never in the saved value. A colour that isn't hex, or a font
-  stack with more than names, quotes, and commas, or a radius that isn't in
-  pixels, throws. The email's content is a card in `background`, white by
-  default, on `page`, a light neutral by default, with 24 pixels of the page
-  above and below it. Its corners round by 6 pixels, as the canvas draws
-  them, top and bottom of each stretch of card, so a page section between two
-  stretches rounds both; Outlook on Windows draws them square. Set `page` to the `background` colour for an email
-  with no card. Links and strong
-  buttons take `accent`, Oztix blue by default, unless `link` or `button` is
-  set. A normal button draws its border in `border` and a subtle one fills
-  with `tint`. Every button is 48px tall, bold, and a pill, as Roadie draws a
-  large button. Set `buttonRadius` in pixels, such as `'6px'`, for squarer
-  corners. Outlook on Windows draws square corners whatever it's set to.
-  `renderEmail` gives each strong button's cell the `roadie-button-strong`
-  class, which Preview's Dark reads to keep the button's colours, and an
-  app's own dark-mode CSS can use too.
-- A section, and a run of blocks outside columns, fill the email's 600 pixel
-  width. Columns sit side by side from 480 pixels, at their `layout`'s
-  widths, and stack on a phone, last first with `stack: 'reverse'`, and stay
-  side by side in Outlook on Windows.
-- An image is an `mj-image` at its `align`, wrapped in its link, a
-  centred heading or paragraph an `mj-text` with `align="center"`, and small
-  text an `mj-text` at 12px on an 18px line, in the text colour mixed 70%
-  over its section's background, or the text colour itself on Accent.
-- `text` writes each link as its text then its href in brackets, unless the
-  two match, and leaves out images, spacers, and dividers.
-- An empty line, a paragraph with no text, is left out, as it's room to type
-  in the editor, not space to send, and so is a section holding only empty
-  lines, a list item with no words, which would send as a blank bullet, and
-  a list left with no items. A spacer sends space.
-
 It reads the value into the email preset first, as `migrate` does, so a value
-from another preset renders too, keeping its text. A link or button needs an
-https, http, mailto, or tel href, since a mail client can't open a path on the
-site, so any other keeps its text and loses its link.
+from another preset renders too, keeping its text.
+
+### Theme
+
+`theme` is the app's brand kit, over `defaultEmailTheme`. Keep it in the app,
+never in the saved value. Mail clients don't read CSS variables, so the
+default is Roadie's light scales as hex.
+
+| Key            | Sets                                                     | Default            |
+| -------------- | -------------------------------------------------------- | ------------------ |
+| `page`         | The page behind the card, and a page section             | A light neutral    |
+| `background`   | The card, behind every block                             | White              |
+| `text`         | Text                                                     | A dark neutral     |
+| `accent`       | The brand's colour                                       | Oztix blue         |
+| `link`         | Links in text                                            | `accent`           |
+| `button`       | A strong button's fill                                   | `accent`           |
+| `buttonText`   | A strong button's label                                  | White              |
+| `border`       | A normal button's border                                 | A mid neutral      |
+| `tint`         | A subtle button's fill, and a tinted section             | A light neutral    |
+| `divider`      | A divider's line                                         | A light neutral    |
+| `fontFamily`   | A stack of web-safe fonts                                | `'Helvetica, Arial, sans-serif'` |
+| `buttonRadius` | Every button's corners, in pixels, such as `'6px'`       | A pill             |
+
+Each colour is hex. A colour that isn't hex, a font stack with more than names,
+quotes, and commas, or a radius that isn't in pixels, throws.
+
+- **The card.** The email's content is a card in `background` on `page`, with
+  24 pixels of the page above and below it. Set `page` to the `background`
+  colour for an email with no card.
+- **Card corners** round by 6 pixels, as the canvas draws them, top and bottom
+  of each stretch of card, so a page section between two stretches rounds both.
+- **Buttons** are 48px tall and bold, as Roadie draws a large button, and a
+  pill unless `buttonRadius` is set.
+  `renderEmail` gives each strong button's cell the `roadie-button-strong`
+  class, which Preview's Dark reads to keep the button's colours, and an app's
+  own dark-mode CSS can use too.
+- **Outlook on Windows** draws the card's and the buttons' corners square,
+  whatever they're set to.
+
+### What it writes
+
+- **Layout.** A section, and a run of blocks outside columns, fill the email's
+  600 pixel width. Columns sit side by side from 480 pixels, at their
+  `layout`'s widths, and stack on a phone, last first with
+  `stack: 'reverse'`. They stay side by side in Outlook on Windows.
+- **Images** are an `mj-image` at their `align`, wrapped in their link.
+- **Text.** A centred heading or paragraph is an `mj-text` with
+  `align="center"`. Small text is an `mj-text` at 12px on an 18px line, in the
+  text colour mixed 70% over its section's background, or the text colour
+  itself on Accent.
+- **Links.** A link or button needs an https, http, mailto, or tel href, since
+  a mail client can't open a path on the site, so any other keeps its text and
+  loses its link.
+- **Plain text.** `text` writes each link as its text, then its href in
+  brackets unless the two match, and leaves out images, spacers, and dividers.
+- **Left out.** An empty line, a paragraph with no text, isn't sent, as it's
+  room to type in the editor, not space to send. Nor is a section holding only empty lines, a
+  list item with no words, which would send as a blank bullet, and a list left
+  with no items. A spacer sends space.
 
 ### HTML emails
 
 An email pasted in from another tool, or made outside the editor, is kept as
 written, since reading it into a design would lose its layout.
-`EmailHtmlField` edits its source, with a preview at 600 pixels and on a
-phone. Pasting keeps the clipboard's HTML rather than its text, unless the
-text is itself markup, as source copied from a code editor is.
+`EmailHtmlField` edits its source, with a preview at 600 pixels and on a phone.
+Pasting keeps the clipboard's HTML rather than its text, unless the text is
+itself markup, as source copied from a code editor is.
 
 ```tsx
 import { EmailHtmlField } from '@oztix/roadie-editor/email-html-field'
@@ -916,11 +1083,13 @@ function HtmlEmail() {
 render(<HtmlEmail />)
 ```
 
-The preview is a sandboxed frame, so it runs none of the email's scripts and
-submits none of its forms. A script, an event handler such as `onclick`, or a
-`javascript:` link shows a warning in `Field.ErrorText`, since mail clients
-won't run them either. The field never rewrites the HTML: the sending app's
-sanitiser stays the gate.
+- **Safe preview.** The preview is a sandboxed frame, so it runs none of the
+  email's scripts and submits none of its forms.
+- **Warnings.** A script, an event handler such as `onclick`, or a
+  `javascript:` link shows a warning in `Field.ErrorText`, since mail clients
+  won't run them either.
+- **No rewriting.** The field never changes the HTML. The sending app's
+  sanitiser stays the gate.
 
 ```tsx-live
 <Field>
@@ -1007,23 +1176,38 @@ const preview = await renderEmail({ kind: 'design', value: welcome }, {
 })
 ```
 
-- `syntax` is `ae` for `#Token#` or `liquid` for `{{ }}`. Each variable is
-  written as its token, unescaped, in the HTML and the plain text alike.
-  Liquid writes a value as it is, so a value with `<` or `&` reaches the
-  HTML as markup. A token with `| escape`, as in
+| Option      | Does                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| `syntax`    | `'ae'` writes each tag as `#Token#`, and `'liquid'` as `{{ }}`                               |
+| `variables` | Lists every variable a template can use, with its tokens                                     |
+| `values`    | Fills each tag with a value, for a preview, in place of a token                              |
+
+Writing tokens, with `syntax`:
+
+- Each variable is written as its token, unescaped, in the HTML and the plain
+  text alike.
+- Liquid writes a value as it is, so a value with `<` or `&` reaches the HTML
+  as markup. A token with `| escape`, as in
   `{{ customer.first_name | escape }}`, keeps it text in the HTML, but the
   plain text then shows it escaped too, as `&amp;`.
-- A Liquid token of one `{{ }}` output gets the fallback as its `default`.
-  An AE token has no default, so its fallback isn't written.
-- With `values`, each variable is filled with its value, escaped, or its
-  fallback when the value is missing or empty. A preview needs no `syntax`,
-  and leaves out a button whose label fills to nothing.
+- A Liquid token of one `{{ }}` output gets the fallback as its `default`. An
+  AE token has no default, so its fallback isn't written.
+
+Filling values, with `values`:
+
+- Each variable is filled with its value, escaped, or its fallback when the
+  value is missing or empty.
+- A preview needs no `syntax`, and leaves out a button whose label fills to
+  nothing.
+
+Either way:
+
 - A variable `variables` doesn't list, or one with no token in `syntax`,
   throws, so a template never asks for a value the sender can't fill.
 - Text an author typed that reads as a token, such as `{{ code }}` or
   `#FirstName#`, is written so no sending system fills it.
-- A merge tag never goes in a link's or a button's href. A link variable
-  does: its token is written as the href, so it must write a whole URL. With
+- A merge tag never goes in a link's or a button's href. A link variable does:
+  its token is written as the href, so it must write a whole URL. With
   `values`, the href is its value, and with no value a mail client can open,
   the text stays unlinked.
 - An HTML email's merge tags are already tokens, so it's sent unchanged,
@@ -1031,10 +1215,10 @@ const preview = await renderEmail({ kind: 'design', value: welcome }, {
 
 ### Conditions
 
-A section, button, image, spacer, or divider in the email preset can show
-only to some recipients, such as a "last few tickets" section when an event
-is nearly sold out. Its `showWhen` rule names a variable by key, never as
-Liquid, so the rule can be checked against the variables the sender fills.
+A section, button, image, spacer, or divider can show only to some
+recipients, such as a "last few tickets" section when an event is nearly sold
+out. Its `showWhen` rule names a variable by key, never as Liquid, so the rule
+can be checked against the variables the sender fills.
 
 ```ts
 const nearlySoldOut = {
@@ -1088,55 +1272,62 @@ const preview = await renderEmail({ kind: 'design', value: nearlySoldOut }, {
 })
 ```
 
-- `op` is `exists`, `equals`, `notEquals`, `lessThan`, or `greaterThan`.
-  `exists` takes no `value`. `equals` and `notEquals` take text or a number,
-  and `lessThan` and `greaterThan` a number.
-- A number is compared as a number and text as text, as Liquid compares
-  them, so `20` and `'20'` are different rules. The sender's value must be
-  the same type as the rule's.
-- Columns and text blocks take no rule. To show a paragraph only to some
-  recipients, put it in a section with the rule.
-- With `syntax: 'liquid'`, the block is wrapped in `{% if %}` and
+| `op`                       | `value`          |
+| -------------------------- | ---------------- |
+| `exists`                   | None             |
+| `equals`, `notEquals`      | Text or a number |
+| `lessThan`, `greaterThan`  | A number         |
+
+- **Types.** A number is compared as a number and text as text, as Liquid
+  compares them, so `20` and `'20'` are different rules. The sender's value
+  must be the same type as the rule's.
+- **Text blocks.** Columns and text blocks take no rule. To show a paragraph
+  only to some recipients, put it in a section with the rule.
+- **With `syntax: 'liquid'`.** The block is wrapped in `{% if %}` and
   `{% endif %}` in the HTML and the plain text. The variable's Liquid token
   must be a plain variable, such as `{{ event.tickets_left }}`, since Liquid
   takes no filters in a condition.
-- With `values`, the block shows only when its rule holds. A missing or
-  empty value, or `'false'`, doesn't exist, as Liquid's `false` doesn't,
-  and `'false'` equals no text. A value that isn't a number is never less
-  or greater than one. A preview value is a number when it's written in
-  decimal digits.
-- The `ae` syntax has no conditions, so a rule throws there. So does a rule
-  with neither `syntax` nor `values`, one naming a variable `variables`
-  doesn't list or whose Liquid token isn't a plain variable, a number Liquid
-  can't write, such as `1e21`, and text holding both quote marks or `%}`,
-  which a Liquid string can't hold.
-- `migrate` trims a rule's key, drops a rule that isn't whole, and keeps its
-  block.
+- **With `values`.** The block shows only when its rule holds. A missing or
+  empty value, or `'false'`, doesn't exist, as Liquid's `false` doesn't, and
+  `'false'` equals no text. A value that isn't a number is never less or
+  greater than one. A preview value is a number when it's written in decimal
+  digits.
+- **`migrate`** trims a rule's key, drops a rule that isn't whole, and keeps
+  its block.
+
+A rule throws:
+
+- With the `ae` syntax, which has no conditions.
+- With neither `syntax` nor `values`.
+- When it names a variable `variables` doesn't list, or one whose Liquid token
+  isn't a plain variable.
+- With a number Liquid can't write, such as `1e21`.
+- With text holding both quote marks, or `%}`, which a Liquid string can't
+  hold.
 
 ## Accessibility
 
-- In the email preset, `/` opens a `listbox` named Insert under the caret.
-  Focus stays in the text, which points `aria-activedescendant` at the active
-  option and `aria-controls` at the list. Each heading's options sit in a
-  `group` named for it. With `variables`, `{{` opens a `listbox` named Merge
-  tags the same way.
-- Blocks in the toolbar opens a `dialog` named Blocks, with focus on its
-  first tile. A search field named Find a block comes first. Each heading's
-  tiles sit in a `group` named for it, and the tiles take one Tab stop: the
-  arrow keys move between them, across the headings, Home and End go to the
-  first and last, ArrowUp from the top row goes to the search field, and
-  typing a letter types it there. Enter or Space adds a block, and Escape closes the
-  drawer. Either way, focus goes back to the text, or to the link field
-  after Button.
-- In the email preset, a button's, a spacer's, columns', or a merge tag's own
-  toolbar is named for it, such as "Button actions" or "Merge tag actions", and
-  Alt+F10 moves focus into it.
-  The Columns and Height menus' triggers are named for their current choice,
-  such as "Columns: 2 columns".
-
-- The grip is a button named Block actions, and the add button is named Add
-  block. Neither takes a Tab stop, since they show only beside the caret's
-  block; `Mod+/` opens the block's menu, and `/` the insert menu.
+- **Insert menu.** In the email preset, `/` opens a `listbox` named Insert
+  under the caret. Focus stays in the text, which points
+  `aria-activedescendant` at the active option and `aria-controls` at the
+  list. Each heading's options sit in a `group` named for it. With
+  `variables`, `{{` opens a `listbox` named Merge tags the same way.
+- **Blocks drawer.** Blocks in the toolbar opens a `dialog` named Blocks, with
+  focus on its first tile. A search field named Find a block comes first.
+  Each heading's tiles sit in a `group` named for it, and the tiles take one
+  Tab stop: the arrow keys move between them, across the headings, Home and
+  End go to the first and last, ArrowUp from the top row goes to the search
+  field, and typing a letter types it there. Enter or Space adds a block, and
+  Escape closes the drawer. Either way, focus goes back to the text, or to the
+  link field after Button.
+- **Block toolbars.** A button's, a spacer's, columns', or a merge tag's own
+  toolbar is named for it, such as "Button actions" or "Merge tag actions",
+  and Alt+F10 moves focus into it. The Columns and Height menus' triggers are
+  named for their current choice, such as "Columns: 2 columns".
+- **Grip and add button.** The grip is a button named Block actions, and the
+  add button is named Add block. Neither takes a Tab stop, since they show only
+  beside the caret's block; `Mod+/` opens the block's menu, and `/` the insert
+  menu.
 
 | Keys | Action |
 | --- | --- |
