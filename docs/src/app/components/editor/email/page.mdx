@@ -161,8 +161,8 @@ lineup, a section shown only when tickets are running low, and a footer.
 
 ### Toolbar
 
-An email opens with `toolbar='floating'`: select text to format it, as the
-blocks have their own toolbars. Pass `toolbar='docked'` for a bar across the
+An email opens with `toolbar='floating'`, as the blocks have their own
+toolbars. Select text to format it. Pass `toolbar='docked'` for a bar across the
 top.
 
 Unlike a `blocks` page, an email keeps its box, which shows where the email
@@ -472,7 +472,7 @@ edit.
 
 A grip and an add button show at the start of the block under the pointer, or
 of the block with the caret while the editor has focus. Each block in a section
-or column has its own, and so does a whole section or row of columns: point at
+or column has its own, and so does a whole section or row of columns. Point at
 its edge to show it. A single column has none, as its menu sets how many
 columns there are.
 
@@ -937,7 +937,7 @@ const { value, format, dropped, restyled, unknownMergeTags } = importEmail(
 | `restyled`         | `{ styles, tables }`: counts of style sheets and styled elements, and of tables, outermost only                                             |
 | `unknownMergeTags` | Each token no variable matches, kept as text                                                                                                |
 
-A text link to a path on the site isn't in `dropped`: it's kept, and
+A text link to a path on the site isn't in `dropped`. It's kept, and
 `renderEmail` sends it as its text.
 
 ## Sending email
