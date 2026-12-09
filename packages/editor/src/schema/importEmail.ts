@@ -629,6 +629,8 @@ const CARD_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, ul, ol, img, table'
 // The page is the body's fill, or the fill of a table round the whole email.
 // What sits in a fill of its own matching it is off the card, as long as
 // there's a card: blocks in another fill. Its fill is the section's look now.
+const cellsOf = (row: Element) => elementsOf(row, 'td', 'th')
+
 function pageSections(container: HTMLElement) {
   const words = (element: Element) => element.textContent?.trim() ?? ''
   const holdsAll = (element: Element) => words(element) === words(container)
@@ -663,7 +665,8 @@ function pageSections(container: HTMLElement) {
     .filter(
       ({ element, fill }) =>
         fill === page &&
-        !element.matches('tr, tbody, thead, tfoot') &&
+        !element.matches('tbody, thead, tfoot') &&
+        (!element.matches('tr') || cellsOf(element).length === 1) &&
         !holdsAll(element) &&
         !onCard(element) &&
         !inColumn(element)
@@ -680,10 +683,12 @@ function pageSections(container: HTMLElement) {
     const section = element.ownerDocument.createElement('div')
     section.dataset.type = 'section'
     section.dataset.look = 'page'
-    // A cell keeps its place in its table.
-    if (element.matches('td, th')) {
-      section.append(...element.childNodes)
-      element.append(section)
+    // A cell keeps its place in its table, as the column and data-table
+    // checks read a table's rows, and a row of one cell is read through it.
+    const cell = element.matches('tr') ? cellsOf(element)[0]! : element
+    if (cell.matches('td, th')) {
+      section.append(...cell.childNodes)
+      cell.append(section)
     } else {
       element.replaceWith(section)
       section.append(element)

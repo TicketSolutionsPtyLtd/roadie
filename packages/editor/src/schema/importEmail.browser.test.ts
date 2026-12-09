@@ -1391,14 +1391,14 @@ describe('importEmail reads a footer on the page colour', () => {
     ])
   })
 
-  it('reads no empty page section from a page-filled spacer, and keeps a filled row’s table whole', () => {
+  it('reads no empty page section from a page-filled spacer, and reads a filled row of one cell through its cell', () => {
     expect(
       blocks(`<body bgcolor="#f5fafe">
         <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
         <table width="100%"><tr><td bgcolor="#f5fafe" height="24">&nbsp;</td></tr></table>
         <table width="100%"><tr bgcolor="#f5fafe"><td><p>Legal</p></td></tr></table>
       </body>`)
-    ).toEqual([paragraph(text(CARD)), paragraph(text('Legal'))])
+    ).toEqual([paragraph(text(CARD)), footer(paragraph(text('Legal')))])
   })
 
   it('counts a page section’s background image as styling', () => {
