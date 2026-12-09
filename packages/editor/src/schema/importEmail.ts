@@ -645,6 +645,12 @@ function withoutFill(element: Element) {
   if (!style.length) element.removeAttribute('style')
 }
 
+// A row `layoutColumns` makes columns.
+function isColumnsRow(row: Element) {
+  const table = row.closest('table')
+  return !!table && !!layoutCells(row) && !isDataTable(table)
+}
+
 // A cell `layoutColumns` makes a column, or anything in one, as a column
 // holds no section.
 function inColumn(element: Element) {
@@ -654,13 +660,7 @@ function inColumn(element: Element) {
     cell = cell.parentElement?.closest('td, th') ?? null
   ) {
     const row = cell.parentElement
-    const table = row?.closest('table')
-    if (
-      row &&
-      table &&
-      layoutCells(row)?.includes(cell) &&
-      !isDataTable(table)
-    ) {
+    if (row && layoutCells(row)?.includes(cell) && isColumnsRow(row)) {
       return true
     }
   }
@@ -717,7 +717,7 @@ function pageSections(container: HTMLElement) {
       ({ element, fill }) =>
         fill === page &&
         !element.matches('tbody, thead, tfoot') &&
-        (!element.matches('tr') || contentCells(element).length === 1) &&
+        (!element.matches('tr') || !isColumnsRow(element)) &&
         !holdsAll(element) &&
         !cards.some((card) => element.contains(card)) &&
         !onCard(element) &&
@@ -732,18 +732,20 @@ function pageSections(container: HTMLElement) {
   onPage.forEach(withoutFill)
   for (const element of outermostOnPage) {
     if (!words(element) && !element.querySelector('img')) continue
-    const section = element.ownerDocument.createElement('div')
-    section.dataset.type = 'section'
-    section.dataset.look = 'page'
     // A cell keeps its place in its table, as the column and data-table
-    // checks read a table's rows, and a row of one cell is read through it.
-    const cell = element.matches('tr') ? contentCells(element)[0]! : element
-    if (cell.matches('td, th')) {
-      section.append(...cell.childNodes)
-      cell.append(section)
-    } else {
-      element.replaceWith(section)
-      section.append(element)
+    // checks read a table's rows, and a row is read through its cells.
+    const parts = element.matches('tr') ? contentCells(element) : [element]
+    for (const part of parts) {
+      const section = element.ownerDocument.createElement('div')
+      section.dataset.type = 'section'
+      section.dataset.look = 'page'
+      if (part.matches('td, th')) {
+        section.append(...part.childNodes)
+        part.append(section)
+      } else {
+        part.replaceWith(section)
+        section.append(part)
+      }
     }
   }
 }

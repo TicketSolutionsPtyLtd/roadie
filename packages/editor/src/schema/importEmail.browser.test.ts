@@ -1656,15 +1656,39 @@ describe('importEmail reads a footer on the page colour', () => {
     ])
   })
 
+  it('reads each cell of a page-filled row that isn’t columns as a page section', () => {
+    const imported = importEmail(`<body bgcolor="#f5fafe">
+      <table width="100%" bgcolor="#ffffff"><tr><td><h2>Doors 7pm</h2><p>${CARD}</p></td></tr></table>
+      <table width="100%"><tr bgcolor="#f5fafe">
+        <td>Oztix</td><td><a href="https://oztix.com.au">Help</a></td>
+      </tr></table>
+    </body>`)
+
+    expect(imported.value.doc.content).toEqual([
+      heading,
+      paragraph(text(CARD)),
+      footer(paragraph(text('Oztix'))),
+      footer(
+        paragraph(
+          text('Help', [
+            { type: 'link', attrs: { href: 'https://oztix.com.au' } }
+          ])
+        )
+      )
+    ])
+    // The body's colour and the white card.
+    expect(imported.restyled.styles).toBe(2)
+  })
+
   it('keeps a page-filled row of columns as columns', () => {
-    expect(
-      blocks(`<body bgcolor="#f5fafe">
-        <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
-        <table width="100%"><tr bgcolor="#f5fafe">
-          <td width="50%"><p>Doors</p></td><td width="50%"><p>7pm</p></td>
-        </tr></table>
-      </body>`)
-    ).toEqual([
+    const imported = importEmail(`<body bgcolor="#f5fafe">
+      <table width="100%" bgcolor="#ffffff"><tr><td><p>${CARD}</p></td></tr></table>
+      <table width="100%"><tr bgcolor="#f5fafe">
+        <td width="50%"><p>Doors</p></td><td width="50%"><p>7pm</p></td>
+      </tr></table>
+    </body>`)
+
+    expect(imported.value.doc.content).toEqual([
       paragraph(text(CARD)),
       {
         type: 'columns',
