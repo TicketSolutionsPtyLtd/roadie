@@ -646,7 +646,10 @@ same dialog with it filled in, in place of pasting the tags.
   `mj-text` is read as HTML, and `mj-button`, `mj-image`, `mj-spacer`, and
   `mj-divider` become a button, image, spacer, and divider. A centred
   `mj-text` centres its headings and paragraphs, and one with a `font-size`
-  of 14px or less sets its paragraphs small. A button keeps
+  of 14px or less sets its paragraphs small, text written straight into it
+  included. When the `mj-body` has a colour and a section has another, as a
+  card does, an `mj-section` or `mj-wrapper` in the body's colour becomes a
+  page section, so a footer stays off the card. A button keeps
   its centre or right alignment and a 100% width. A navbar or social row
   becomes a line of links. Any other element keeps its text.
 - **HTML:** a link alone on its line, or beside only blocks and breaks,
@@ -658,7 +661,9 @@ same dialog with it filled in, in place of pasting the tags.
   100%, becomes columns, leaving out an empty gutter cell. A table with a
   header row, or several such rows with no image or heading, as a receipt
   has, is data, not a layout. It and any other table give way to their text
-  and images, in order.
+  and images, in order. Content filled with the page colour, the body's or
+  the colour of a table around the whole email, becomes a page section when
+  other content sits on a card of another colour.
 - **Merge tags:** a token from `variables`, such as `#FirstName#` or
   `{{ customer.first_name }}`, becomes its merge tag, and a Liquid
   `default` becomes its fallback. A link or button whose whole href is a link
@@ -667,11 +672,15 @@ same dialog with it filled in, in place of pasting the tags.
 Try it with this source:
 
 ```html
-<mjml><mj-body><mj-section><mj-column>
-  <mj-text><h2>Doors 7pm</h2><p>Hi #FirstName#, the gates open at Jumbuck Orchard Park on Saturday.</p></mj-text>
-  <mj-button href="https://www.oztix.com.au/ochre-kite-weekender" align="center">Get tickets</mj-button>
-  <mj-text><a href="#OptOut#">Unsubscribe</a></mj-text>
-</mj-column></mj-section></mj-body></mjml>
+<mjml><mj-body background-color="#f5fafe">
+  <mj-section background-color="#ffffff"><mj-column>
+    <mj-text><h2>Doors 7pm</h2><p>Hi #FirstName#, the gates open at Jumbuck Orchard Park on Saturday.</p></mj-text>
+    <mj-button href="https://www.oztix.com.au/ochre-kite-weekender" align="center">Get tickets</mj-button>
+  </mj-column></mj-section>
+  <mj-section background-color="#f5fafe"><mj-column>
+    <mj-text align="center" font-size="12px">You’re getting this email because you bought tickets on Oztix. <a href="#OptOut#">Unsubscribe</a></mj-text>
+  </mj-column></mj-section>
+</mj-body></mjml>
 ```
 
 ```tsx-live-prose bleed

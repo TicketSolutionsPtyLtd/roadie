@@ -1183,6 +1183,143 @@ describe('importEmail with unsafe source', () => {
   })
 })
 
+describe('importEmail reads a footer on the page colour', () => {
+  const unsubscribe = text('Unsubscribe', [
+    { type: 'link', attrs: { variable: 'unsubscribe_url' } }
+  ])
+  const footer = (...content: JSONContent[]): JSONContent => ({
+    type: 'section',
+    attrs: { look: 'page' },
+    content
+  })
+  const small = (...content: JSONContent[]): JSONContent => ({
+    ...paragraph(...content),
+    attrs: { align: 'center', size: 'small' }
+  })
+
+  it('centres and sets small the text written straight into an mj-text', () => {
+    expect(
+      blocks(
+        mjml(`<mj-section><mj-column>
+          <mj-text align="center" font-size="12px">Legal line <a href="#OptOut#">Unsubscribe</a></mj-text>
+          <mj-text align="center">Doors 7pm<p>Gates 11am</p>All ages</mj-text>
+          <mj-text font-size="13px">18+ only</mj-text>
+        </mj-column></mj-section>`)
+      )
+    ).toEqual([
+      small(text('Legal line '), unsubscribe),
+      ...['Doors 7pm', 'Gates 11am', 'All ages'].map((line) => ({
+        ...paragraph(text(line)),
+        attrs: { align: 'center' }
+      })),
+      { ...paragraph(text('18+ only')), attrs: { size: 'small' } }
+    ])
+  })
+
+  it('reads an MJML section or wrapper on the body’s colour as a page section', () => {
+    const imported = importEmail(
+      mjml(
+        `<mj-section background-color="#ffffff"><mj-column><mj-text>Hi</mj-text></mj-column></mj-section>
+        <mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>
+        <mj-wrapper background-color="#F5FAFE" border="1px solid #000"><mj-section><mj-column><mj-text>Help</mj-text></mj-column></mj-section></mj-wrapper>`
+      ).replace('<mj-body>', '<mj-body background-color="#f5fafe">'),
+      { variables }
+    )
+
+    expect(imported.value.doc.content).toEqual([
+      paragraph(text('Hi')),
+      footer(paragraph(text('Legal'))),
+      footer(paragraph(text('Help')))
+    ])
+    // The page's colour is held by the look; a white card and a border aren't.
+    expect(imported.restyled).toEqual({ styles: 2, tables: 0 })
+  })
+
+  it('reads a section as plain when the body has no colour of its own', () => {
+    expect(
+      blocks(
+        mjml(
+          '<mj-section background-color="#f5fafe"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>'
+        )
+      )
+    ).toEqual([paragraph(text('Legal'))])
+  })
+
+  it('reads no page sections when every row is on the body’s colour, as there’s no card', () => {
+    const rows = `<mj-section background-color="#ffffff"><mj-column><mj-text>Hi</mj-text></mj-column></mj-section>
+      <mj-section background-color="#fff"><mj-column><mj-text>Legal</mj-text></mj-column></mj-section>`
+
+    expect(
+      blocks(
+        mjml(rows).replace('<mj-body>', '<mj-body background-color="#ffffff">')
+      )
+    ).toEqual([paragraph(text('Hi')), paragraph(text('Legal'))])
+    expect(
+      blocks(`<body bgcolor="#ffffff">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>Hi</p></td></tr></table>
+        <table width="100%" bgcolor="#fff"><tr><td><p>Legal</p></td></tr></table>
+      </body>`)
+    ).toEqual([paragraph(text('Hi')), paragraph(text('Legal'))])
+  })
+
+  it.each([
+    [
+      'the body’s',
+      `<body style="background-color: #f5fafe">
+        <table width="100%" bgcolor="#ffffff"><tr><td><p>Hi</p></td></tr></table>
+        <table width="100%" bgcolor="#F5FAFE"><tr><td><p>Legal</p></td></tr></table>
+      </body>`
+    ],
+    [
+      'the outer table’s',
+      `<table width="100%" bgcolor="#f5fafe">
+        <tr><td><table width="100%" bgcolor="#ffffff"><tr><td><p>Hi</p></td></tr></table></td></tr>
+        <tr><td style="background: rgb(245, 250, 254)"><p>Legal</p></td></tr>
+      </table>`
+    ],
+    [
+      // As MJML sends a page section: the page fills the body and a frame
+      // round the whole email too.
+      'the email renderer’s',
+      `<body style="background-color:#f5fafe;">
+        <div role="article" style="background-color:#f5fafe;">
+          <div style="margin:0px auto;max-width:600px;"><table style="width:100%;"><tr><td><div style="height:24px;">&#8202;</div></td></tr></table></div>
+          <div style="background:#ffffff;background-color:#ffffff;margin:0px auto;max-width:600px;"><table style="background:#ffffff;background-color:#ffffff;width:100%;"><tr><td><div><p style="margin:0">Hi</p></div></td></tr></table></div>
+          <div style="background:#f5fafe;background-color:#f5fafe;margin:0px auto;max-width:600px;"><table style="background:#f5fafe;background-color:#f5fafe;width:100%;"><tr><td><div><p style="margin:0">Legal</p></div></td></tr></table></div>
+        </div>
+      </body>`
+    ]
+  ])('reads HTML on %s colour as a page section', (_, html) => {
+    expect(blocks(html)).toEqual([
+      paragraph(text('Hi')),
+      footer(paragraph(text('Legal')))
+    ])
+  })
+
+  const doc: JSONContent = {
+    type: 'doc',
+    content: [
+      paragraph(text('Hi')),
+      footer(small(text('Sent to fans of Ocean Alley. '), unsubscribe))
+    ]
+  }
+
+  it('reads back a page footer from the MJML the email renderer writes', () => {
+    const tree = mjmlTree(doc, {
+      theme: defaultEmailTheme,
+      tag: () => '',
+      linkTag: (key) => (key === 'unsubscribe_url' ? '#OptOut#' : undefined),
+      showsWhen: () => true
+    })
+
+    const imported = importEmail(asMjml(tree), { variables })
+
+    expect(imported.value.doc).toEqual(
+      migrate({ version: 1, preset: 'email', doc }, 'email').doc
+    )
+  })
+})
+
 // MJML's own reader takes XML; this writes its JSON tree as that.
 function asMjml({ tagName, attributes, children, content }: MjmlNode): string {
   const attrs = Object.entries(attributes)

@@ -62,17 +62,22 @@ type Reading = {
   doc: Document
   dropped: DroppedContent[]
   styles: number
+  /** The page's colour, behind the card, when the email has a card on it. */
+  page?: string
   /** The line inboxes show after the subject, from `mj-preview` or hidden text. */
   preheader?: string
 }
 
 const tagOf = (element: Element) => element.localName
 
-function isStyled(element: Element) {
+// `carried` names what the editor holds another way, such as a page
+// section's colour.
+function isStyled(element: Element, carried: readonly string[] = []) {
   const mapped = MAPPED_ATTRS.get(tagOf(element)) ?? []
   return [...element.attributes].some(
     ({ name, value }) =>
       !mapped.includes(name) &&
+      !carried.includes(name) &&
       !LAYOUT_ATTR.test(name) &&
       !(tagOf(element) === 'mj-button' && name === 'width' && value === '100%')
   )
@@ -166,6 +171,26 @@ function isSmallText(fontSize: string | null) {
   return pixels !== null && Number(pixels[1]) <= 14
 }
 
+const TEXT_BLOCK =
+  'p, div, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote, hr, center, mj-raw'
+
+// Text written straight into an `mj-text` is a paragraph of its own between
+// its blocks, so its alignment and size have a paragraph to mark.
+function inlineAsParagraphs(reading: Reading, element: Element) {
+  let line: HTMLElement | null = null
+  for (const node of [...element.childNodes]) {
+    if (node instanceof Element && node.matches(TEXT_BLOCK)) {
+      line = null
+    } else if (line) {
+      line.append(node)
+    } else if (node instanceof Element || node.textContent?.trim()) {
+      line = created(reading, 'p')
+      node.replaceWith(line)
+      line.append(node)
+    }
+  }
+}
+
 function contentNodes(reading: Reading, element: Element): Node[] {
   if (isStyled(element)) reading.styles += 1
   switch (tagOf(element)) {
@@ -174,6 +199,7 @@ function contentNodes(reading: Reading, element: Element): Node[] {
       // small one sets its paragraphs small.
       const centred = element.getAttribute('align') === 'center'
       const small = isSmallText(element.getAttribute('font-size'))
+      if (centred || small) inlineAsParagraphs(reading, element)
       for (const child of element.children) {
         const isParagraph = /^p$/i.test(child.tagName)
         if (centred && (isParagraph || /^h[1-6]$/i.test(child.tagName))) {
@@ -287,16 +313,51 @@ function isSpacerRow(row: Element, height: string) {
   )
 }
 
-const section = (reading: Reading, children: Node[]) =>
-  created(reading, 'div', { 'data-type': 'section' }, children)
+const section = (reading: Reading, children: Node[], look?: 'page') =>
+  created(
+    reading,
+    'div',
+    { 'data-type': 'section', 'data-look': look },
+    children
+  )
+
+// A colour as the browser writes it, so `#F5FAFE` and `rgb(245, 250, 254)`
+// compare equal. A fill that doesn't show is none.
+function colourOf(doc: Document, value: string | null | undefined) {
+  if (!value?.trim()) return undefined
+  const style = doc.createElement('div').style
+  style.background = value
+  const colour = style.backgroundColor
+  return /^(?:|transparent|initial|rgba\(.*,\s*0\))$/.test(colour)
+    ? undefined
+    : colour
+}
+
+const rowFill = (row: Element) =>
+  colourOf(row.ownerDocument, row.getAttribute('background-color'))
+
+// A row on the body's colour sits off the card only when there's a card: a
+// row of content in another fill.
+function pageOf(body: Element, rows: Element[]) {
+  const page = rowFill(body)
+  const isCard = (row: Element) => {
+    const fill = rowFill(row)
+    return fill !== undefined && fill !== page && !isSpacerRow(row, '6px')
+  }
+  return page && rows.some(isCard) ? page : undefined
+}
 
 function bodyNodes(reading: Reading, element: Element): Node[] {
+  const onPage = reading.page !== undefined && rowFill(element) === reading.page
+  const carried = onPage ? ['background-color'] : []
   switch (tagOf(element)) {
-    case 'mj-section':
-      if (isStyled(element)) reading.styles += 1
-      return sectionNodes(reading, element)
+    case 'mj-section': {
+      if (isStyled(element, carried)) reading.styles += 1
+      const nodes = sectionNodes(reading, element)
+      return onPage ? [section(reading, nodes, 'page')] : nodes
+    }
     case 'mj-wrapper':
-      if (isStyled(element)) reading.styles += 1
+      if (isStyled(element, carried)) reading.styles += 1
       return [
         section(
           reading,
@@ -304,7 +365,8 @@ function bodyNodes(reading: Reading, element: Element): Node[] {
             tagOf(child) === 'mj-section'
               ? sectionNodes(reading, child)
               : contentNodes(reading, child)
-          )
+          ),
+          onPage ? 'page' : undefined
         )
       ]
     case 'mj-hero': {
@@ -355,14 +417,15 @@ function readMjml(source: string): Reading & { container: HTMLElement } {
   // only one is the source's own, and its card's ends are only in its email.
   const framed =
     rows.length >= 2 && isPageSpace(rows[0]!) && isPageSpace(rows.at(-1)!)
+  const content = framed
+    ? rows.slice(1, -1).filter((row) => !isCardEnd(row))
+    : rows
+  if (body !== root) reading.page = pageOf(body, content)
   const container = created(
     reading,
     'div',
     {},
-    (framed
-      ? rows.slice(1, -1).filter((row) => !isCardEnd(row))
-      : rows
-    ).flatMap((child) => bodyNodes(reading, child))
+    content.flatMap((child) => bodyNodes(reading, child))
   )
   for (const sheet of container.querySelectorAll('style')) {
     reading.styles += 1
@@ -489,6 +552,74 @@ function layoutColumns(container: HTMLElement) {
           ':scope > [data-type="columns"], :scope > tbody > [data-type="columns"]'
         )
       )
+    }
+  }
+}
+
+// An element's fill, from `bgcolor` or its style.
+function fillOf(element: Element) {
+  const style = element.ownerDocument.createElement('div').style
+  style.cssText = styleOf(element)
+  return (
+    colourOf(element.ownerDocument, element.getAttribute('bgcolor')) ??
+    colourOf(element.ownerDocument, style.background || style.backgroundColor)
+  )
+}
+
+function withoutFill(element: Element) {
+  element.removeAttribute('bgcolor')
+  if (!(element instanceof HTMLElement)) return
+  element.style.removeProperty('background')
+  element.style.removeProperty('background-color')
+  if (!element.style.length) element.removeAttribute('style')
+}
+
+const CARD_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, ul, ol, img, table'
+
+// The page is the body's fill, or the fill of a table round the whole email.
+// What sits in a fill of its own matching it is off the card, as long as
+// there's a card: blocks in another fill. Its fill is the section's look now.
+function pageSections(container: HTMLElement) {
+  const words = (element: Element) => element.textContent?.trim() ?? ''
+  const holdsAll = (element: Element) => words(element) === words(container)
+  const outer = outermost(container, 'table')
+  const page =
+    fillOf(container) ??
+    (outer.length === 1 && holdsAll(outer[0]!) ? fillOf(outer[0]!) : undefined)
+  if (!page) return
+  const filled = [...container.querySelectorAll('*')].map((element) => ({
+    element,
+    fill: fillOf(element)
+  }))
+  const hasCard = filled.some(
+    ({ element, fill }) =>
+      fill !== undefined && fill !== page && element.querySelector(CARD_BLOCKS)
+  )
+  if (!hasCard) return
+  const onPage = filled
+    .filter(
+      ({ element, fill }) =>
+        fill === page &&
+        !element.matches('tr, tbody, thead, tfoot') &&
+        !holdsAll(element)
+    )
+    .map(({ element }) => element)
+  onPage.forEach(withoutFill)
+  for (const element of onPage) {
+    if (onPage.some((other) => other !== element && other.contains(element))) {
+      continue
+    }
+    if (!words(element) && !element.querySelector('img')) continue
+    const section = element.ownerDocument.createElement('div')
+    section.dataset.type = 'section'
+    section.dataset.look = 'page'
+    // A cell keeps its place in its table.
+    if (element.matches('td, th')) {
+      section.append(...element.childNodes)
+      element.append(section)
+    } else {
+      element.replaceWith(section)
+      section.append(element)
     }
   }
 }
@@ -705,7 +836,11 @@ function linkedImages(container: HTMLElement, dropped: DroppedContent[]) {
  * inline-block, or in a padded one-cell table, is a button; a row of two to
  * four cells of blocks whose widths share 100% is columns; and any other
  * layout table gives way to its text and images. A link around an image
- * becomes the image's link.
+ * becomes the image's link. When the email is a card on a page colour (the
+ * `mj-body`'s, or HTML's body or outer table's), a row filled with the page
+ * colour becomes a section with the `page` look, as `renderEmail` writes one.
+ * A centred or small `mj-text` centres or sets small its paragraphs,
+ * text written straight into it included.
  * Hidden text before any the email shows, or `mj-preview`, becomes the
  * preheader, and any other hidden text is dropped. Each token of a `variables`
  * entry becomes a merge tag, or a link variable as a link's or button's
@@ -742,7 +877,10 @@ export function importEmail(
     else if (text) dropped.push({ kind: 'hidden' })
     hidden.remove()
   }
-  if (format === 'html') layoutColumns(container)
+  if (format === 'html') {
+    pageSections(container)
+    layoutColumns(container)
+  }
   const styled = container.matches(STYLED) ? 1 : 0
   const styles =
     reading.styles + styled + container.querySelectorAll(STYLED).length
