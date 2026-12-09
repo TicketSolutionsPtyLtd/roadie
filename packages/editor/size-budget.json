@@ -1,8 +1,8 @@
 {
-  "./editor": { "own": 83517, "full": 487422, "initial": 101235 },
+  "./editor": { "own": 84339, "full": 488310, "initial": 101255 },
   "./email-html-field": { "own": 2651, "full": 22663, "initial": 22663 },
   "./email": { "own": 7995, "full": 113356, "initial": 113356 },
   "./extensions": { "own": 770, "full": 70560, "initial": 70560 },
   "./render": { "own": 9769, "full": 113741, "initial": 113741 },
-  "./schema": { "own": 12600, "full": 105735, "initial": 105735 }
+  "./schema": { "own": 13490, "full": 106475, "initial": 106475 }
 }
