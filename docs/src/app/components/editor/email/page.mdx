@@ -864,11 +864,20 @@ the source's only when it has none.
 | `mj-section` with one column               | Its blocks                                                                                                |
 | `mj-section` with two to four columns      | Columns                                                                                                   |
 | `mj-wrapper` or `mj-hero`                  | A section                                                                                                 |
-| `mj-text`                                  | Its HTML. A centred one centres its headings and paragraphs, and one with a `font-size` of 14px or less sets its paragraphs small. |
+| `mj-text`                                  | Its HTML. A centred one centres its headings and paragraphs, and one with a `font-size` of 14px or less sets its paragraphs small, text written straight into it included. |
 | `mj-button`                                | A button, keeping its centre or right alignment and a 100% width                                         |
 | `mj-image`, `mj-spacer`, `mj-divider`      | An image, a spacer, and a divider                                                                         |
 | A navbar or social row                     | A line of links                                                                                           |
 | Any other element                          | Its text                                                                                                  |
+
+- **Page sections.** When the `mj-body` has a colour and a section has
+  another, as a card does, an `mj-section` or `mj-wrapper` in the body's colour
+  becomes a page section, so a footer stays off the card. A wrapper in the
+  body's colour round a section of another colour is a band of the page: that
+  section stays on the card, and an unfilled one beside it becomes a page
+  section. When more than half the email's lines and images are in the body's
+  colour, the other colour is a box, such as a callout, and nothing moves off
+  the card.
 
 #### From HTML
 
@@ -882,6 +891,12 @@ the source's only when it has none.
 - **Tables.** A table with a header row, or several such rows with no image or
   heading, as a receipt has, is data, not a layout. It and any other table give
   way to their text and images, in order.
+- **Page sections.** Content filled with the page colour, the body's or the
+  colour of a table around the whole email, becomes a page section when at
+  least half the email's lines and images sit off it, and each cell of a filled
+  row, or of a row in a filled table body, becomes one. A data table's lines
+  stay together. A box in the page colour on the card, a column in it, or a
+  band of it round the card stays where it is.
 
 #### Tokens
 
@@ -894,13 +909,15 @@ the source's only when it has none.
 Try it with this source:
 
 ```html
-<mjml><mj-body><mj-section><mj-column>
-  <mj-text><h2>Doors 7pm</h2><p>Hi #FirstName#, the gates open at Jumbuck Orchard Park on Saturday.</p></mj-text>
-  <mj-button href="https://www.oztix.com.au/ochre-kite-weekender" align="center">Get tickets</mj-button>
-</mj-column></mj-section>
-<mj-section><mj-column>
-  <mj-text align="center" font-size="12px"><p>You’re getting this email because you bought tickets on Oztix. <a href="#OptOut#">Unsubscribe</a></p></mj-text>
-</mj-column></mj-section></mj-body></mjml>
+<mjml><mj-body background-color="#f5fafe">
+  <mj-section background-color="#ffffff"><mj-column>
+    <mj-text><h2>Doors 7pm</h2><p>Hi #FirstName#, the gates open at Jumbuck Orchard Park on Saturday.</p></mj-text>
+    <mj-button href="https://www.oztix.com.au/ochre-kite-weekender" align="center">Get tickets</mj-button>
+  </mj-column></mj-section>
+  <mj-section background-color="#f5fafe"><mj-column>
+    <mj-text align="center" font-size="12px">You’re getting this email because you bought tickets on Oztix. <a href="#OptOut#">Unsubscribe</a></mj-text>
+  </mj-column></mj-section>
+</mj-body></mjml>
 ```
 
 ```tsx-live-prose bleed id=importing-html-or-mjml
