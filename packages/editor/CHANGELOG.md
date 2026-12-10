@@ -1,5 +1,27 @@
 # @oztix/roadie-editor
 
+## 0.5.0
+
+### Minor Changes
+
+- f5d0984: `importEmail` brings a footer across as Roadie's emails set one: an `mj-section` or `mj-wrapper` in the `mj-body`'s colour, or HTML filled with the body's or an outer table's colour, becomes a page section when the email has a card of another colour that holds most of it, and text written straight into a centred or small `mj-text` is centred or set small too.
+- 5ffb415: Add `lock` to the `email` preset's top-level blocks, so an app can supply a footer, or any block, that the email can't lose. `lock: 'remove'` keeps the block in place: it can't be deleted, moved, duplicated, or turned into another block, and a section's Settings has no Show to, while what's in it stays editable. `lock: 'all'` freezes what's in it too. Inside a `'remove'` block, any block can take `lock: 'all'`, so a footer can fix its legal line and unsubscribe link while its address stays editable.
+
+  A key, selection, drop, or paste that would remove a locked block, or change a frozen one, does nothing. A copy pasted back in is an ordinary block. Import, In place of the whole email, keeps the locked blocks, leading ones first and the rest last. A locked section's toolbar shows Locked, and its block menu's Move up, Move down, Duplicate, and Delete are disabled. A new `value` from the app loads as it is. `migrate` keeps `lock` only on a top-level block, and `'all'` only inside a top-level `'remove'` block. `renderEmail` and the other renderers write nothing for it. `EditorLock` is exported from `@oztix/roadie-editor/schema`.
+
+- 4316cdb: Add a `page` colour to the email theme and a `page` section look, so an email's content sends as a card on its page and a footer can sit below the card, on the page.
+
+  `renderEmail` now draws every email's content as a card in the theme's `background` on its `page` colour, `#f5fafe` by default, with 24 pixels of page above and below and corners rounded by 6 pixels. An email that sent on plain white now sends as a white card on a light blue-grey page, with no change to its saved value. Set `page` to the `background` colour to keep the old look. A section with `look: 'page'` sits off the card, on the page, and the editor's section settings offer it as Page. The editor's canvas draws the page around the card too.
+
+- 662ae01: An email can set a paragraph as small text, for a footer's legal line and unsubscribe. Pick Small text in the Block type menu, and the paragraph saves `size: 'small'` and sends at 12px on an 18px line, in the text colour mixed 70% over its section's background (the text colour itself on an Accent section). `migrate`, pasted HTML (`data-size="small"`), and MJML import (an `mj-text` at 14px or less) keep it. The ready-made Footer section is now small, centred text on a tint, without its divider.
+
+### Patch Changes
+
+- 5ffb415: The ready-made Footer section now sits on the page colour, outside the card, with `look: 'page'`, in place of a tint.
+- 5ffb415: A page section that ends an email stays last while editing, as a footer does: a block added or dragged after it goes just above it. The author can still move the section itself, and one mid-email splits the card as before.
+- 5ffb415: A section dragged onto a line inside another section goes before or after that section, by which half the pointer is in, where before it could land elsewhere or be refused. Over columns it's still refused.
+- c7b4f82: Dependency patch and minor updates: tailwind-merge 3.7.2 in core, @tanstack/charts and @tanstack/react-charts 1.5.0 in charts, @tanstack/react-virtual 3.14.31 in components, Tiptap 3.35.1 in the editor, and focus-trap 8.2.6 in widgets. `cn()` picks up tailwind-merge's merge fixes, such as `mask-circle` and `mask-ellipse` replacing each other and `--spacing()` arbitrary values counting as lengths, and grows by about 330 B brotli, which every small subpath that uses it carries. The charts root and `./dashboard-view` grow by about 6 KB brotli with @tanstack/charts 1.5.0. No peer range changes.
+
 ## 0.4.0
 
 ### Minor Changes
