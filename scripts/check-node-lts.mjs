@@ -4,20 +4,21 @@
 // Usage: node scripts/check-node-lts.mjs
 import { readFileSync } from 'node:fs'
 
-import { repoRoot } from './lib/machine.mjs'
 import { checkNodeLts } from './lib/node-lts.mjs'
 
-const read = (path) =>
-  readFileSync(new URL(path, `file://${repoRoot}/`), 'utf8')
+// Two fixed files beside this folder: no path comes from outside.
+const nvmrc = readFileSync(new URL('../.nvmrc', import.meta.url), 'utf8')
+const manifest = readFileSync(
+  new URL('../package.json', import.meta.url),
+  'utf8'
+)
 const response = await fetch('https://nodejs.org/dist/index.json')
 if (!response.ok) throw new Error(`nodejs.org answered ${response.status}`)
 
 const { ok, message } = checkNodeLts({
-  pinned: read('.nvmrc'),
+  pinned: nvmrc,
   typesMajor: Number(
-    JSON.parse(read('package.json')).devDependencies['@types/node'].split(
-      '.'
-    )[0]
+    JSON.parse(manifest).devDependencies['@types/node'].split('.')[0]
   ),
   releases: await response.json(),
   now: Date.now()
