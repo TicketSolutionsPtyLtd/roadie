@@ -22,7 +22,12 @@ export function checkNodeLts({ pinned, typesMajor, releases, now }) {
   if (!target) return { ok: false, message: 'No LTS release in the index.' }
   const latest = target.version.replace(/^v/, '')
   const current = pinned.replace(/^v/, '').trim()
-  if (newer(latest, current)) {
+  // A pin the index doesn't list as LTS fails too: a current release such as
+  // 27.0.0, or a range such as lts/* that no reader of .nvmrc resolves alike.
+  const pinnedLts = releases.some(
+    ({ version, lts }) => lts && version.replace(/^v/, '') === current
+  )
+  if (!pinnedLts || newer(latest, current)) {
     const major = parts(latest)[0] !== parts(current)[0]
     return {
       ok: false,

@@ -15,6 +15,8 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.nvmrc'
+      - 'scripts/check-node-lts.mjs'
+      - 'scripts/lib/node-lts.mjs'
       - '.github/workflows/audit.yml'
   pull_request:
     branches:
@@ -72,8 +74,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
 
-  # Not on a pull request that only changes dependencies: a new LTS release
-  # would fail it for something the PR didn't touch.
+  # Not on pull requests: a new LTS release would fail one for something it
+  # didn't touch. A PR that moves .nvmrc is checked on main once it merges.
   node-lts:
     name: Node is the latest LTS
     if: github.event_name != 'pull_request'

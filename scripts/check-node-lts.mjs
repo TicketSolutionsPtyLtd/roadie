@@ -17,8 +17,9 @@ if (!response.ok) throw new Error(`nodejs.org answered ${response.status}`)
 
 const { ok, message } = checkNodeLts({
   pinned: nvmrc,
-  typesMajor: Number(
-    JSON.parse(manifest).devDependencies['@types/node'].split('.')[0]
+  typesMajor: Number.parseInt(
+    JSON.parse(manifest).devDependencies['@types/node'].replace(/^\D+/, ''),
+    10
   ),
   releases: await response.json(),
   now: Date.now()
