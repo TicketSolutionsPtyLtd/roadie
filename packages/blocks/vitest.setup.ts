@@ -4,7 +4,8 @@ import { afterEach, beforeAll } from 'vitest'
 
 import { lockLayout } from '@oztix/roadie-browser-testing/jsdom'
 
-// jsdom has no media queries; nothing matches, as on a narrow screen.
+// Stands in for jsdom's media queries (31.1 on), which match a wide screen:
+// nothing matches, as on a narrow one.
 function matchNothing(query: string) {
   return {
     matches: false,
@@ -22,8 +23,11 @@ function matchNothing(query: string) {
 // so no block view fires in jsdom.
 lockLayout()
 
+// Read before any test file loads, so a mock a test file sets stays.
+const jsdomMatchMedia = window.matchMedia
+
 beforeAll(() => {
-  if (typeof window.matchMedia === 'undefined') window.matchMedia = matchNothing
+  if (window.matchMedia === jsdomMatchMedia) window.matchMedia = matchNothing
 })
 
 afterEach(() => {

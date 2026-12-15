@@ -33,6 +33,10 @@ const UNLAYERED: Record<string, Record<string, string>> = {
       "An email button's theme radius must beat its rounded-* class",
     "[data-email] [data-type='section']:is(.emphasis-subtle, .emphasis-strong)":
       'A filled band must beat the emphasis-* class it restyles',
+    "[data-email] [data-type='section'][data-look='page'] {":
+      "A page section's colour must beat the filled band's rule, which is unlayered too",
+    "[data-preset='email']:not([data-emphasis='subtler']) > [data-slot='editor-content'] {":
+      "The email canvas's page colour and corners must beat the classes Editor.Content takes",
     "[data-email] [data-slot='editor-variable']":
       "A merge tag's chip must beat the Badge's intent-* class",
     '[data-email] .ProseMirror-gapcursor:not(:first-child):after':

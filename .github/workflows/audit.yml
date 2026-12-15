@@ -4,6 +4,8 @@ name: Audit
 # catches them and PRs only run when they change dependencies. A failed
 # scheduled run emails whoever last changed the cron line. Threshold lives in
 # pnpm-workspace.yaml under `audit:`.
+# The same run holds .nvmrc to the latest Node LTS release, which has no
+# Dependabot ecosystem to open the bump.
 on:
   push:
     branches:
@@ -12,6 +14,9 @@ on:
       - '**/package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - '.nvmrc'
+      - 'scripts/check-node-lts.mjs'
+      - 'scripts/lib/node-lts.mjs'
       - '.github/workflows/audit.yml'
   pull_request:
     branches:
@@ -20,6 +25,7 @@ on:
       - '**/package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - '.nvmrc'
       - '.github/workflows/audit.yml'
   schedule:
     # Daily 06:00 Brisbane
@@ -47,7 +53,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.nvmrc'
 
@@ -67,3 +73,24 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
           exit "$status"
+
+  # Not on pull requests: a new LTS release would fail one for something it
+  # didn't touch. A PR that moves .nvmrc is checked on main once it merges.
+  node-lts:
+    name: Node is the latest LTS
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Check .nvmrc against the latest LTS
+        run: node scripts/check-node-lts.mjs

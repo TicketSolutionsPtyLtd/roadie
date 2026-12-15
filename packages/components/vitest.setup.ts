@@ -42,13 +42,22 @@ function keepScrollTo() {
 
 lockLayout()
 
+// Read before any test file loads; undefined before jsdom 31.1.
+const jsdomMatchMedia = window.matchMedia as
+  | typeof window.matchMedia
+  | undefined
+
 beforeAll(() => {
   keepGetAnimations()
   keepScrollTo()
 
-  if (typeof window.matchMedia === 'undefined') {
+  // Ours replaces jsdom's own (31.1 on): tests flip a query with
+  // __setReducedMotion, which jsdom's never reads. A mock a test file set
+  // while it loaded stays.
+  if (window.matchMedia === jsdomMatchMedia) {
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
+      configurable: true,
       value: (query: string) => {
         const entry = getMediaList(query)
         return {
