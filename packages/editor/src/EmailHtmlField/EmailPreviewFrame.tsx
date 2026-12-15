@@ -56,18 +56,29 @@ export function PreviewWidthToggle({
 // inverted back to light.
 const SIMULATED_DARK = `<meta name="color-scheme" content="light only"><style>html{filter:invert(1) hue-rotate(180deg);background:#fff}img,picture,video,.${STRONG_BUTTON_CLASS}{filter:invert(1) hue-rotate(180deg)}</style>`
 
+function insertAfterTag(html: string, match: RegExpExecArray | null) {
+  if (!match) return null
+  const close = html.indexOf('>', match.index + match[0].length)
+  if (close < 0) return null
+  return html.slice(0, close + 1) + SIMULATED_DARK + html.slice(close + 1)
+}
+
 /** The email's HTML with the forced dark mode some mail apps apply. */
 export function simulatedDark(html: string) {
-  if (/<\/head>/i.test(html)) {
-    return html.replace(/<\/head>/i, (tag) => SIMULATED_DARK + tag)
+  const headClose = /<\/head>/i.exec(html)
+  if (headClose) {
+    return (
+      html.slice(0, headClose.index) +
+      SIMULATED_DARK +
+      html.slice(headClose.index)
+    )
   }
   // After whatever must come first, so a doctype still sets standards mode.
-  for (const opening of [/<html[^>]*>/i, /^\s*<!doctype[^>]*>/i]) {
-    if (opening.test(html)) {
-      return html.replace(opening, (tag) => tag + SIMULATED_DARK)
-    }
-  }
-  return SIMULATED_DARK + html
+  return (
+    insertAfterTag(html, /<html/i.exec(html)) ??
+    insertAfterTag(html, /^\s*<!doctype/i.exec(html)) ??
+    SIMULATED_DARK + html
+  )
 }
 
 type EmailPreviewFrameProps = {

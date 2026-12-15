@@ -19,7 +19,12 @@ describe('simulatedDark', () => {
       '<!DOCTYPE html><body>x</body>',
       /^<!DOCTYPE html><meta/
     ],
-    ['a fragment', '<p>x</p>', /^<meta[^>]*><style>.*<\/style><p>x<\/p>$/]
+    ['a fragment', '<p>x</p>', /^<meta[^>]*><style>.*<\/style><p>x<\/p>$/],
+    [
+      'unclosed html tags',
+      '<html'.repeat(5_000),
+      /^<meta[^>]*><style>.*<\/style><html/
+    ]
   ])(
     'adds its style to a page with %s, keeping any doctype first',
     (_, html, expected) => {

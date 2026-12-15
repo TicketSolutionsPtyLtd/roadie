@@ -1,2 +1,6 @@
 export { cn } from './cn'
-export { isUnsafeHref } from './isUnsafeHref'
+export {
+  type UnsafeHrefScheme,
+  isUnsafeHref,
+  unsafeHrefScheme
+} from './isUnsafeHref'

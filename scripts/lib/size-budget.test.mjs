@@ -66,7 +66,7 @@ describe('namedRows', () => {
     test(`refuses ${JSON.stringify(row)}`, () => {
       assert.throws(
         () => namedRows({ [row]: {} }, exported),
-        new RegExp(row.replace(/[{}.*]/g, '\\$&'))
+        (error) => error instanceof Error && error.message.includes(row)
       )
     })
 })

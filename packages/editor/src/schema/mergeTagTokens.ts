@@ -16,7 +16,7 @@ const liquidKey = (expression: string) =>
   expression
     .trim()
     .replace(/\s+/g, ' ')
-    .replace(/\s*([|:,])\s*/g, '$1')
+    .replace(/ ?([|:,]) ?/g, '$1')
 
 /**
  * Reads merge tag tokens, such as `#FirstName#` or

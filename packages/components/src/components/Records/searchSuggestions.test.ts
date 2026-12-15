@@ -1028,6 +1028,8 @@ describe('valueHint', () => {
       'Between 2 and what? Type the second number.'
     ],
     ['sold', '2-', 'between', 'Between 2 and what? Type the second number.'],
+    ['sold', '2  to', 'between', 'Between 2 and what? Type the second number.'],
+    ['sold', '2..', 'between', 'Between 2 and what? Type the second number.'],
     ['sold', 'lots', 'between', 'Type two numbers like 20 and 50.'],
     ['sold', '2 and 7', 'between', undefined],
     ['gross', '', 'between', 'Type two amounts like $20 and $50.'],
