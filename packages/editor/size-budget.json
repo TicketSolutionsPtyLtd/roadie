@@ -1,8 +1,8 @@
 {
-  "./editor": { "own": 84339, "full": 488310, "initial": 101255 },
-  "./email-html-field": { "own": 2651, "full": 22663, "initial": 22663 },
-  "./email": { "own": 7995, "full": 113356, "initial": 113356 },
+  "./editor": { "own": 86190, "full": 489958, "initial": 101446 },
+  "./email-html-field": { "own": 2770, "full": 22841, "initial": 22841 },
+  "./email": { "own": 8198, "full": 113611, "initial": 113611 },
   "./extensions": { "own": 770, "full": 70560, "initial": 70560 },
-  "./render": { "own": 9769, "full": 113741, "initial": 113741 },
-  "./schema": { "own": 13490, "full": 106475, "initial": 106475 }
+  "./render": { "own": 10023, "full": 114145, "initial": 114145 },
+  "./schema": { "own": 14115, "full": 107050, "initial": 107050 }
 }

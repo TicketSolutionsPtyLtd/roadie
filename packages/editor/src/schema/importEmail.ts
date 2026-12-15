@@ -34,11 +34,25 @@ export type ImportedEmail = {
   unknownMergeTags: string[]
 }
 
-const PROLOGUE = /^﻿?\s*(?:(?:<\?[\s\S]*?\?>|<!--[\s\S]*?-->)\s*)*/
-
 /** Whether `source` is MJML, from its `<mjml>` root, or HTML. */
 export function emailSourceFormat(source: string): EmailSourceFormat {
-  return /^<mjml[\s>/]/i.test(source.replace(PROLOGUE, '')) ? 'mjml' : 'html'
+  let i = source.startsWith('\uFEFF') ? 1 : 0
+  while (i < source.length) {
+    if (/\s/.test(source[i]!)) {
+      i += 1
+    } else if (source.startsWith('<?', i)) {
+      const end = source.indexOf('?>', i + 2)
+      if (end < 0) return 'html'
+      i = end + 2
+    } else if (source.startsWith('<!--', i)) {
+      const end = source.indexOf('-->', i + 4)
+      if (end < 0) return 'html'
+      i = end + 3
+    } else {
+      break
+    }
+  }
+  return /^<mjml[\s>/]/i.test(source.slice(i, i + 6)) ? 'mjml' : 'html'
 }
 
 // What each MJML element carries across, beyond the padding the email's own
@@ -447,17 +461,59 @@ function bodyNodes(reading: Reading, element: Element, fill?: string): Node[] {
 }
 
 // MJML is read with the HTML parser, as `mj-text` holds HTML that isn't XML,
-// so a self-closed element is closed and a table's rows get their table. An
-// unquoted value holds no quote, or a quoted one reads two ways and the
-// backtracking doubles with each attribute.
+// so a self-closed element is closed and a table's rows get their table.
 function asHtml(mjml: string) {
-  return mjml
-    .replace(
-      /<(mj-[\w-]+)((?:\s+[^\s=/>]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/>/gi,
-      '<$1$2></$1>'
-    )
-    .replace(/(<mj-table\b[^>]*>)/gi, '$1<table>')
-    .replace(/<\/mj-table>/gi, '</table></mj-table>')
+  const open = /<mj-[\w-]+/gi
+  let out = ''
+  let last = 0
+  for (let match: RegExpExecArray | null; (match = open.exec(mjml));) {
+    const start = match.index
+    const tag = match[0].slice(1)
+    const afterName = start + match[0].length
+    const next = mjml[afterName]
+    if (next !== '>' && next !== '/' && !(next && /\s/.test(next))) continue
+    let j = afterName
+    let closed = false
+    while (j < mjml.length) {
+      const ch = mjml[j]!
+      if (ch === '"' || ch === "'") {
+        const endQuote = mjml.indexOf(ch, j + 1)
+        if (endQuote < 0) {
+          j = mjml.length
+          break
+        }
+        j = endQuote + 1
+      } else if (ch === '<') {
+        break
+      } else if (ch === '>') {
+        closed = true
+        break
+      } else {
+        j += 1
+      }
+    }
+    if (!closed) {
+      open.lastIndex = j
+      continue
+    }
+    const isTable = tag.toLowerCase() === 'mj-table'
+    if (j > afterName && mjml[j - 1] === '/') {
+      const attrs = mjml.slice(afterName, j - 1).trimEnd()
+      out += mjml.slice(last, start)
+      out += isTable
+        ? `<${tag}${attrs}><table></${tag}>`
+        : `<${tag}${attrs}></${tag}>`
+      last = j + 1
+    } else if (isTable) {
+      out += `${mjml.slice(last, j + 1)}<table>`
+      last = j + 1
+    }
+    open.lastIndex = j + 1
+  }
+  return `${out}${mjml.slice(last)}`.replace(
+    /<\/mj-table>/gi,
+    '</table></mj-table>'
+  )
 }
 
 function readMjml(source: string): Reading & { container: HTMLElement } {

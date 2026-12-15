@@ -55,7 +55,14 @@ describe('emailSourceFormat', () => {
     ],
     ['a whole page', '<!doctype html><html><body>Hi</body></html>', 'html'],
     ['a fragment', '<p>Hi</p>', 'html'],
-    ['plain text', 'Doors 7pm', 'html']
+    ['plain text', 'Doors 7pm', 'html'],
+    [
+      'html between comments before mjml',
+      '<!-- a --><p>Hi</p><!-- b --><mjml></mjml>',
+      'html'
+    ],
+    ['unclosed comments', `<!--${'?><!--'.repeat(10_000)}`, 'html'],
+    ['unclosed processing instructions', `<?${'--><?'.repeat(10_000)}`, 'html']
   ])('reads %s', (_, source, format) => {
     expect(emailSourceFormat(source)).toBe(format)
   })
