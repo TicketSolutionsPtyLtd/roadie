@@ -33,12 +33,12 @@
     "release": "pnpm build && pnpm turbo check:package --filter=./packages/* && pnpm changeset publish"
   },
   "devDependencies": {
-    "@changesets/cli": "3.1.0",
+    "@changesets/cli": "3.2.0",
     "@oztix/roadie-lint-plugin": "workspace:*",
     "@types/node": "26.6.12",
     "@typescript-eslint/parser": "8.75.0",
     "@vitest/browser-playwright": "5.1.2",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
     "oxfmt": "0.82.0",
