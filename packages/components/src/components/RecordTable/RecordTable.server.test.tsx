@@ -29,6 +29,10 @@ import {
 } from './testUtils'
 
 afterEach(() => {
+  // jsdom's animation frame rides the faked setTimeout. One left pending
+  // never fires, and Base UI's shared frame scheduler then waits on it for
+  // good, so no later menu in this file opens.
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers()
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })

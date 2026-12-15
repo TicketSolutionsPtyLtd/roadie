@@ -3,6 +3,33 @@ import { defineConfig } from 'tsdown'
 
 import { skipUnchangedWrites } from '../../scripts/tsdown-watch.mjs'
 
+type Hook = (this: { environment?: object }, ...args: never[]) => unknown
+
+// plugin-vue 6.1 reads `this.environment.config` in its hooks to check a dev
+// server's file allow list. Only Vite sets `environment`; tsdown has no dev
+// server, so an empty one is all the check needs.
+function vueOutsideVite() {
+  const plugin = vue() as unknown as Record<string, unknown>
+  const withEnvironment = (hook: Hook): Hook =>
+    function (...args) {
+      this.environment ??= {}
+      return hook.apply(this, args)
+    }
+  for (const [name, hook] of Object.entries(plugin)) {
+    if (typeof hook === 'function') {
+      plugin[name] = withEnvironment(hook as Hook)
+    } else if (
+      hook !== null &&
+      typeof hook === 'object' &&
+      'handler' in hook &&
+      typeof hook.handler === 'function'
+    ) {
+      plugin[name] = { ...hook, handler: withEnvironment(hook.handler as Hook) }
+    }
+  }
+  return plugin as unknown as ReturnType<typeof vue>
+}
+
 export default defineConfig(({ watch }) => ({
   // Object entries (not array) so the key becomes the output path; otherwise
   // tsdown collapses to the common ancestor and drops the widget layer.
@@ -18,11 +45,13 @@ export default defineConfig(({ watch }) => ({
   },
   format: ['esm'],
   platform: 'neutral',
-  plugins: watch ? [vue(), skipUnchangedWrites()] : [vue()],
+  plugins: watch
+    ? [vueOutsideVite(), skipUnchangedWrites()]
+    : [vueOutsideVite()],
   // The docs dev server reads only JS, so watch skips the declarations.
   dts: !watch && {
     resolve: true,
-    vue: true,
+    tsc: { vue: true },
     compilerOptions: { composite: false, incremental: false }
   },
   sourcemap: true,

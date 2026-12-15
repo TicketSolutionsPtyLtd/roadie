@@ -27,3 +27,9 @@ describe('the jsdom layout lock', () => {
     }
   )
 })
+
+describe('the jsdom media stub', () => {
+  it('matches no media query, as on a narrow screen', () => {
+    expect(window.matchMedia('(min-width: 640px)').matches).toBe(false)
+  })
+})
