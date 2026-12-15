@@ -499,6 +499,89 @@ describe('importEmail from MJML', () => {
   })
 })
 
+describe('importEmail from MJML that isn’t tidy XML', () => {
+  const column = (body: string) =>
+    mjml(`<mj-section><mj-column>${body}</mj-column></mj-section>`)
+
+  it.each([
+    [
+      'a > inside a quoted attribute',
+      '<mj-divider css-class="a>b" /><mj-text>Doors 7pm</mj-text>',
+      [{ type: 'horizontalRule' }, paragraph(text('Doors 7pm'))]
+    ],
+    [
+      'a quote inside an unquoted attribute',
+      '<mj-text css-class=don\'t>Doors 7pm</mj-text><mj-spacer height="40px" /><mj-divider />',
+      [
+        paragraph(text('Doors 7pm')),
+        { type: 'spacer', attrs: { height: 40 } },
+        { type: 'horizontalRule' }
+      ]
+    ],
+    [
+      'a quote inside an unquoted attribute, before a quoted one',
+      "<mj-text css-class=don't>Doors 7pm</mj-text><mj-divider /><mj-text css-class='a'>All ages</mj-text>",
+      [
+        paragraph(text('Doors 7pm')),
+        { type: 'horizontalRule' },
+        paragraph(text('All ages'))
+      ]
+    ],
+    [
+      'a < inside its tag',
+      '<mj-divider <mj-spacer height="8px" /><mj-text>Doors 7pm</mj-text>',
+      [{ type: 'horizontalRule' }, paragraph(text('Doors 7pm'))]
+    ]
+  ])('closes a self-closed element by %s', (_, body, expected) => {
+    expect(blocks(column(body))).toEqual(expected)
+  })
+
+  it('counts a self-closed mj-table as a table, and reads on past it', () => {
+    const imported = importEmail(
+      column('<mj-table /><mj-text>Doors 7pm</mj-text>')
+    )
+
+    expect(imported.restyled.tables).toBe(1)
+    expect(imported.value.doc.content).toEqual([paragraph(text('Doors 7pm'))])
+  })
+
+  it('reads the rows of an mj-table with a > inside a quoted attribute', () => {
+    const imported = importEmail(
+      column(
+        '<mj-table css-class="a>b"><tr><td>Doors</td><td>7pm</td></tr></mj-table>'
+      )
+    )
+
+    expect(imported.restyled.tables).toBe(1)
+    expect(imported.value.doc.content).toEqual([
+      paragraph(text('Doors')),
+      paragraph(text('7pm'))
+    ])
+  })
+
+  it('reads no table from an element whose name only starts with mj-table', () => {
+    const imported = importEmail(
+      column('<mj-table-x><p>Doors 7pm</p></mj-table-x>')
+    )
+
+    expect(imported.restyled.tables).toBe(0)
+    expect(imported.value.doc.content).toEqual([paragraph(text('Doors 7pm'))])
+  })
+
+  it.each([
+    ['elements that never close', '<mj-- '.repeat(20_000)],
+    ['double-quoted attributes', `<mj-- !="${'" <mj-- !="'.repeat(20_000)}`],
+    ['single-quoted attributes', `<mj-- !='${"' <mj-- !='".repeat(20_000)}`],
+    ['unquoted attributes', `<mj-- !=${'<mj-- !=!'.repeat(20_000)}`]
+  ])('reads %s without stalling', (_, body) => {
+    const start = performance.now()
+
+    importEmail(column(body))
+
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+})
+
 describe('importEmail from HTML', () => {
   const crusader = `<!DOCTYPE html><html><head><title>Promo</title>
     <style>td { font-family: Arial }</style></head>

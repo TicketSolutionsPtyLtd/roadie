@@ -1,3 +1,8 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { isClientModule } from './check-server-entries.mjs'
@@ -16,4 +21,30 @@ describe('isClientModule', () => {
   ])('classifies %j as %s', (source, expected) => {
     expect(isClientModule(source)).toBe(expected)
   })
+})
+
+describe('check-server-entries', () => {
+  it.skipIf(process.platform === 'win32')(
+    'runs when it is started through a symlink',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'check-server-entries-'))
+      try {
+        const link = join(dir, 'check.mjs')
+        symlinkSync(
+          fileURLToPath(new URL('check-server-entries.mjs', import.meta.url)),
+          link
+        )
+
+        const run = spawnSync(process.execPath, [link], {
+          cwd: fileURLToPath(new URL('..', import.meta.url)),
+          encoding: 'utf8'
+        })
+
+        expect(run.stderr).toContain('--conditions=react-server')
+        expect(run.status).toBe(1)
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+  )
 })

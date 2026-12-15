@@ -62,7 +62,7 @@ export function isClientModule(source) {
   )
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
   const root = pathToFileURL(`${process.cwd()}/`)
   const pkg = JSON.parse(readFileSync(new URL('package.json', root), 'utf8'))
 

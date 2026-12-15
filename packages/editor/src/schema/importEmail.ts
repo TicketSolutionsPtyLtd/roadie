@@ -474,28 +474,26 @@ function asHtml(mjml: string) {
     if (next !== '>' && next !== '/' && !(next && /\s/.test(next))) continue
     let j = afterName
     let closed = false
+    // A quote opens a value only straight after `=`, and only if it closes.
+    let atValue = false
     while (j < mjml.length) {
       const ch = mjml[j]!
-      if (ch === '"' || ch === "'") {
-        const endQuote = mjml.indexOf(ch, j + 1)
-        if (endQuote < 0) {
-          j = mjml.length
-          break
-        }
+      const endQuote =
+        atValue && (ch === '"' || ch === "'") ? mjml.indexOf(ch, j + 1) : -1
+      if (endQuote >= 0) {
         j = endQuote + 1
-      } else if (ch === '<') {
-        break
-      } else if (ch === '>') {
+        atValue = false
+        continue
+      }
+      if (ch === '>') {
         closed = true
         break
-      } else {
-        j += 1
       }
+      if (ch === '=') atValue = true
+      else if (!/\s/.test(ch)) atValue = false
+      j += 1
     }
-    if (!closed) {
-      open.lastIndex = j
-      continue
-    }
+    if (!closed) break
     const isTable = tag.toLowerCase() === 'mj-table'
     if (j > afterName && mjml[j - 1] === '/') {
       const attrs = mjml.slice(afterName, j - 1).trimEnd()
