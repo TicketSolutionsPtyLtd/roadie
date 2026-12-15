@@ -9,6 +9,7 @@ tags:
   - vitest
   - vite
   - terser
+  - jsdom
   - snapshots
 ---
 
@@ -47,3 +48,20 @@ package across that line can hit the same error.
 Make the optional peer resolvable everywhere: add `terser` to the root
 `devDependencies` at the version the lockfile already holds, then run
 `pnpm install`. Every importer gets the same `vite`, and Vitest dedupes.
+
+## The same split from `jsdom`
+
+`jsdom` is an optional peer of Vitest itself, and a version bump splits it the
+same way. Dependabot bumped `jsdom` in the six packages that declare it. Core,
+editor, lint-plugin, `testing/browser`, and `testing/frames` don't declare it,
+so the lockfile kept their Vitest on the old `jsdom`
+([#1223](https://github.com/TicketSolutionsPtyLtd/roadie/pull/1223)).
+
+The symptom there is a type error, not a snapshot error. The testing packages
+loaded Vitest from one copy and `@vitest/browser-playwright` from the other, so
+its type augmentations missed: `Property 'page' does not exist on type
+'BrowserCommandContext'` in `check`'s typecheck.
+
+The fix is the same: `jsdom` is in the root `devDependencies`, so every
+importer that doesn't declare it resolves the root's, and Dependabot bumps the
+root with the rest. Keep it at the version the packages declare.
