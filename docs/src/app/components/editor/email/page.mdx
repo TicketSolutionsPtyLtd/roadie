@@ -1086,8 +1086,9 @@ render(<HtmlEmail />)
 - **Safe preview.** The preview is a sandboxed frame, so it runs none of the
   email's scripts and submits none of its forms.
 - **Warnings.** A script, an event handler such as `onclick`, or a
-  `javascript:` link shows a warning in `Field.ErrorText`, since mail clients
-  won't run them either.
+  `javascript:`, `vbscript:`, or `data:` link shows a warning in
+  `Field.ErrorText`, since mail clients won't run them either. An `<img>` with
+  a `data:` PNG, JPEG, GIF, or other raster image as its `src` shows none.
 - **No rewriting.** The field never changes the HTML. The sending app's
   sanitiser stays the gate.
 

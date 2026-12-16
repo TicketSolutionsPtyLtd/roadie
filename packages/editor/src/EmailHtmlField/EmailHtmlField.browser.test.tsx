@@ -216,6 +216,12 @@ describe('EmailHtmlField', () => {
       ['a script', '<script src="https://example.com/a.js"></script>'],
       ['an onclick attribute', '<a href="#" onClick="track()">Tickets</a>'],
       ['a javascript: link', '<a href=" JavaScript:alert(1)">Tickets</a>'],
+      ['a vbscript: link', '<a href="vbscript:msgbox(1)">Tickets</a>'],
+      [
+        'a data: link',
+        '<iframe src="data:text/html,<script>a()</script>"></iframe>'
+      ],
+      ['a data: link', '<img src="data:image/svg+xml,<svg onload=a()>">'],
       [
         'a script, onload and onerror attributes and a javascript: link',
         '<script></script><body onload="a()"><img onerror="b()"><a href="javascript:c()">x</a>'
@@ -273,6 +279,10 @@ describe('EmailHtmlField', () => {
       [
         'attributes named like a handler that aren’t one',
         '<table><tr><td one="1" only="x" on="y" onboarding-step="2">x</td></tr></table>'
+      ],
+      [
+        'a raster data: image',
+        '<img src="data:image/png;base64,iVBORw0KGgo=" alt="">'
       ]
     ])('shows none for %s', async (_, html) => {
       render(

@@ -149,7 +149,7 @@ const numberText = (text: string) =>
     .replace(/^between\s(.+)\sand\s/, '$1-')
     .replace(/\sand\s/, '-')
     // "5 6" stays two numbers, never 56.
-    .replace(/(?<!\d)\s+|\s+(?!\d)/g, '')
+    .replace(/(?<!\d)\s|\s(?!\d)/g, '')
 
 /** Lower case with no apostrophes, so "isnt" reads as "isn't" and "isn’t" do. */
 const plain = (word: string) => word.toLowerCase().replace(/['’]/g, '')

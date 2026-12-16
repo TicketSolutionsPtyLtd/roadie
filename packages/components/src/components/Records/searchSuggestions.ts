@@ -547,7 +547,7 @@ export function valueHint(
   }
   const first = readNumber(
     field,
-    typed.replace(/\s*(?:-|\.\.|to|and)$/i, ''),
+    typed.replace(/(?:-|\.\.|to|and)$/i, '').trimEnd(),
     context
   )
   if (first?.operator === 'eq') {

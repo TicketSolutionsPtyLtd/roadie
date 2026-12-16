@@ -273,12 +273,9 @@ describe('renderEmail', () => {
       ].map(([, align]) => align)
       expect(aligns).toEqual(['left', 'center', 'right'])
       expect(
-        html.match(
-          new RegExp(
-            `<a\\s+href="${tickets}" target="_blank"\\s*>\\s*<img`,
-            'g'
-          )
-        )
+        [
+          ...html.matchAll(/<a\s+href="([^"]+)" target="_blank"\s*>\s*<img/g)
+        ].filter(([, href]) => href === tickets)
       ).toHaveLength(3)
     })
 

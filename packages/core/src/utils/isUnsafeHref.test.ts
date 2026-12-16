@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { isUnsafeHref } from './index'
+import { isUnsafeHref, unsafeHrefScheme } from './index'
 import { isUnsafeImageSrc } from './isUnsafeHref'
 
 const unsafe = [
@@ -57,6 +57,21 @@ describe('isUnsafeHref', () => {
 
   it.each(safe)('lets %j through', (href) => {
     expect(isUnsafeHref(href)).toBe(false)
+  })
+})
+
+describe('unsafeHrefScheme', () => {
+  it.each([
+    [' JavaScript:alert(1)', 'javascript:'],
+    ['java\tscr\nipt:alert(1)', 'javascript:'],
+    ['DATA:text/html,x', 'data:'],
+    ['\x1f \tvbscript:msgbox(1)', 'vbscript:'],
+    ['blob:https://x.test/uuid', 'blob:'],
+    ['\x00f\til\ne:///etc/passwd', 'file:'],
+    ['https://x.test', null],
+    ['java script:a()', null]
+  ] as const)('reads %j as %j', (href, scheme) => {
+    expect(unsafeHrefScheme(href)).toBe(scheme)
   })
 })
 
