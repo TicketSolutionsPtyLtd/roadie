@@ -1,5 +1,16 @@
 # @oztix/roadie-core
 
+## 2.15.0
+
+### Minor Changes
+
+- 035b9d5: Add `unsafeHrefScheme` to `@oztix/roadie-core/utils`. It returns the unsafe protocol (`javascript:`, `data:`, `vbscript:`, `blob:`, or `file:`) an `href` uses after stripping the control and whitespace characters browsers ignore, or `null` when the protocol is safe.
+
+### Patch Changes
+
+- 035b9d5: Avoid super-linear regular expression backtracking in record query parsing, `Records.Search` range hints, `EmailPreviewFrame` dark simulation, merge tag normalisation, and `importEmail`, and warn on `vbscript:` and non-raster `data:` URLs in `EmailHtmlField`.
+- c7b4f82: Dependency patch and minor updates: tailwind-merge 3.7.3 in core, @tanstack/charts and @tanstack/react-charts 1.5.0 in charts, @tanstack/react-virtual 3.14.34 in components, Tiptap 3.35.2 in the editor, and focus-trap 8.2.6 in widgets. `cn()` picks up tailwind-merge's merge fixes, such as `mask-circle` and `mask-ellipse` replacing each other and `--spacing()` arbitrary values counting as lengths, and grows by about 520 B brotli, which every small subpath that uses it carries. The charts root and `./dashboard-view` grow by about 6 KB brotli with @tanstack/charts 1.5.0. No peer range changes in these.
+
 ## 2.14.0
 
 ### Minor Changes
