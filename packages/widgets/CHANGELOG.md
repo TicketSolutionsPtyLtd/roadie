@@ -1,5 +1,16 @@
 # @oztix/roadie-widgets
 
+## 3.8.2
+
+### Patch Changes
+
+- c7b4f82: Dependency patch and minor updates: tailwind-merge 3.7.3 in core, @tanstack/charts and @tanstack/react-charts 1.5.0 in charts, @tanstack/react-virtual 3.14.34 in components, Tiptap 3.35.2 in the editor, and focus-trap 8.2.6 in widgets. `cn()` picks up tailwind-merge's merge fixes, such as `mask-circle` and `mask-ellipse` replacing each other and `--spacing()` arbitrary values counting as lengths, and grows by about 520 B brotli, which every small subpath that uses it carries. The charts root and `./dashboard-view` grow by about 6 KB brotli with @tanstack/charts 1.5.0. No peer range changes in these.
+- 8fc199f: Update the `motion` peer range to allow 15 (`^12.0.0 || ^13.0.0 || ^14.0.0 || ^15.0.0`), and build and test the cart against motion 15.0.2. An app that moves to motion 15 carries about 4 to 6.6 KB more brotli in the React and Vue cart drawer and the React cart contents; an app that stays on 12 to 14 is unchanged.
+- Updated dependencies [035b9d5]
+- Updated dependencies [c7b4f82]
+- Updated dependencies [035b9d5]
+  - @oztix/roadie-core@2.15.0
+
 ## 3.8.1
 
 ### Patch Changes
