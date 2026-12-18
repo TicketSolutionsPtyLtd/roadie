@@ -14,7 +14,7 @@ const LIVE = 'inert-live'
 
 const ran = (id: string, name: string) => `window.__ran.push('${id} ${name}')`
 
-// Everything a page could run or load, each naming itself.
+// What a live parse would run or request, each part naming itself.
 const HOSTILE = [
   `<script>${ran(PARSED, 'script')}</script>`,
   `<script src="/${PARSED}-script.js"></script>`,
@@ -35,21 +35,29 @@ const HOSTILE = [
   '<p>Doors 7pm</p>'
 ].join('')
 
+const MJML = (html: string) =>
+  `<mjml><mj-body><mj-section><mj-column><mj-text>${html}</mj-text></mj-column></mj-section></mj-body></mjml>`
+
 const requested = (id: string) =>
   performance
     .getEntriesByType('resource')
     .map((entry) => entry.name)
     .filter((name) => name.includes(id))
 
-// An image in the page does load and run its handler. Waiting for it gives
-// anything the parse started the time to show, and proves both checks can fail.
+let probes = 0
+
+// An image in the page does load and run its handler, so both checks can fail.
+// It's requested after the read, so its wait covers an image the read started.
 async function liveImage() {
+  // A new address each time, as an engine may not ask twice for a failed image.
+  probes += 1
+  const src = `/${LIVE}-${probes}.png`
   const live = document.createElement('div')
   live.dataset.probe = ''
-  live.innerHTML = `<img src="/${LIVE}-img.png" onerror="${ran(LIVE, 'img onerror')}">`
+  live.innerHTML = `<img src="${src}" onerror="${ran(LIVE, 'img onerror')}">`
   document.body.append(live)
   await expect.poll(() => window.__ran).toContain(`${LIVE} img onerror`)
-  await expect.poll(() => requested(LIVE)).toHaveLength(1)
+  await expect.poll(() => requested(src)).toHaveLength(1)
 }
 
 afterEach(() => {
@@ -61,7 +69,8 @@ describe('reading HTML', () => {
   it.each([
     ['htmlWarning', (html: string) => htmlWarning(html)],
     ['htmlToEditorValue', (html: string) => htmlToEditorValue(html, 'rich')],
-    ['importEmail', (html: string) => importEmail(html)]
+    ['importEmail', (html: string) => importEmail(html)],
+    ['importEmail on MJML', (html: string) => importEmail(MJML(html))]
   ])('%s runs and loads nothing in the HTML', async (_name, read) => {
     window.__ran = []
     // The runner's own modules fill the buffer, and a full one records nothing.
