@@ -148,14 +148,14 @@
     "@testing-library/react": "16.3.3",
     "@testing-library/vue": "8.1.0",
     "@types/node": "26.6.12",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "@vitejs/plugin-vue": "6.1.1",
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "@vue/test-utils": "2.6.0",
-    "jsdom": "31.2.0",
+    "jsdom": "31.3.0",
     "motion": "15.0.2",
     "playwright": "1.66.0",
     "react": "19.3.1",
@@ -163,10 +163,10 @@
     "react-focus-lock": "2.13.7",
     "tsdown": "0.23.10",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2",
     "vue": "3.5.47",
-    "vue-tsc": "3.4.1"
+    "vue-tsc": "3.4.3"
   },
   "turbo": {
     "build": {
