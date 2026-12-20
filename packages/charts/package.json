@@ -155,8 +155,8 @@
   ],
   "dependencies": {
     "@oztix/roadie-core": "workspace:*",
-    "@tanstack/charts": "1.5.0",
-    "@tanstack/react-charts": "1.5.0"
+    "@tanstack/charts": "1.5.1",
+    "@tanstack/react-charts": "1.5.1"
   },
   "peerDependencies": {
     "@oztix/roadie-components": "workspace:^",
@@ -177,18 +177,18 @@
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "26.6.12",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/browser-playwright": "5.1.2",
     "axe-core": "4.14.1",
     "babel-plugin-react-compiler": "1.0.0",
-    "jsdom": "31.2.0",
+    "jsdom": "31.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "size-limit": "14.3.0",
     "tsdown": "0.23.10",
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   },
   "turbo": {
