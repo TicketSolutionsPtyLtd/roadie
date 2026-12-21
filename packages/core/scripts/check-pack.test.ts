@@ -1,3 +1,14 @@
+import { spawnSync } from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { packProblems } from './check-pack.mjs'
@@ -139,4 +150,42 @@ describe('packProblems', () => {
     const exports = exportEntries({ './internal': './src/internal.js' })
     expect(packProblems([], read, exports, ['src/internal.js'])).toEqual([])
   })
+})
+
+describe('check-pack', () => {
+  it.skipIf(process.platform === 'win32')(
+    'runs when it is started through a symlink',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'check-pack-'))
+      try {
+        const pkg = join(dir, 'pkg')
+        mkdirSync(pkg)
+        writeFileSync(
+          join(pkg, 'package.json'),
+          JSON.stringify({
+            name: 'fixture',
+            version: '0.0.0',
+            files: ['index.js'],
+            exports: { '.': './index.js' }
+          })
+        )
+        writeFileSync(join(pkg, 'index.js'), 'export {}\n')
+        const link = join(dir, 'check.mjs')
+        symlinkSync(
+          fileURLToPath(new URL('check-pack.mjs', import.meta.url)),
+          link
+        )
+
+        const run = spawnSync(process.execPath, [link], {
+          cwd: pkg,
+          encoding: 'utf8'
+        })
+
+        expect(run.stdout).toContain('include every export')
+        expect(run.status).toBe(0)
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+  )
 })

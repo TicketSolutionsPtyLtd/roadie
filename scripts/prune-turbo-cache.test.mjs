@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 import { pruneTurboCache } from './prune-turbo-cache.mjs'
 
@@ -113,4 +123,35 @@ describe('pruneTurboCache', () => {
     pruneTurboCache({ ...f, now: NOW, maxBytes: 950 })
     assert.deepEqual(f.hashes(), ['bbbb'])
   })
+})
+
+describe('prune-turbo-cache', () => {
+  it(
+    'runs when it is started through a symlink',
+    { skip: process.platform === 'win32' },
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'prune-turbo-run-'))
+      try {
+        const link = join(dir, 'prune.mjs')
+        symlinkSync(
+          fileURLToPath(new URL('prune-turbo-cache.mjs', import.meta.url)),
+          link
+        )
+        const env = { ...process.env }
+        delete env.GITHUB_OUTPUT
+
+        const run = spawnSync(process.execPath, [link], {
+          cwd: dir,
+          env,
+          encoding: 'utf8'
+        })
+
+        assert.match(run.stdout, /^Turbo cache: 0 entries/)
+        assert.ok(existsSync(join(dir, '.turbo/cache-access.json')))
+        assert.equal(run.status, 0)
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    }
+  )
 })

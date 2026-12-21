@@ -14,7 +14,6 @@ import {
   writeFileSync
 } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const ENTRY = /^([0-9a-f]+)(?:\.tar\.zst|-meta\.json|-manifest\.json)$/
@@ -98,7 +97,7 @@ export function pruneTurboCache({
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const result = pruneTurboCache({
     cacheDir: '.turbo/cache',
     accessFile: '.turbo/cache-access.json',
