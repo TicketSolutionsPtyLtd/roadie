@@ -395,6 +395,42 @@ describe('Editor setting patterns', () => {
     expect(screen.queryByRole('dialog', { name: 'Choose events' })).toBe(null)
   })
 
+  it('shows the settings, not a step, when a new value moves the block and back', async () => {
+    const props = { 'aria-label': LABEL, extensions: [featured] }
+    const { rerender } = render(<Editor {...props} value={pageWith({})} />)
+    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await userEvent.keyboard('{End}{ArrowDown}{Enter}')
+    const drawer = await screen.findByRole('dialog', {
+      name: 'Featured events settings'
+    })
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: 'Choose events' })
+    )
+    await pickerOpened()
+
+    const moved = pageWith({})
+    moved.doc.content!.unshift({
+      type: 'paragraph',
+      attrs: { blockId: 'ages' },
+      content: [{ type: 'text', text: 'All ages' }]
+    })
+    rerender(<Editor {...props} value={moved} />)
+    await screen.findByText('All ages')
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Featured events settings' })
+    ).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Choose events' })).toBe(null)
+
+    // Back where the step opened, it stays the settings.
+    rerender(<Editor {...props} value={pageWith({})} />)
+    await waitFor(() => expect(screen.queryByText('All ages')).toBe(null))
+    expect(
+      screen.getByRole('dialog', { name: 'Featured events settings' })
+    ).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Choose events' })).toBe(null)
+  })
+
   it('goes back to the settings on Escape, keeping the drawer open', async () => {
     const { drawer } = await openSettings()
     await userEvent.click(
