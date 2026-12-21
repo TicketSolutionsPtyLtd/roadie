@@ -128,9 +128,11 @@ test.
 - Replaced: when the diff replaces an implementation (a rewrite, a swap to a
   library or platform API, or one helper taking over from two), list the old
   one's branches from `git show origin/<base>:<file>`: each condition, early
-  return, fallback, and error path. Each needs a test that covers it or a
-  mutation check showing the new code still handles it. A branch that the new
-  code drops on purpose goes in the PR body's Decisions.
+  return, fallback, and error path. Each needs a test that covers it, even
+  where the old code had none, or a mutation check (below) showing an
+  existing test fails when the new code's handling of it breaks. A branch the
+  new code drops on purpose needs a line under the PR body's Decisions;
+  without one, raise it as a judgement call (step 3).
 
 Mutation-check every place a new prop or branch acts, not just one (both
 Start and End, every click of a pager), plus every new class or style rule
