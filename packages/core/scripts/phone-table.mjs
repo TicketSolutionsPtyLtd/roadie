@@ -1,7 +1,6 @@
 import { Metadata } from 'libphonenumber-js/core'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { pathToFileURL } from 'node:url'
 
 // Writes src/phone/table.ts from libphonenumber-js, so the library itself never ships; rerun it after a bump.
 const require = createRequire(import.meta.url)
@@ -110,7 +109,7 @@ export function phoneTableSource() {
   ].join('\n')
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (import.meta.main) {
   writeFileSync(
     new URL('../src/phone/table.ts', import.meta.url),
     phoneTableSource()

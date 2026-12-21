@@ -5,7 +5,18 @@ import {
   parsePhoneNumberWithError
 } from 'libphonenumber-js/max'
 import examples from 'libphonenumber-js/mobile/examples'
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { formatPhone, parsePhone, phoneCountries } from '../src/phone'
@@ -108,5 +119,45 @@ describe('against libphonenumber', () => {
       expect(formatPhone(e164)).toBe(parsed.formatInternational())
       expect(formatPhone(e164, 'national')).toBe(parsed.formatNational())
     }
+  )
+})
+
+describe('phone-table', () => {
+  it.skipIf(process.platform === 'win32')(
+    'runs when it is started through a symlink',
+    () => {
+      // A copy in its own tree, so the run writes there, not over src/phone/table.ts.
+      const dir = mkdtempSync(join(tmpdir(), 'phone-table-'))
+      try {
+        mkdirSync(join(dir, 'scripts'))
+        mkdirSync(join(dir, 'src/phone'), { recursive: true })
+        const script = join(dir, 'scripts/phone-table.mjs')
+        copyFileSync(
+          fileURLToPath(new URL('phone-table.mjs', import.meta.url)),
+          script
+        )
+        symlinkSync(
+          fileURLToPath(new URL('../node_modules', import.meta.url)),
+          join(dir, 'node_modules')
+        )
+        const link = join(dir, 'phone-table.mjs')
+        symlinkSync(script, link)
+
+        const run = spawnSync(process.execPath, [link], { encoding: 'utf8' })
+
+        expect(run.stderr).toBe('')
+        // The committed table is what phoneTableSource() gives, as the first test checks.
+        expect(readFileSync(join(dir, 'src/phone/table.ts'), 'utf8')).toBe(
+          readFileSync(
+            new URL('../src/phone/table.ts', import.meta.url),
+            'utf8'
+          )
+        )
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    },
+    // A child Node builds the table: about 0.6s idle, over 7s on a loaded machine.
+    30_000
   )
 })
