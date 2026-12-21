@@ -44,7 +44,7 @@
     "lint-staged": "17.7.0",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",
-    "playwright": "1.66.0",
+    "playwright": "1.66.1",
     "rolldown": "1.5.1",
     "terser": "5.51.4",
     "turbo": "2.11.17",
