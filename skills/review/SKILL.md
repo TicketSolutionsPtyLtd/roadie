@@ -100,9 +100,9 @@ Then check each claim the diff makes in a changeset, docs page, or code
 comment (a fix, a size, a speed, "every", "never", "only") against a value
 you measure or a test that fails without it. Name the command or test that
 backs it. A claim with neither is a finding: measure it, add the test, or
-narrow the words. Hold the diff to its own claims only. A docs-only diff that
-describes older code is checked against that code, not asked to add tests
-for it.
+narrow the words. A claim about code the diff doesn't change, as in a
+docs-only diff, is checked against that code as above, not asked for a new
+test.
 
 **Test quality.** Every test must be able to fail for a real defect.
 
