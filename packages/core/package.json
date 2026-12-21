@@ -145,14 +145,14 @@
     "chokidar-cli": "3.0.0",
     "github-slugger": "2.0.0",
     "jscodeshift": "17.4.1",
-    "libphonenumber-js": "1.13.18",
-    "playwright": "1.66.0",
+    "libphonenumber-js": "1.13.19",
+    "playwright": "1.66.1",
     "react-docgen-typescript": "2.4.0",
     "size-limit": "14.3.0",
     "tailwindcss": "4.3.5",
     "tsdown": "0.23.10",
     "typescript": "npm:@typescript/typescript6@6.0.2",
-    "vite": "8.4.2",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   },
   "size-limit": [
