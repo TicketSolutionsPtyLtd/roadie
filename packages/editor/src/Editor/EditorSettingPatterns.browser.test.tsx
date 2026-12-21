@@ -4,8 +4,16 @@ import {
   TicketIcon
 } from '@phosphor-icons/react'
 import { render, screen, waitFor, within } from '@testing-library/react'
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi
+} from 'vitest'
+import { userEvent, page as viewport } from 'vitest/browser'
 
 import { pickMenuItem } from '@oztix/roadie-browser-testing'
 import { recordFields } from '@oztix/roadie-core/records'
@@ -331,13 +339,94 @@ describe('Editor setting patterns', () => {
     )
     await pickerOpened()
 
-    // Another block closes the drawer, as it has no settings.
-    await userEvent.click(screen.getByText('Doors 7pm'))
+    // Another block closes the drawer, as it has no settings. On its text,
+    // where the browser places the caret, and away from openSettings' click,
+    // which ProseMirror would pair with this one as a double-click.
+    await userEvent.click(screen.getByText('Doors 7pm'), {
+      position: { x: 4, y: 12 }
+    })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBe(null))
     await userEvent.keyboard('{End}{ArrowDown}{Enter}')
 
     expect(
       await screen.findByRole('dialog', { name: 'Featured events settings' })
+    ).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Choose events' })).toBe(null)
+  })
+
+  it('opens the settings, not a step, after a click away from the page closes them', async () => {
+    const { drawer } = await openSettings()
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: 'Choose events' })
+    )
+    await pickerOpened()
+
+    // The body's padding, beside the editor.
+    await userEvent.click(document.body, { position: { x: 8, y: 8 } })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBe(null))
+    await userEvent.keyboard('{Enter}')
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Featured events settings' })
+    ).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Choose events' })).toBe(null)
+  })
+
+  it('opens the phone sheet on the settings, not a step left open', async () => {
+    await viewport.viewport(390, 700)
+    onTestFinished(() => viewport.viewport(1280, 800))
+    const { drawer } = await openSettings()
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: 'Choose events' })
+    )
+    await pickerOpened()
+
+    // A tap above the sheet, on the page, closes it.
+    await userEvent.click(document.body, { position: { x: 4, y: 4 } })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBe(null))
+    await userEvent.click(screen.getByText('Doors 7pm'), {
+      position: { x: 4, y: 12 }
+    })
+    await userEvent.keyboard('{End}{ArrowDown}{Enter}')
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Featured events settings' })
+    ).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Choose events' })).toBe(null)
+  })
+
+  it('shows the settings, not a step, when a new value moves the block and back', async () => {
+    const props = { 'aria-label': LABEL, extensions: [featured] }
+    const { rerender } = render(<Editor {...props} value={pageWith({})} />)
+    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await userEvent.keyboard('{End}{ArrowDown}{Enter}')
+    const drawer = await screen.findByRole('dialog', {
+      name: 'Featured events settings'
+    })
+    await userEvent.click(
+      within(drawer).getByRole('button', { name: 'Choose events' })
+    )
+    await pickerOpened()
+
+    const moved = pageWith({})
+    moved.doc.content!.unshift({
+      type: 'paragraph',
+      attrs: { blockId: 'ages' },
+      content: [{ type: 'text', text: 'All ages' }]
+    })
+    rerender(<Editor {...props} value={moved} />)
+    await screen.findByText('All ages')
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Featured events settings' })
+    ).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Choose events' })).toBe(null)
+
+    // Back where the step opened, it stays the settings.
+    rerender(<Editor {...props} value={pageWith({})} />)
+    await waitFor(() => expect(screen.queryByText('All ages')).toBe(null))
+    expect(
+      screen.getByRole('dialog', { name: 'Featured events settings' })
     ).toBeVisible()
     expect(screen.queryByRole('dialog', { name: 'Choose events' })).toBe(null)
   })
