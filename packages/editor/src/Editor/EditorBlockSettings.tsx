@@ -273,10 +273,17 @@ export function EditorBlockSettings({
   const [step, setStep] = useState<{ from: number; view: SettingsView } | null>(
     null
   )
-  // Closed, or on another block, it's dropped, so the settings open as
-  // themselves next time rather than on a step left with stale picks.
-  if (step && (!open || step.from !== from)) setStep(null)
-  const view = step && open && step.from === from ? step.view : null
+  // Dropped as it opens again, or moves to another block, so the settings
+  // open as themselves rather than on a step left with stale picks. It stays
+  // while the drawer closes: dropping it then takes away its focused Back,
+  // and the drawer pulls focus back in from the block just clicked.
+  const [wasOpen, setWasOpen] = useState(open)
+  if (open !== wasOpen) {
+    setWasOpen(open)
+    if (open && step) setStep(null)
+  }
+  if (step && open && step.from !== from) setStep(null)
+  const view = step && (!open || step.from === from) ? step.view : null
   // A step hides what held focus, so its Back takes it.
   const backRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {

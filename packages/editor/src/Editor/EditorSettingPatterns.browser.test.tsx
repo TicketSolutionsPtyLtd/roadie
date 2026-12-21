@@ -331,8 +331,13 @@ describe('Editor setting patterns', () => {
     )
     await pickerOpened()
 
-    // Another block closes the drawer, as it has no settings.
-    await userEvent.click(screen.getByText('Doors 7pm'))
+    // Another block closes the drawer, as it has no settings. Away from
+    // where openSettings clicked: ProseMirror takes a second click within
+    // 10px and 500ms of the last as a double-click, leaving the caret to the
+    // browser while the drawer's focus trap still holds, so it's lost.
+    await userEvent.click(screen.getByText('Doors 7pm'), {
+      position: { x: 4, y: 12 }
+    })
     await waitFor(() => expect(screen.queryByRole('dialog')).toBe(null))
     await userEvent.keyboard('{End}{ArrowDown}{Enter}')
 
