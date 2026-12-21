@@ -4,14 +4,15 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-const ARGV_1 = /\bargv\s*(?:\[\s*1\s*\]|\.at\(\s*1\s*\))/
-const SELF = /\bimport\.meta\.(?:url|filename)\b|\b__filename\b/
+const ARGV_1 = /\bargv\s*(?:(?:\?\.)?\s*\[\s*1\s*\]|\??\.\s*at\(\s*1\s*\))/
+const SELF = /\bimport\.meta\.(?:url|filename|dirname)\b|\b__(?:file|dir)name\b/
 // Code here has no semicolons, so a statement also ends where the next begins.
 const STATEMENT_END =
-  /[;{}]|\n\s*\n|\n(?=\s*(?:const|let|var|if|export|import|function|return|await)\b)/
+  /[;}]|(?<!\$)\{|\n\s*\n|\n(?=\s*(?:const|let|var|if|export|import|function|return|await)\b)/
 
 function selfEntryChecks(source) {
   const found = []
@@ -38,7 +39,12 @@ describe('selfEntryChecks', () => {
     'if (process.argv.at(1) === import.meta.filename) {',
     'if (path.resolve(process.argv[1]) === __filename) main()',
     'if (\n  process.argv[1] ===\n  fileURLToPath(import.meta.url)\n) {',
-    'const isMain =\n  import.meta.url ===\n  pathToFileURL(process.argv.at(1)).href'
+    'const isMain =\n  import.meta.url ===\n  pathToFileURL(process.argv.at(1)).href',
+    'if (process.argv?.[1] === fileURLToPath(import.meta.url)) {',
+    'if (process.argv?.at(1) === import.meta.filename) {',
+    'if (import.meta.url === `file://${process.argv[1]}`) {',
+    "if (process.argv[1] === join(import.meta.dirname, 'build.mjs')) {",
+    "if (process.argv[1] === path.join(__dirname, 'build.js')) main()"
   ]
   for (const source of flagged) {
     it(`flags ${JSON.stringify(source)}`, () => {
@@ -81,6 +87,7 @@ describe('tracked scripts', () => {
         '*.js',
         '*.mjs',
         '*.cjs',
+        '*.jsx',
         '*.ts',
         '*.mts',
         '*.cts',
@@ -94,9 +101,11 @@ describe('tracked scripts', () => {
     const hits = files.flatMap((file) => {
       let source
       try {
-        source = readFileSync(new URL(file, `file://${root}/`), 'utf8')
-      } catch {
-        return []
+        source = readFileSync(join(root, file), 'utf8')
+      } catch (error) {
+        // Deleted in the working tree but not yet staged.
+        if (error.code === 'ENOENT') return []
+        throw error
       }
       return selfEntryChecks(source).map((line) => `${file}:${line}`)
     })
