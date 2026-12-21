@@ -146,12 +146,18 @@ describe('phone-table', () => {
         const run = spawnSync(process.execPath, [link], { encoding: 'utf8' })
 
         expect(run.stderr).toBe('')
+        // The committed table is what phoneTableSource() gives, as the first test checks.
         expect(readFileSync(join(dir, 'src/phone/table.ts'), 'utf8')).toBe(
-          phoneTableSource()
+          readFileSync(
+            new URL('../src/phone/table.ts', import.meta.url),
+            'utf8'
+          )
         )
       } finally {
         rmSync(dir, { recursive: true, force: true })
       }
-    }
+    },
+    // A child Node builds the table: about 0.6s idle, over 7s on a loaded machine.
+    30_000
   )
 })

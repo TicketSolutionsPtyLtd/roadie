@@ -186,6 +186,8 @@ describe('check-pack', () => {
       } finally {
         rmSync(dir, { recursive: true, force: true })
       }
-    }
+    },
+    // A child Node runs `pnpm pack`, which takes seconds on a loaded machine.
+    30_000
   )
 })
