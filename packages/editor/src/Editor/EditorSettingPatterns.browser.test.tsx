@@ -331,10 +331,9 @@ describe('Editor setting patterns', () => {
     )
     await pickerOpened()
 
-    // Another block closes the drawer, as it has no settings. Away from
-    // where openSettings clicked: ProseMirror takes a second click within
-    // 10px and 500ms of the last as a double-click, leaving the caret to the
-    // browser while the drawer's focus trap still holds, so it's lost.
+    // Another block closes the drawer, as it has no settings. On its text,
+    // where the browser places the caret, and away from openSettings' click,
+    // which ProseMirror would pair with this one as a double-click.
     await userEvent.click(screen.getByText('Doors 7pm'), {
       position: { x: 4, y: 12 }
     })
