@@ -61,6 +61,16 @@ describe('keepsLocks', () => {
     expect(keepsLocks(doc(...before), doc(...after))).toBe(false)
   })
 
+  it('refuses a misplaced lock beside a frozen block that holds a lock', () => {
+    const frozen = section({ lock: 'all' }, p('Legal', { lock: 'all' }))
+    expect(
+      keepsLocks(
+        doc(frozen, p('Hi', { lock: 'remove' }), section({}, p('a'))),
+        doc(frozen, section({}, p('Hi', { lock: 'remove' }), p('a')))
+      )
+    ).toBe(false)
+  })
+
   it('lets a doc whose locks were already misplaced change', () => {
     const misplaced = section({}, p('a', { lock: 'all' }))
     expect(

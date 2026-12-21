@@ -4,7 +4,13 @@ import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
 
 import { Lock } from '../schema/emailPreset'
-import { type EditorLock, lockOf } from '../schema/lock'
+import {
+  type EditorLock,
+  type LockPlace,
+  childPlace,
+  lockHolds,
+  lockOf
+} from '../schema/lock'
 
 /**
  * Set on a transaction that loads a whole value, such as a new `value` from
@@ -70,20 +76,25 @@ const sameRule = (a: PMNode, b: PMNode) =>
   JSON.stringify(b.attrs.showWhen ?? null)
 
 /**
- * Whether every lock sits where `migrate` keeps it: on a top-level block, or
- * `all` inside a top-level `remove` block. One anywhere else would be dropped
- * when the value next loads.
+ * Whether every lock sits where it holds (`lockHolds`). One anywhere else
+ * would be dropped when the value next loads. Nothing inside a frozen block
+ * can change, so it isn't read.
  */
 function locksPlaced(doc: PMNode) {
+  const placedIn = (node: PMNode, place: LockPlace): boolean => {
+    const lock = lockAt(node)
+    if (lock && !lockHolds(lock, place)) return false
+    if (lock === 'all') return true
+    const inside = childPlace(place, lock)
+    let placed = true
+    node.forEach((child) => {
+      placed &&= placedIn(child, inside)
+    })
+    return placed
+  }
   let placed = true
   doc.forEach((block) => {
-    const outer = lockAt(block)
-    if (!placed || outer === 'all') return
-    block.descendants((node) => {
-      const lock = lockAt(node)
-      if (lock && (outer !== 'remove' || lock !== 'all')) placed = false
-      return placed && lock !== 'all'
-    })
+    placed &&= placedIn(block, 'top')
   })
   return placed
 }

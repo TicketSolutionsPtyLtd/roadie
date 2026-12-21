@@ -37,36 +37,47 @@ function withoutLock(node: JSONContent): JSONContent {
   return Object.keys(attrs).length > 0 ? { ...kept, attrs } : kept
 }
 
-// `inside` is the lock of the top-level block holding the node.
-function placed(node: JSONContent, inside: EditorLock | 'none'): JSONContent {
+/**
+ * Where a block sits, for whether its lock holds: at the top level, inside a
+ * top-level `remove` block with no frozen block between, or anywhere else.
+ */
+export type LockPlace = 'top' | 'inRemove' | 'elsewhere'
+
+/**
+ * Whether a lock holds where it sits: any lock on a top-level block, and
+ * `all` on a block inside a top-level `remove` block. A lock inside an
+ * unlocked or frozen block could be lost or hidden by a change to that block.
+ */
+export const lockHolds = (
+  lock: EditorLock | undefined,
+  place: LockPlace
+): boolean =>
+  lock !== undefined &&
+  (place === 'top' || (place === 'inRemove' && lock === 'all'))
+
+/** Where the children of a block with `lock`, sitting at `place`, sit. */
+export function childPlace(
+  place: LockPlace,
+  lock: EditorLock | undefined
+): LockPlace {
+  if (place === 'top') return lock === 'remove' ? 'inRemove' : 'elsewhere'
+  if (place === 'inRemove') return lock === 'all' ? 'elsewhere' : 'inRemove'
+  return 'elsewhere'
+}
+
+function placed(node: JSONContent, place: LockPlace): JSONContent {
   const lock = lockOf(node.attrs?.lock)
-  const keeps = inside === 'remove' ? lock === 'all' : false
-  const kept = keeps ? node : withoutLock(node)
-  const within = keeps ? 'all' : inside === 'remove' ? 'remove' : 'none'
+  const kept = lockHolds(lock, place) ? node : withoutLock(node)
+  const inside = childPlace(place, lock)
   return node.content
-    ? { ...kept, content: node.content.map((child) => placed(child, within)) }
+    ? { ...kept, content: node.content.map((child) => placed(child, inside)) }
     : kept
 }
 
-/**
- * Keeps a lock only where it holds: on a top-level block, and `all` on a
- * block inside a top-level `remove` block. A lock inside an unlocked block
- * could be lost or hidden by a change to that block, so it's dropped.
- */
+/** Keeps a lock only where it holds, as `lockHolds` says. */
 export function placedLocks(doc: JSONContent): JSONContent {
   return {
     ...doc,
-    content: doc.content?.map((block) => {
-      const lock = lockOf(block.attrs?.lock)
-      const kept = lock ? block : withoutLock(block)
-      return kept.content
-        ? {
-            ...kept,
-            content: kept.content.map((child) =>
-              placed(child, lock === 'remove' ? 'remove' : 'none')
-            )
-          }
-        : kept
-    })
+    content: doc.content?.map((block) => placed(block, 'top'))
   }
 }
