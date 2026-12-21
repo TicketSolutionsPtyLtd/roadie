@@ -96,6 +96,14 @@ links. Open the source each claim describes and run what you can. A claim
 the code doesn't bear out is a finding, with the file and line that
 disagree.
 
+Then check each claim the diff makes in a changeset, docs page, or code
+comment (a fix, a size, a speed, "every", "never", "only") against a value
+you measure or a test that fails without it. Name the command or test that
+backs it. A claim with neither is a finding: measure it, add the test, or
+narrow the words. A claim about code the diff doesn't change, as in a
+docs-only diff, is checked against that code as above, not asked for a new
+test.
+
 **Test quality.** Every test must be able to fail for a real defect.
 
 - Tautological: asserts a constant equals itself or recomputes the
@@ -117,6 +125,14 @@ disagree.
   2px" passes at 0).
 - Missing: a bug-hunt fix or new branch of behaviour with no test that
   fails without it.
+- Replaced: when the diff replaces an implementation (a rewrite, a swap to a
+  library or platform API, or one helper taking over from two), list the old
+  one's branches from `git show origin/<base>:<file>`: each condition, early
+  return, fallback, and error path. Each needs a test that covers it, even
+  where the old code had none, or a mutation check (below) showing an
+  existing test fails when the new code's handling of it breaks. A branch the
+  new code drops on purpose needs a line under the PR body's Decisions;
+  without one, raise it as a judgement call (step 3).
 
 Mutation-check every place a new prop or branch acts, not just one (both
 Start and End, every click of a pager), plus every new class or style rule
