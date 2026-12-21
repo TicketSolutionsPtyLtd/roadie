@@ -1,5 +1,13 @@
 # roadie-skills
 
+## 0.7.2
+
+### Patch Changes
+
+- 8fc199f: `/roadie:migrate` runs its codemods with jscodeshift 17.4.1, the version their tests use.
+- 981cb0b: The release skill says a release note card that opens an automatic card's page under another title fails the docs build.
+- c12dd19: `/roadie:review` checks each claim in a changeset, docs page, or comment against a measured value or a test, and asks for a test or mutation check on each branch of an implementation the diff replaces.
+
 ## 0.7.1
 
 ### Patch Changes
