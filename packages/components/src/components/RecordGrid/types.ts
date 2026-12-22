@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { RecordCellContext } from '../Records/types'
+import type { RecordCellContext, RecordImageRatio } from '../Records/types'
 
 /** One part of a card: a field's key, or the key with how to show it. */
 export type GridPartOption<Row extends object = Record<string, unknown>> =
@@ -13,14 +13,27 @@ export type GridPartOption<Row extends object = Record<string, unknown>> =
       cell?: (context: RecordCellContext<Row>) => ReactNode
     }
 
+/** A card's banner: a part, with its shape. */
+export type GridImageOption<Row extends object = Record<string, unknown>> =
+  | (keyof Row & string)
+  | (Exclude<GridPartOption<Row>, string> & {
+      /**
+       * The banner's shape: `video` is 16:9, `square` 1:1, `portrait` 9:16 and
+       * `wide` 21:9. An image of another shape fills it, cropped at its edges.
+       *
+       * @default 'video'
+       */
+      ratio?: RecordImageRatio
+    })
+
 /** Which field each part of a card shows. */
 export type GridLayoutConfig<Row extends object = Record<string, unknown>> = {
   /** Names the record and carries its link. */
   title: GridPartOption<Row>
   /** Under the title. */
   description?: GridPartOption<Row>
-  /** A 16:9 banner across the card's top, from an image URL. */
-  image?: GridPartOption<Row>
+  /** A banner across the card's top, from an image URL: 16:9 unless it sets a `ratio`. */
+  image?: GridImageOption<Row>
   /** Beside the title, such as an avatar. */
   leading?: GridPartOption<Row>
   /** At the end of the title, or over the banner, such as a status. */
