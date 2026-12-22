@@ -296,10 +296,11 @@ function GroupedList({
   useSurface(stickyTop === undefined ? noList : listRef)
   const { before, count } = useMemo(() => rowsBefore(shown), [shown])
   // Titles always render, so headings lead anywhere in the list. Cards size to
-  // their content, so only rows of one height can stand in for the rest.
+  // their content, so only rows of one height can stand in for the rest. A
+  // calendar's agenda has no scroller to take focus from a row that leaves.
   const rowWindow = useGroupedWindow(
     listRef,
-    count > VIRTUALISE_AFTER && shared.layout === 'list',
+    headings && count > VIRTUALISE_AFTER && shared.layout === 'list',
     shown
   )
   const leaf: GroupLeaf = (group, titleId) =>
