@@ -89,9 +89,9 @@ export type DateRangePickerProps = Omit<
   required?: boolean
   /**
    * Submits the first day with a form under this name, as an ISO date, or a
-   * date-time at `minute` granularity. A relative range submits the dates it
-   * stands for today. One with no whole dates, such as `'upcoming'` or the
-   * last 2 hours, submits an empty value.
+   * date-time with its offset when it has a time at `minute` granularity. A
+   * relative range submits the dates it stands for today. One with no whole
+   * dates, such as `'upcoming'` or the last 2 hours, submits an empty value.
    */
   startName?: string
   /** Submits the last day under this name, as `startName` does the first. */

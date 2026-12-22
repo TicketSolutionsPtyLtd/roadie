@@ -126,7 +126,9 @@ Wrap it in [Field](/components/field). The label names the button, the helper te
 
 #### In a form
 
-`startName` and `endName` submit the first and last day with a form, as ISO dates, or as date-times at `minute` granularity. A relative range submits the dates it stands for today, so save the value from `onValueChange` instead when it should keep moving. A range with no whole dates, such as `upcoming` or the last 2 hours, submits empty values, as does no range. `form` takes the id of a form the picker sits outside.
+`startName` and `endName` submit the first and last day with a form, as ISO dates. At `minute` granularity, an end with a time submits a date-time with its offset. A relative range submits the dates it stands for today, so save the value from `onValueChange` instead when it should keep moving. A range with no whole dates, such as `upcoming` or the last 2 hours, submits empty values, as does no range. `form` takes the id of a form the picker sits outside.
+
+A server-rendered page doesn't know today until it hydrates, so a relative range submits empty values before then. Pass `today` to submit its dates from the start. The browser doesn't check `required` on submit, so check for empty dates in your own handler.
 
 ```tsx-live-noinline
 function Report() {
@@ -182,7 +184,7 @@ render(<Toolbar />)
 
 ### Date style
 
-`dateStyle` sets how the range's dates read on the button and in the Start and End fields. `long` adds the weekday, and `full` spells it out. It takes the styles in [Date and time](/foundations/date-and-time).
+`dateStyle` sets how the range's dates read on the button and in the Start and End fields. `long` adds the weekday, and `full` spells it out. Both can cut short on a narrow button, and `full` in the fields on a narrow screen, so give them room. `medium`, the default, `long`, and `full` read as in [Date and time](/foundations/date-and-time).
 
 ```tsx-live
 <DateRangePicker aria-label='Sales period' dateStyle='long' defaultValue={{ start: '2026-10-01', end: '2026-10-04' }} />
@@ -272,5 +274,6 @@ render(<Toolbar />)
 - Two [Tabs](/components/tabs), Periods and Calendar, switch what the drawer shows. It opens on Periods when the value is a preset, and on Calendar otherwise. Periods is a [List](/components/list) with a row for each preset, its dates beside it, under its group's heading. The chosen row has `aria-current` and a check.
 - Calendar has Start and End at the top, then months that scroll under a pinned row of weekdays, filling the width. The field marked in accent is the end the next tapped day sets: End while only a start is chosen, otherwise Start, which begins a new range. Tap End to move only the end, or Start to move only the start. An aimed end or start moves alone, even where it puts the end before the start or breaks `min` or `max`, and the End field says why.
 - With `commit='apply'`, Clear and Apply stay in view at the drawer's foot. Close, `Escape`, a tap outside or a swipe down closes it, and with `commit='apply'` drops the changes, as Cancel does in the popover.
+- With `startName` or `endName`, hidden inputs submit the dates, so a form never receives the formatted text. A disabled picker submits nothing.
 
 <PropsDefinitions component='DateRangePicker' />
