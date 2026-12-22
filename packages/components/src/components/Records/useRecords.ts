@@ -559,8 +559,8 @@ export function useRecordsState<Row extends object>({
 
   // A new page size starts over, as pages asked for at the old one would block it.
   const requestKey = useMemo(
-    () => JSON.stringify([resolvedQuery, shownIds]),
-    [resolvedQuery, shownIds]
+    () => JSON.stringify([resolvedQuery, shownIds, view.entity]),
+    [resolvedQuery, shownIds, view.entity]
   )
   const key = `${requestKey}@${position.pageSize}`
   const range = useRangeLoading<Row>({
@@ -569,6 +569,7 @@ export function useRecordsState<Row extends object>({
       ((rows) =>
         loadRange({
           version: RECORDS_REQUEST_VERSION,
+          ...(view.entity && { entity: view.entity }),
           query: resolvedQuery,
           ...(shownIds && { ids: shownIds }),
           ...rows
@@ -693,11 +694,21 @@ export function useRecordsState<Row extends object>({
     useMemo<RecordsRequest>(
       () => ({
         version: RECORDS_REQUEST_VERSION,
+        ...(view.entity && { entity: view.entity }),
         query: resolvedQuery,
         ...(shownIds && { ids: shownIds }),
         ...(server && !ranged && !dateWindow && { page, pageSize })
       }),
-      [resolvedQuery, shownIds, server, ranged, dateWindow, page, pageSize]
+      [
+        view.entity,
+        resolvedQuery,
+        shownIds,
+        server,
+        ranged,
+        dateWindow,
+        page,
+        pageSize
+      ]
     )
   )
   // Hydration renders the server's UTC and clockless request first.

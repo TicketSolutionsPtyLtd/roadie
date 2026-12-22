@@ -446,13 +446,14 @@ resolved at a moment, with the page's scope first, under a version. Relative
 dates arrive fixed, so the server needs no calendar rules, and "this weekend"
 means the same there as in the browser. `onRequestChange` hands it over,
 `useRecords` holds it as `records.request`, every action gets it as `request`,
-and `toRecordsRequest(query, fields, { now, timeZone, scope }, paging)` builds
+and `toRecordsRequest(query, fields, { now, timeZone, scope, entity }, paging)` builds
 one anywhere else. POST it as JSON. The view from [Views](#views), on its first
 page at 11:30pm on a Friday in Melbourne, is this request:
 
 ```json
 {
   "version": 1,
+  "entity": "events",
   "query": {
     "search": "lampshade",
     "filters": [
@@ -496,6 +497,7 @@ page at 11:30pm on a Friday in Melbourne, is this request:
 | Key                | Holds                                                                                                                                                                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `version`          | 1, `RECORDS_REQUEST_VERSION`. Reject a version the server doesn't know. It changes only when an existing key's meaning does.                                                                                                                |
+| `entity`           | What the records are, from the view's `entity`, so one endpoint can serve several lists. Left out when the view names none. Check it against a list you hold, never use it as an index name.                                                                                                  |
 | `query.search`     | The search text, for the fields marked `searchable`.                                                                                                                                                                                        |
 | `query.filters`    | The chips in order, ANDed. A date filter becomes `overlaps` with a `range`: `dates` compares calendar dates, the venue's for event and access fields, and `instants` compares epoch milliseconds. Ends are inclusive and null is open. Every other filter is as the view holds it. |
 | `query.sort`       | The sort, in order.                                                                                                                                                                                                                         |
@@ -544,6 +546,7 @@ sees.
 public sealed record RecordsRequest(
     int Version,
     RecordsQuery Query,
+    string? Entity = null,
     int? Page = null,
     int? PageSize = null,
     int? Start = null,

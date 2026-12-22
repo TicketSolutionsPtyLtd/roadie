@@ -1267,7 +1267,7 @@ const response = await client.index('events').search(q, params)
 const page = { rows: response.hits, rowCount: response.totalHits }
 ```
 
-To build a request away from the table, as for a link or a scheduled export, call `toRecordsRequest(view.query, fields, { now, timeZone, scope }, position)` from `@oztix/roadie-core/records`. It throws for a filter on a field the list doesn't have, where the table skips it, so check a stored view with `validateRecordView` first.
+To build a request away from the table, as for a link or a scheduled export, call `toRecordsRequest(view.query, fields, { now, timeZone, scope, entity: view.entity }, position)` from `@oztix/roadie-core/records`. It throws for a filter on a field the list doesn't have, where the table skips it, so check a stored view with `validateRecordView` first.
 
 ### Range loading
 
