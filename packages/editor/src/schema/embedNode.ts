@@ -1,4 +1,5 @@
 import { Node } from '@tiptap/core'
+import type { NodeType, ResolvedPos } from '@tiptap/pm/model'
 
 import type { EmbedValue } from './embed'
 import { type EmbedAttrs, isTextRecord } from './embedAttrs'
@@ -19,6 +20,21 @@ function readParams(element: HTMLElement) {
   } catch {
     return null
   }
+}
+
+/**
+ * Whether `type` can go somewhere around `$from` without leaving what holds
+ * it. A table cell takes no embed, and `insertContent` would split the table
+ * to make one fit.
+ */
+function fitsHere($from: ResolvedPos, type: NodeType) {
+  for (let depth = $from.depth; depth >= 0; depth--) {
+    const node = $from.node(depth)
+    const index = $from.indexAfter(depth)
+    if (node.canReplaceWith(index, index, type)) return true
+    if (node.type.spec.isolating) return false
+  }
+  return false
 }
 
 export const Embed = Node.create({
@@ -60,7 +76,8 @@ export const Embed = Node.create({
     return {
       setEmbed:
         ({ provider, id, params }) =>
-        ({ commands }) =>
+        ({ commands, tr }) =>
+          fitsHere(tr.selection.$from, this.type) &&
           commands.insertContent({
             type: this.name,
             attrs: { provider, id, params: params ?? null }
