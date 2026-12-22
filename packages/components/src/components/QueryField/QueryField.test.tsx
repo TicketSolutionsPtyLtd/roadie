@@ -2520,7 +2520,8 @@ describe('QueryField asking for suggestions', () => {
     await typeInto('v')
     suggest.mockClear()
     await userEvent.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    // Not that the list has gone, which waits for its exit to finish.
+    expect(input()).toHaveAttribute('aria-expanded', 'false')
     await userEvent.keyboard('{ArrowDown}')
     expect(suggest.mock.calls).toEqual([['v']])
   })
