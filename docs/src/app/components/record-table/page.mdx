@@ -482,7 +482,7 @@ const fields = [
   }
 ]
 const column = tableColumns(fields)
-const columns = [column.field('reference'), column.field('event')]
+const columns = [column.field('reference'), column.field('event', { narrow: 'description' })]
 const settlements = [
   { id: 's1', reference: 'S-1041', event: 'e1' },
   { id: 's2', reference: 'S-1042', event: 'e2' },
