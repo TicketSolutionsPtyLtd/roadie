@@ -313,14 +313,15 @@ describe('an outlined button in dark mode', () => {
       </Card>
     )
     const target = screen.getByRole('link', { name: 'Weekly Pass' })
-    const fill = () =>
-      getComputedStyle(target).getPropertyValue('--emphasis-fill-hover')
     const plain = document.createElement('div')
     plain.className = 'emphasis-normal'
     document.body.append(plain)
     onTestFinished(() => plain.remove())
-    expect(fill()).toBe(
-      getComputedStyle(plain).getPropertyValue('--emphasis-fill-hover')
-    )
+    for (const state of ['hover', 'active']) {
+      const fill = `--emphasis-fill-${state}`
+      expect(getComputedStyle(target).getPropertyValue(fill), state).toBe(
+        getComputedStyle(plain).getPropertyValue(fill)
+      )
+    }
   })
 })
