@@ -1,6 +1,7 @@
 import { StrictMode, useLayoutEffect, useMemo, useRef } from 'react'
 
-import { act, renderHook } from '@testing-library/react'
+import { act, render, renderHook } from '@testing-library/react'
+import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type {
@@ -192,6 +193,41 @@ describe('useRecords range mode', () => {
     await act(async () => result.current.range!.show(40, 60))
     expect(result.current.range!.total).toBe(70)
   })
+
+  it.each<[string, RecordFilter[], boolean]>([
+    ['keeps its cells with no filter on a date', [perth], true],
+    [
+      'starts over with a filter on a date',
+      [{ field: 'starts', operator: 'on', value: '2026-11-18' }],
+      false
+    ]
+  ])(
+    '%s, as the zone moves from UTC to the viewer’s',
+    async (_, filters, kept) => {
+      const keys: string[] = []
+      function Probe() {
+        const { range } = useRecordsState({
+          fields: showFields,
+          getRowId: (row: TestShow) => row.id,
+          defaultView: { query: { filters } },
+          loadRange: () => new Promise<RecordsRangeResult<TestShow>>(() => {})
+        })
+        keys.push(range!.key)
+        return null
+      }
+      vi.spyOn(
+        Intl.DateTimeFormat.prototype,
+        'resolvedOptions'
+      ).mockReturnValue({
+        ...new Intl.DateTimeFormat().resolvedOptions(),
+        timeZone: 'Australia/Perth'
+      })
+      const container = document.createElement('div')
+      container.innerHTML = renderToString(<Probe />)
+      render(<Probe />, { container, hydrate: true })
+      expect(new Set(keys).size === 1).toBe(kept)
+    }
+  )
 
   it('asks for ranges of the page size', async () => {
     const loadRange = vi.fn(async (_: RecordsRangeRequest) => ({
