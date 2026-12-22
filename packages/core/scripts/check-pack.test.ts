@@ -57,14 +57,17 @@ describe('packProblems', () => {
       'dist/node_modules/.pnpm/axe-core@4.14.0/node_modules/axe-core/axe.js',
       'axe-core'
     ],
-    ['dist/node_modules/@vitest/spy/dist/index.js', '@vitest/spy']
-  ])('flags %s as part of a test library', (file, library) => {
+    ['dist/node_modules/@vitest/spy/dist/index.js', '@vitest/spy'],
+    ['dist/node_modules/jsdom/lib/api.js', 'jsdom'],
+    ['dist/node_modules/playwright/index.js', 'playwright'],
+    ['dist/node_modules/@oztix/roadie-frames/index.js', '@oztix/roadie-frames']
+  ])('flags %s, which no build inlines on purpose', (file, library) => {
     expect(packProblems([file], read)).toEqual([
-      `${file} is from ${library}, a test library`
+      `${file} is from ${library}, which isn't in INLINED`
     ])
   })
 
-  it('names each test library once, with how many files it adds', () => {
+  it('names each dependency once, with how many files it adds', () => {
     const lib =
       'dist/node_modules/.pnpm/aria-query@5.3.0/node_modules/aria-query/lib'
     expect(
@@ -73,31 +76,31 @@ describe('packProblems', () => {
         read
       )
     ).toEqual([
-      `${lib}/index.js and 2 more are from aria-query, a test library`
+      `${lib}/index.js and 2 more are from aria-query, which isn't in INLINED`
     ])
   })
 
-  it("counts a test library's own map as one of its files, unread", () => {
+  it("counts a dependency's own map as one of its files, unread", () => {
     const lib = 'dist/node_modules/aria-query/lib'
     expect(
       packProblems([`${lib}/index.js`, `${lib}/index.js.map`], read)
     ).toEqual([
-      `${lib}/index.js and 1 more are from aria-query, a test library`
+      `${lib}/index.js and 1 more are from aria-query, which isn't in INLINED`
     ])
   })
 
   it.each([
     'dist/node_modules/.pnpm/@atlaskit+pragmatic-drag-and-drop@1.7.7/node_modules/@atlaskit/pragmatic-drag-and-drop/dist/esm/index.js',
-    'dist/node_modules/aria-query-builder/index.js',
+    'dist/node_modules/raf-schd/dist/raf-schd.esm.js',
     'dist/aria-query/index.js',
     'dist/vitest/index.js'
-  ])('ships %s, which is no test library', (file) => {
+  ])('ships %s', (file) => {
     expect(packProblems([file], read)).toEqual([])
   })
 
-  it('flags a bundle whose map names a test library', () => {
+  it('flags a bundle whose map names a dependency it should not inline', () => {
     expect(packProblems(['dist/e.js.map'], read)).toEqual([
-      'dist/e.js.map bundles test libraries: aria-query, @testing-library/dom'
+      "dist/e.js.map inlines aria-query, @testing-library/dom, which isn't in INLINED"
     ])
   })
 

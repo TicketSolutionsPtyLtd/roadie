@@ -18,12 +18,28 @@ describe('shimCommand', () => {
       shimCommand('pnpm', [...args, 'say "hi"', '--filter=docs^...'], 'win32'),
       {
         command:
-          'pnpm exec vitest --project "browser (*)" "src/a b.ts" "say \\"hi\\"" "--filter=docs^..."',
+          'pnpm exec vitest --project "browser (*)" "src/a b.ts" "say ""hi""" "--filter=docs^..."',
         args: [],
         shell: true
       }
     )
   })
+
+  for (const [arg, quoted] of [
+    ['a"b&c', '"a""b&c"'],
+    ['%PATH%', '""^%"PATH"^%""'],
+    ['100% "sure" & done', '"100"^%" ""sure"" & done"'],
+    ['a b\\', '"a b\\\\"'],
+    ['a\\"b', '"a\\\\""b"'],
+    ['c:\\%x', '"c:\\\\"^%"x"']
+  ]) {
+    test(`keeps ${arg} one argument on Windows`, () => {
+      assert.equal(
+        shimCommand('pnpm', [arg], 'win32').command,
+        `pnpm ${quoted}`
+      )
+    })
+  }
 })
 
 // A limit below zero keeps the load over it, on Windows too, where it reads 0.

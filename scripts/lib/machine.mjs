@@ -62,6 +62,15 @@ export const isWindows = process.platform === 'win32'
 
 const SAFE_FOR_CMD = /^[\w./:=@,+-]+$/
 
+// A doubled quote keeps cmd in quotes, and the program reads it as one. cmd
+// expands %NAME% even in quotes, so each % sits outside them behind a caret.
+// The program reads a backslash before a quote as escaping it, so those double.
+const forCmd = (arg) =>
+  `"${arg.replace(/(\\*)(["%]|$)/g, (_, slashes, char) => {
+    if (char === '"') return `${slashes}${slashes}""`
+    return slashes + slashes + (char && '"^%"')
+  })}"`
+
 /**
  * How to start a package manager such as pnpm or npm. Windows reaches it
  * through a .cmd shim, which Node runs only in a shell, so it gets one command
@@ -69,9 +78,7 @@ const SAFE_FOR_CMD = /^[\w./:=@,+-]+$/
  */
 export function shimCommand(command, args, platform = process.platform) {
   if (platform !== 'win32') return { command, args, shell: false }
-  const quoted = args.map((arg) =>
-    SAFE_FOR_CMD.test(arg) ? arg : `"${arg.replaceAll('"', '\\"')}"`
-  )
+  const quoted = args.map((arg) => (SAFE_FOR_CMD.test(arg) ? arg : forCmd(arg)))
   return { command: [command, ...quoted].join(' '), args: [], shell: true }
 }
 
