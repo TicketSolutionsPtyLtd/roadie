@@ -493,6 +493,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
         data={testShows(6)}
         fields={fields}
         defaultView={{ layout: { type: 'list', groupBy: ['city'] } }}
+        // One of the two shows is on the next page, and still counts.
+        defaultPosition={{ pageSize: 1 }}
       />
     )
     expect(screen.getByText('Brisbane venues, 2 shows')).toBeVisible()
