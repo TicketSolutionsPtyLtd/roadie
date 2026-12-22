@@ -7,21 +7,36 @@ export const checkboxVariants = cva(
       emphasis: {
         subtler: 'gap-2 rounded-lg px-1.5 emphasis-subtler is-interactive',
         normal:
-          'justify-between gap-3 rounded-xl p-4 emphasis-normal is-interactive has-[:checked]:bg-[var(--color-accent-2)] has-[:checked]:border-[var(--color-accent-9)] is-focus-ring-within'
+          'justify-between gap-3 rounded-xl p-4 emphasis-normal is-interactive is-focus-ring-within'
       },
       size: {
         sm: '',
         md: '',
         lg: ''
-      }
+      },
+      // Read with data-invalid on the same element, which the ring reads too.
+      invalid: { true: '', false: '' }
     },
     compoundVariants: [
+      {
+        emphasis: 'normal',
+        invalid: false,
+        className:
+          'has-[:checked]:bg-[var(--color-accent-2)] has-[:checked]:border-[var(--color-accent-9)]'
+      },
+      {
+        emphasis: 'normal',
+        invalid: true,
+        className:
+          'data-[invalid]:bg-[var(--color-danger-2)] data-[invalid]:border-[var(--color-danger-9)]'
+      },
       { emphasis: 'subtler', size: 'sm', className: 'py-0.5' },
       { emphasis: 'subtler', size: ['md', 'lg'], className: 'py-1' }
     ],
     defaultVariants: {
       emphasis: 'subtler',
-      size: 'md'
+      size: 'md',
+      invalid: false
     }
   }
 )

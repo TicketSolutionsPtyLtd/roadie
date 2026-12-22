@@ -1,5 +1,13 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished
+} from 'vitest'
 
 import { useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 
@@ -160,6 +168,54 @@ describe('Checkbox colour', () => {
     expect(
       getComputedStyle(screen.getByRole('checkbox', { name: 'Rock' })).boxShadow
     ).toContain('inset')
+  })
+})
+
+describe('Checkbox invalid card', () => {
+  const card = (name: string) =>
+    screen
+      .getByRole('checkbox', { name })
+      .closest<HTMLElement>('[data-slot=checkbox]')!
+
+  it.each(['light', 'dark'])(
+    'gives an invalid card a danger border and tint, ticked or empty, in %s mode',
+    (mode) => {
+      document.documentElement.classList.toggle('dark', mode === 'dark')
+      onTestFinished(() => document.documentElement.classList.remove('dark'))
+      render(
+        <>
+          <span
+            data-testid='danger'
+            className='border border-[var(--color-danger-9)] bg-[var(--color-danger-2)]'
+          />
+          <Checkbox emphasis='normal' label='Empty' invalid />
+          <Checkbox emphasis='normal' label='Ticked' invalid defaultChecked />
+          <Checkbox emphasis='normal' label='Valid' defaultChecked />
+        </>
+      )
+      const danger = getComputedStyle(screen.getByTestId('danger'))
+      for (const name of ['Empty', 'Ticked']) {
+        const style = getComputedStyle(card(name))
+        expect(style.borderColor).toBe(danger.borderColor)
+        expect(style.backgroundColor).toBe(danger.backgroundColor)
+      }
+      const valid = getComputedStyle(card('Valid'))
+      expect(valid.borderColor).not.toBe(danger.borderColor)
+      expect(valid.backgroundColor).not.toBe(danger.backgroundColor)
+    }
+  )
+
+  it('rings an invalid card in danger, as an invalid field does', async () => {
+    render(
+      <>
+        <input className='is-interactive-field' aria-invalid='true' />
+        <Checkbox emphasis='normal' label='Agree' invalid defaultChecked />
+      </>
+    )
+    screen.getByRole('checkbox', { name: 'Agree' }).focus()
+    expect(getComputedStyle(card('Agree')).outlineColor).toBe(
+      getComputedStyle(screen.getByRole('textbox')).outlineColor
+    )
   })
 })
 
