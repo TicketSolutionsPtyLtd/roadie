@@ -103,9 +103,11 @@ export function useGroupRows(
     end: Math.max(0, FIRST_ROWS - before)
   }))
   const measure = useCallback<Measure>(() => {
-    const box = ref.current?.getBoundingClientRect()
-    // A collapsed group has no box. It keeps its rows for when it opens.
-    if (!box?.height) return undefined
+    const list = ref.current
+    // A closed group still measures its full height. It keeps its rows for when it opens.
+    if (!list || list.closest('details:not([open])')) return undefined
+    const box = list.getBoundingClientRect()
+    if (!box.height) return undefined
     const next = rowsNearScreen(box, window.innerHeight, count)
     if (next.start === span.start && next.end === span.end) return undefined
     return () => setSpan(next)

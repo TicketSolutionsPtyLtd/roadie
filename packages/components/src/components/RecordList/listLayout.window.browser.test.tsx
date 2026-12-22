@@ -140,6 +140,20 @@ describe('a long grouped list in a browser', { timeout: 30_000 }, () => {
     await expect.poll(inPage).toBe(true)
   })
 
+  it('renders no more rows in a closed group as the page scrolls past it', async () => {
+    const user = userEvent.setup()
+    render(<LongList />)
+    const onSale = screen.getByRole('list', { name: 'On sale 250' })
+    await user.click(summary('On sale 250'))
+    await expect
+      .poll(() => summary('Sold out 250').getBoundingClientRect().top)
+      .toBeLessThan(300)
+    const kept = [...onSale.children]
+    window.scrollTo(0, 5_000)
+    await expect.poll(inPage).toBe(true)
+    expect([...onSale.children]).toEqual(kept)
+  })
+
   it('windows the innermost of nested groups, in a box of their own', async () => {
     render(
       <LongList
