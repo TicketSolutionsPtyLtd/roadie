@@ -404,6 +404,7 @@
     "dev": "tsdown --watch --log-level warn",
     "test": "vitest run --project jsdom",
     "test:browser": "vitest run --project 'browser*' ${ROADIE_SHARD:+--shard=$ROADIE_SHARD --passWithNoTests}",
+    "test:guards": "vitest run --project 'browser (*)' src/css/hasInvalidation.browser.test.ts src/css/paintCost.browser.test.ts",
     "test:perf": "NODE_ENV=production vitest run --project perf",
     "test:visual:update": "scripts/update-screenshots.sh",
     "test:watch": "vitest --project jsdom",

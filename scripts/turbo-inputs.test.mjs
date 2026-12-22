@@ -126,45 +126,78 @@ describe('docs lint inputs', () => {
   })
 })
 
-// turbo --affected picks packages by the files inside them, so an edit to a
-// root file runs nothing. CI runs every package when one in ROOT_INPUTS
-// changes.
-describe('root files that tasks read', () => {
+// turbo --affected picks a package by the files inside it and the packages it
+// depends on, so an edit to any other file its tasks read misses it. CI runs
+// every package when one in ROOT_INPUTS changes.
+describe('files that tasks read outside their package and its dependencies', () => {
   const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
-  const rootInputs = (job) => {
-    const [, body] = workflow.split(new RegExp(`^  ${job}:\n`, 'm'))
-    return body
-      .split(/^ {2}\S/m)[0]
-      .match(/ROOT_INPUTS: (.+)/)[1]
-      .split(' ')
-  }
+  const jobBody = (job) =>
+    workflow.split(new RegExp(`^  ${job}:\n`, 'm'))[1].split(/^ {2}\S/m)[0]
+  const rootInputs = (job) =>
+    jobBody(job)
+      .match(/ROOT_INPUTS: >-\n((?: {12}.+\n)+)/)[1]
+      .trim()
+      .split(/\s+/)
+  const dryRun = (tasks) =>
+    JSON.parse(
+      execSync(`pnpm exec turbo run ${tasks} --dry=json`, {
+        cwd: root,
+        encoding: 'utf8',
+        maxBuffer: 1024 ** 3,
+        stdio: ['ignore', 'pipe', 'inherit']
+      })
+    ).tasks.filter(
+      ({ task, command }) =>
+        tasks.split(' ').includes(task) && command !== '<NONEXISTENT>'
+    )
   const jobs = { check: 'lint typecheck test', browser: 'test:browser' }
+  const runs = Object.fromEntries(
+    Object.entries(jobs).map(([job, tasks]) => [job, dryRun(tasks)])
+  )
+  const covers = (path) => (file) =>
+    file === path || file.startsWith(`${path}/`)
+  const filesOf = (task) =>
+    Object.keys(task.inputs).map((file) => join(task.directory, file))
 
-  for (const [job, tasks] of Object.entries(jobs)) {
+  const manifests = new Map(
+    globSync(['packages/*', 'testing/*', 'docs', 'skills'], { cwd: root })
+      .filter((dir) => existsSync(join(root, dir, 'package.json')))
+      .map((dir) => {
+        const manifest = JSON.parse(
+          readFileSync(join(root, dir, 'package.json'), 'utf8')
+        )
+        return [manifest.name, { ...manifest, dir }]
+      })
+  )
+  function selectedBy(name, seen = new Set()) {
+    if (seen.has(name) || !manifests.has(name)) return seen
+    seen.add(name)
+    const { dependencies, devDependencies, peerDependencies } =
+      manifests.get(name)
+    for (const dependency of Object.keys({
+      ...dependencies,
+      ...devDependencies,
+      ...peerDependencies
+    })) {
+      selectedBy(dependency, seen)
+    }
+    return seen
+  }
+  const outside = (task) => {
+    const dirs = [...selectedBy(task.package)].map(
+      (name) => manifests.get(name).dir
+    )
+    return filesOf(task).filter(
+      (file) => !dirs.some((dir) => covers(dir)(file))
+    )
+  }
+
+  for (const job of Object.keys(jobs)) {
     it(`are in the ${job} job's ROOT_INPUTS`, () => {
       const listed = rootInputs(job)
-      const run = JSON.parse(
-        execSync(`pnpm exec turbo run ${tasks} --dry=json`, {
-          cwd: root,
-          encoding: 'utf8',
-          maxBuffer: 1024 ** 3,
-          stdio: ['ignore', 'pipe', 'inherit']
-        })
-      ).tasks
-      const covers = (path) => (file) =>
-        file === path || file.startsWith(`${path}/`)
-      const packages = run.map((task) => covers(task.directory))
-      const read = run
-        .filter((task) => tasks.split(' ').includes(task.task))
-        .flatMap((task) =>
-          Object.keys(task.inputs).map((file) => join(task.directory, file))
-        )
-        .filter((file) => !packages.some((holds) => holds(file)))
-
+      const read = [...new Set(runs[job].flatMap(outside))]
       assert.deepEqual(
-        [...new Set(read)].filter(
-          (file) => !listed.some((path) => covers(path)(file))
-        ),
+        read.filter((file) => !listed.some((path) => covers(path)(file))),
         []
       )
       assert.deepEqual(
@@ -174,13 +207,48 @@ describe('root files that tasks read', () => {
     })
   }
 
-  // The changes job skips the browser job on a PR that affects no package, so
-  // its path check has to match these files too.
-  it('start the browser job', () => {
+  // Pooled with typecheck, which hashes them too, a test task could lose them.
+  it('include the root tsconfigs in every typecheck and test task', () => {
+    const missing = [...runs.check, ...runs.browser]
+      .filter(({ task }) => task !== 'lint')
+      .flatMap((task) =>
+        ['tsconfig.base.json', 'tsconfig.react.json']
+          .filter((file) => !filesOf(task).includes(file))
+          .map((file) => `${task.taskId}: ${file}`)
+      )
+    assert.deepEqual(missing, [])
+  })
+
+  // The changes job skips the browser and build jobs on a PR that affects no
+  // package, so its path check has to match these files too.
+  it('start the browser and build jobs', () => {
     const [, pattern] = workflow.match(/grep -qE '(.+)' <<< "\$files"/)
     assert.deepEqual(
       rootInputs('browser').filter((file) => !new RegExp(pattern).test(file)),
       []
+    )
+  })
+
+  it("reach the CSS guards in the source of packages components doesn't depend on", () => {
+    // Reads which packages the sheet scans, not how anything looks.
+    const sheet = readFileSync(
+      // oxlint-disable-next-line roadie/no-css-source-in-jsdom
+      join(root, 'packages/components/vitest.guards.css'),
+      'utf8'
+    )
+    const scanned = [
+      ...sheet.matchAll(/^@(?:source|import) '\.\.\/([\w-]+)\/src/gm)
+    ].map(([, name]) => `packages/${name}/src`)
+    const [guards] = dryRun('test:guards')
+    const hashed = filesOf(guards)
+    assert.ok(scanned.length > 0)
+    assert.deepEqual(
+      scanned.filter((dir) => !hashed.some(covers(dir))),
+      []
+    )
+    assert.match(
+      jobBody('browser'),
+      /run: pnpm turbo test:guards --filter=@oztix\/roadie-components\n/
     )
   })
 })

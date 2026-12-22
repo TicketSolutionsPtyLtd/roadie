@@ -33,11 +33,21 @@
         "$TURBO_ROOT$/packages/{blocks,charts,editor,widgets}/src/**/*.css"
       ]
     },
-    "test:browser": {
+    "test:guards": {
+      "dependsOn": ["^build"],
+      "env": ["ROADIE_BROWSERS"],
+      "passThroughEnv": ["PLAYWRIGHT_*"],
       "inputs": [
-        "$TURBO_EXTENDS$",
+        "src/**/*.{js,jsx,ts,tsx,css,html,svg}",
+        "*.config.{js,mjs,cjs,ts}",
+        "*.css",
+        "package.json",
+        "$TURBO_ROOT$/vitest.browsers.config.ts",
+        "$TURBO_ROOT$/scripts/lib/balance-shards.mjs",
+        "$TURBO_ROOT$/tsconfig.{base,react}.json",
         "$TURBO_ROOT$/packages/{blocks,charts,editor,widgets}/src/**/*.{ts,tsx,css,vue,html,svg}"
-      ]
+      ],
+      "outputs": []
     }
   }
 }

@@ -29,7 +29,13 @@ describe('test:gated stays in step with CI', () => {
         ([, tasks]) => tasks.split(' ').filter((task) => /^test\b/.test(task))
       )
     )
-    assert.deepEqual([...ciTestTasks].sort(), [...CI_SCRIPTS].sort())
+    // test:guards reruns two of test:browser's files, so a gated run has them.
+    assert.deepEqual(
+      [...ciTestTasks].sort(),
+      [...CI_SCRIPTS, 'test:guards'].sort()
+    )
+    assert.deepEqual(projectsIn(components['test:guards']), ['browser (*)'])
+    assert.deepEqual(projectsIn(components['test:browser']), ['browser*'])
   })
 
   test('runs the components projects CI runs, without perf', () => {
