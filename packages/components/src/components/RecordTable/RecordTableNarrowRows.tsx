@@ -299,7 +299,8 @@ function GroupedList({
   // their content, so only rows of one height can stand in for the rest.
   const rowWindow = useGroupedWindow(
     listRef,
-    count > VIRTUALISE_AFTER && shared.layout === 'list'
+    count > VIRTUALISE_AFTER && shared.layout === 'list',
+    shown
   )
   const leaf: GroupLeaf = (group, titleId) =>
     rowWindow ? (

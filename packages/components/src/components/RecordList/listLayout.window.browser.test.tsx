@@ -9,6 +9,7 @@ import {
 
 import { listLayout } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
+import { Pane } from '../Pane'
 import { Records } from '../Records'
 import {
   ShowRecords,
@@ -152,6 +153,47 @@ describe('a long grouped list in a browser', { timeout: 30_000 }, () => {
     window.scrollTo(0, 5_000)
     await expect.poll(inPage).toBe(true)
     expect([...onSale.children]).toEqual(kept)
+  })
+
+  it('fills the screen when content above it in a pane goes', async () => {
+    render(
+      <div style={{ height: 700, display: 'grid' }}>
+        <Pane className='h-full'>
+          <Pane.Body>
+            <div style={{ height: 1500 }} data-testid='above' />
+            <LongList />
+          </Pane.Body>
+        </Pane>
+      </div>
+    )
+    const box = slot('pane-viewport')
+    // Safari has no scroll anchoring, which would hold the rows still.
+    box.style.overflowAnchor = 'none'
+    box.scrollTop = 6_000
+    await expect.poll(() => filled(box.getBoundingClientRect())).toBe(true)
+    // As a banner or a set of filters closes, with no render of the list.
+    screen.getByTestId('above').style.height = '0px'
+    await expect.poll(() => filled(box.getBoundingClientRect())).toBe(true)
+  })
+
+  it('fills the screen when new records move a group, with the list no taller', async () => {
+    // One group shrinks by as many shows as the other grows.
+    const split = (onSale: number) =>
+      shows.map((show, index) => ({
+        ...show,
+        status: index < onSale ? 'on_sale' : 'sold_out'
+      }))
+    const { rerender } = render(
+      <LongList data={split(400)} maxHeight='400px' />
+    )
+    const box = slot('record-list-viewport')
+    // Scroll anchoring would scroll, which measures the groups again.
+    box.style.overflowAnchor = 'none'
+    box.scrollTop = 12_000
+    await expect.poll(() => filled(box.getBoundingClientRect())).toBe(true)
+    rerender(<LongList data={split(100)} maxHeight='400px' />)
+    // Firefox and Safari animate each group to its new height.
+    await expect.poll(() => filled(box.getBoundingClientRect())).toBe(true)
   })
 
   it('windows the innermost of nested groups, in a box of their own', async () => {

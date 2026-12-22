@@ -11,6 +11,8 @@ import {
 
 import { flushSync } from 'react-dom'
 
+import type { RecordGroup } from './groups'
+
 /** Rows rendered past each edge of the screen. */
 const OVERSCAN = 10
 /** The window moves this many rows at a time, so a slow scroll renders once every few rows. */
@@ -54,7 +56,9 @@ export type GroupedWindow = Set<Measure>
  */
 export function useGroupedWindow(
   body: RefObject<HTMLElement | null>,
-  enabled: boolean
+  enabled: boolean,
+  /** The groups in `body`, watched again when they change. */
+  shown: readonly RecordGroup[]
 ): GroupedWindow | undefined {
   const [groups] = useState<GroupedWindow>(() => new Set())
   // After each render, as new records can move a group with no scroll or resize.
@@ -75,16 +79,24 @@ export function useGroupedWindow(
     const options = { capture: true, passive: true }
     document.addEventListener('scroll', update, options)
     window.addEventListener('resize', update)
-    // A group that opens or closes moves the ones below it, frame by frame.
     const observer = new ResizeObserver(update)
-    observer.observe(body.current)
-    observer.observe(document.body)
+    // Content above the list moves it too, resizing a box around them both.
+    for (
+      let box: HTMLElement | null = body.current;
+      box;
+      box = box.parentElement
+    )
+      observer.observe(box)
+    // A group that opens, closes or changes its records moves the ones below it,
+    // frame by frame. Each, as two at once can leave the list's height as it was.
+    for (const item of body.current.querySelectorAll('details'))
+      observer.observe(item)
     return () => {
       document.removeEventListener('scroll', update, options)
       window.removeEventListener('resize', update)
       observer.disconnect()
     }
-  }, [enabled, groups, body])
+  }, [enabled, groups, body, shown])
   return enabled ? groups : undefined
 }
 
