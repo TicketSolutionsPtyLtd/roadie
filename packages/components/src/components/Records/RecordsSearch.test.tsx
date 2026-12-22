@@ -2127,6 +2127,9 @@ describe('filtering by distance', () => {
     await user.keyboard('40 km{Enter}')
     expect(lastView().query.filters).toEqual([circle(40_000)])
     expect(chipLabels()).toEqual(['City is within 40 km of Melbourne'])
+    expect(
+      document.querySelector('[data-slot=query-field-pending-chip]')
+    ).toBeNull()
   })
 
   it('keeps a typed place as the condition changes, and drops a distance', async () => {
@@ -2144,6 +2147,11 @@ describe('filtering by distance', () => {
 
     await under('is near')
     await user.keyboard(' 5 km')
+    await under('is in')
+    expect(input()).toHaveValue('')
+
+    await under('is near')
+    await user.keyboard('melb 5 km')
     await under('is empty')
     expect(input()).toHaveValue('')
     await under('is in')
@@ -2186,16 +2194,18 @@ describe('filtering by distance', () => {
     expect(screen.queryByText(/^Type a place/)).toBeNull()
   })
 
-  it('moves an is in chip to is near without losing it until a circle is taken', async () => {
+  it('moves an is not in chip to is near without losing it until a circle is taken', async () => {
     const { user, lastView, onViewChange } = setup({
       ...near,
       defaultView: {
         query: {
-          filters: [{ field: 'city', operator: 'is', values: ['Melbourne'] }]
+          filters: [
+            { field: 'city', operator: 'is-not', values: ['Melbourne'] }
+          ]
         }
       }
     })
-    await user.click(screen.getByRole('button', { name: /^City is in/ }))
+    await user.click(screen.getByRole('button', { name: /^City is not in/ }))
     await user.click(screen.getByRole('button', { name: 'is near' }))
     expect(
       document.querySelector('[data-slot=query-field-pending-chip]')

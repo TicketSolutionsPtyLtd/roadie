@@ -669,6 +669,8 @@ describe('near a place', () => {
 
   it.each([
     'location:near:-27.4698,153.0251,2500',
+    'location:near:-27.4698,153.0251,2500,Brisbane,Australia',
+    'location:near:-27.4698,190,2500,Brisbane',
     'location:near:-27.4698,153.0251,0,Brisbane',
     'location:near:-27.4698,153.0251,2.5,Brisbane',
     'location:near:-97.4698,153.0251,2500,Brisbane',
@@ -714,12 +716,12 @@ describe('near a place', () => {
         richmond('richmond-nsw', 'sydney', -33.59912)
       ]
     }
-    const detail = (lat: number) =>
+    const detail = (lat: number, lng = 145, label = 'Richmond') =>
       describeRecordFilter(
         {
           field: 'location',
           operator: 'near',
-          value: { lat, lng: 145, meters: 500, label: 'Richmond' }
+          value: { lat, lng, meters: 500, label }
         },
         [listed],
         options
@@ -728,6 +730,19 @@ describe('near a place', () => {
     // As a link holds it, at four places.
     expect(detail(-33.5991)).toBe('Suburb in Sydney')
     expect(detail(-20)).toBeUndefined()
+    expect(detail(-37.82301, 150)).toBeUndefined()
+    expect(detail(-37.82301, 145, 'My house')).toBeUndefined()
+  })
+
+  it('saves a view with its point as a link would hold it', () => {
+    const value = { lat: -27.469812, lng: 153.025149, meters: 1, label: 'x' }
+    const saved = validateRecordView(
+      view([{ field: 'location', operator: 'near', value }]),
+      [near]
+    )
+    expect(saved.ok && saved.view.query.filters[0]).toMatchObject({
+      value: { ...value, lat: -27.4698, lng: 153.0251 }
+    })
   })
 
   it('never writes a point it can’t read as one on the map', () => {
