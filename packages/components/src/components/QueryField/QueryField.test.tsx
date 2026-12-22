@@ -1,4 +1,4 @@
-import { StrictMode, createRef, useState } from 'react'
+import { StrictMode, createRef, startTransition, use, useState } from 'react'
 
 import {
   act,
@@ -2524,5 +2524,56 @@ describe('QueryField asking for suggestions', () => {
     expect(input()).toHaveAttribute('aria-expanded', 'false')
     await userEvent.keyboard('{ArrowDown}')
     expect(suggest.mock.calls).toEqual([['v']])
+  })
+
+  // Shows "ve" in a transition that can't commit until the gate opens.
+  async function holdRender(suggest: QueryFieldProps['suggest']) {
+    const gate = Promise.withResolvers<void>()
+    function Beside({ text }: { text: string }) {
+      if (text === 've') use(gate.promise)
+      return null
+    }
+    function Held() {
+      const [text, setText] = useState('')
+      return (
+        <>
+          <Harness
+            suggest={suggest}
+            inputValue={text}
+            onInputValueChange={setText}
+          />
+          <Beside text={text} />
+          <button onClick={() => startTransition(() => setText('ve'))}>
+            Show later
+          </button>
+        </>
+      )
+    }
+    render(<Held />)
+    await typeInto('v')
+    await act(async () => fireEvent.click(screen.getByText('Show later')))
+    expect(input()).toHaveValue('v')
+    return () => act(async () => gate.resolve())
+  }
+
+  it('asks a server only for text that shows', async () => {
+    const suggest = vi.fn((text: string) => Promise.resolve(suggestFor(text)))
+    const release = await holdRender(suggest)
+    expect(suggest).not.toHaveBeenCalledWith('ve')
+    await release()
+    expect(input()).toHaveValue('ve')
+    expect(suggest.mock.calls.filter(([text]) => text === 've')).toHaveLength(1)
+  })
+
+  it('reports no unhandled rejection for a promise a held render dropped', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    onTestFinished(() => void process.off('unhandledRejection', unhandled))
+    const release = await holdRender((text) =>
+      text === 've' ? Promise.reject(new Error('Offline')) : suggestFor(text)
+    )
+    await release()
+    expect(input()).toHaveValue('ve')
+    expect(unhandled).not.toHaveBeenCalled()
   })
 })

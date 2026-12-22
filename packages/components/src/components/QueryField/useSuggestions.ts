@@ -37,8 +37,8 @@ function isThenable<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
 // function doesn't loop. A new version keeps the step's suggestions meanwhile.
 // An effect asks first. Once `suggest` answers without a promise, the render
 // for each key asks, so the key and its suggestions paint in one render.
-// A `suggest` that fetches stays in the effect, so StrictMode's second render
-// doesn't fetch twice.
+// A `suggest` that fetches stays in the effect, so a render React drops
+// doesn't fetch.
 export function useSuggestions<Value>(
   suggest: Suggest<Value>,
   inputValue: string,
@@ -71,8 +71,11 @@ export function useSuggestions<Value>(
     asked.inputValue !== inputValue
   ) {
     const result = suggest(inputValue)
-    if (isThenable(result)) setAsked({ inputValue, stepKey, promise: result })
-    else {
+    if (isThenable(result)) {
+      // The effect handles a failure, but never runs for a dropped render.
+      result.then(undefined, () => {})
+      setAsked({ inputValue, stepKey, promise: result })
+    } else {
       setAsked({ inputValue, stepKey })
       setSuggestions({ groups: result, inputValue, step, request: 0 })
       if (requested) setRequested(undefined)

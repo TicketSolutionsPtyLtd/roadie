@@ -88,8 +88,9 @@ export type QueryFieldProps<Value = unknown> = {
   onInputValueChange?: (value: string) => void
   /**
    * Suggestions for the text, in the order shown: filters first, then fields.
-   * One that returns them directly is called while rendering, so keep it free
-   * of side effects. One that returns a promise is asked once for each text.
+   * Once it returns them directly, it's called while rendering for the next
+   * text, so keep it free of side effects, such as setting state or fetching.
+   * One that always returns a promise is never called while rendering.
    */
   suggest: (
     inputValue: string
