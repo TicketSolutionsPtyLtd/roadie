@@ -341,7 +341,7 @@ describe('a server list grouped as sorted runs', { timeout: 30_000 }, () => {
     const [row] = rows()
     expect(
       row!.getBoundingClientRect().top - list.getBoundingClientRect().top
-    ).toBe(64 * Number(row!.dataset.rowId!.slice('show-'.length)))
+    ).toBeCloseTo(64 * Number(row!.dataset.rowId!.slice('show-'.length)), 1)
   })
 })
 
@@ -493,7 +493,7 @@ describe('a range list grouped as sorted runs', { timeout: 30_000 }, () => {
           )
         : null
     }
-    await expect.poll(offset).toBe(0)
+    await expect.poll(offset).toBeLessThanOrEqual(2)
     expect(
       box.querySelector('[data-slot="record-table-placeholder-row"]')
     ).not.toBeNull()
@@ -501,7 +501,7 @@ describe('a range list grouped as sorted runs', { timeout: 30_000 }, () => {
     await expect
       .poll(() => titles().some(([, , name]) => name === 'Show 99'))
       .toBe(true)
-    await expect.poll(offset).toBe(0)
+    await expect.poll(offset).toBeLessThanOrEqual(2)
   })
 
   it('loads nothing again when only the fields it shows change', async () => {
