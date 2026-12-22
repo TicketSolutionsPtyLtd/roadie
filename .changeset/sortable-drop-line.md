@@ -1,5 +1,5 @@
 ---
-'@oztix/roadie-components': patch
+'@oztix/roadie-components': minor
 '@oztix/roadie-editor': patch
 ---
 
