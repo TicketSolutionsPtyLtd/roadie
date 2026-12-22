@@ -719,6 +719,8 @@ export function useRecordsState<Row extends object>({
   const servedFacets = countsFacets
     ? ((ranged ? range.facets : undefined) ?? givenFacets ?? lastFacets)
     : undefined
+  // Without the search, so typing doesn't count them all again.
+  const appliedFilters = useEqualValue(applied.resolved.filters)
   const facetCounts = useMemo<FacetCounts>(
     () => ({
       given: servedFacets,
@@ -727,7 +729,7 @@ export function useRecordsState<Row extends object>({
           ? createFacetCounter({
               rows: loaded.rows,
               fields,
-              query: applied.resolved,
+              query: { filters: appliedFilters, timeZone: zone },
               scope: appliedScope.resolved.filters
             })
           : undefined
@@ -740,7 +742,8 @@ export function useRecordsState<Row extends object>({
       shownIds,
       loaded,
       fields,
-      applied,
+      appliedFilters,
+      zone,
       appliedScope
     ]
   )

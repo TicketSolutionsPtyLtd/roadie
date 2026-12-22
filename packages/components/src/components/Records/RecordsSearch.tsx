@@ -434,7 +434,8 @@ export function RecordsSearch({
       // Not the words typed beside a suggestion, which can name more filters.
       return (
         facetCounts
-          .count(field, pendingField ? records.appliedView.query.search : '')
+          // The view's, as the applied search lags the words a field's name took.
+          .count(field, pendingField ? records.view.query.search : '')
           .get(facetKey(value)) ?? 0
       )
     // A server counted with the typed words still in the search.

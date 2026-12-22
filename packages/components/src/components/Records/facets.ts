@@ -39,7 +39,7 @@ export function createFacetCounter({
 }: {
   rows: readonly object[]
   fields: readonly RecordField[]
-  query: ResolvedRecordQuery
+  query: Pick<ResolvedRecordQuery, 'filters' | 'timeZone'>
   scope: readonly ResolvedRecordFilter[]
 }): NonNullable<FacetCounts['count']> {
   const counted = new Map<string, ReadonlyMap<string, number>>()

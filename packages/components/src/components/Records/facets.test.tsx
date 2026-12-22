@@ -175,6 +175,36 @@ describe('counts in the browser', () => {
     ).toBeVisible()
   })
 
+  it('counts for a field picked by typing its name, once the name goes', async () => {
+    render(<Shows />)
+    const user = userEvent.setup()
+    await user.click(input())
+    await user.keyboard('city')
+    await user.click(await screen.findByRole('option', { name: 'City' }))
+    await waitFor(() => expect(options()).toEqual(['Perth 2', 'Hobart 1']))
+  })
+
+  it('counts a value once, not again for each key typed', async () => {
+    let reads = 0
+    const counted = shows.map(({ genres, ...show }) => ({
+      ...show,
+      get genres() {
+        reads++
+        return genres
+      }
+    }))
+    render(<Shows data={counted} />)
+    const user = userEvent.setup()
+    await user.click(input())
+    await user.keyboard('jaz')
+    await screen.findByRole('option', { name: 'Genre is Jazz 2' })
+    const before = reads
+    await user.keyboard('z')
+    await screen.findByRole('option', { name: 'Genre is Jazz 2' })
+    expect(input()).toHaveValue('jazz')
+    expect(reads).toBe(before)
+  })
+
   it('never counts past the page’s scope', async () => {
     render(<Shows scope={[is('city', 'perth')]} />)
     await pick('Genre')
