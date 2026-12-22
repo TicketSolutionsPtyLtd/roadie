@@ -7,6 +7,7 @@ import { RecordsSelectionDock } from './RecordsBulkActions'
 import { ShowingSelected } from './RecordsSelectionCount'
 import { activeLayout, useRecordsData, useRecordsLayoutValue } from './context'
 import type { RecordsContentProps } from './layouts'
+import { SearchMarks } from './searchMarks'
 
 let warnedNoLayout = false
 
@@ -24,7 +25,14 @@ export function RecordsContent(props: RecordsContentProps) {
   }, [layout])
   if (!layout) return null
   // Each definition pairs its Content with its own config.
-  const content = <layout.Content {...props} config={layout.config as never} />
+  // A server matches words its own way, so only the browser's matches are marked.
+  const content = (
+    <SearchMarks
+      search={records.mode === 'browser' ? records.scopedQuery.search : ''}
+    >
+      <layout.Content {...props} config={layout.config as never} />
+    </SearchMarks>
+  )
   // Always selecting, the selection bar is the count, so it shows without Records.BulkActions.
   const dock = records.alwaysSelecting && !bulkMounted && (
     <RecordsSelectionDock />
