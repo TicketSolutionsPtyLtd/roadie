@@ -161,8 +161,12 @@ describe('a field that names its operators', () => {
       },
       fields
     )
-    expect(problems.map(({ path }) => path)).toEqual([
-      'query.filters[0].operator'
+    expect(problems).toEqual([
+      {
+        path: 'query.filters[0].operator',
+        message: '"Capacity" doesn’t filter by "gt". Use eq or between',
+        severity: 'error'
+      }
     ])
   })
 
