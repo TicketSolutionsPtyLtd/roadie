@@ -337,6 +337,10 @@ const queries = (request.facets ?? []).map((field) => ({
 // Each result's facetDistribution[field] holds a count per value.
 ```
 
+Meilisearch returns a field's first 100 values by name. For its most common
+ones, set the index's `faceting.sortFacetValuesBy` to `count`, and raise
+`faceting.maxValuesPerFacet` for more.
+
 Answer with them as the list's
 [facets](/components/record-table#counts-beside-each-value).
 
