@@ -8,7 +8,8 @@ import { plainDateOf } from '@oztix/roadie-core/datetime'
 import {
   type RecordFilter,
   type RecordOption,
-  isRecordOptionField
+  isRecordOptionField,
+  recordFieldOptions
 } from '@oztix/roadie-core/records'
 import { cn } from '@oztix/roadie-core/utils'
 
@@ -172,16 +173,21 @@ function useListedFields(
   }, [data, fields, mode, given, labelOf])
 }
 
-/** The values a server counted without a label, whose names the field looks up. */
-const unnamedFacets = ({
-  fields,
-  facetCounts
-}: Pick<RecordsState, 'fields' | 'facetCounts'>) =>
-  fields.flatMap((field): RecordFilter[] => {
-    const facets = field.resolveLabels && facetCounts.given?.[field.key]
+/** The values a server counted that neither it nor the field's options name, for the field to look up. */
+const unnamedFacets = (
+  fields: readonly RecordsField[],
+  given: RecordsState['facetCounts']['given']
+) =>
+  fields.flatMap((field) => {
+    const facets = field.resolveLabels && given?.[field.key]
     if (!facets) return []
-    const values = facets.flatMap(({ value, label }) => (label ? [] : [value]))
-    return [{ field: field.key, operator: 'is', values }]
+    const named = new Set(
+      recordFieldOptions(field).map(({ value }) => facetKey(value))
+    )
+    const values = facets.flatMap(({ value, label }) =>
+      label !== undefined || named.has(facetKey(value)) ? [] : [value]
+    )
+    return [{ field: field.key, operator: 'is' as const, values }]
   })
 
 function withFieldIcons(
@@ -216,11 +222,12 @@ export function RecordsSearch({
 }: RecordsSearchProps) {
   const records = useRecordsData()
   const filters = records.view.query.filters
-  const labels = useFilterLabels([
-    ...records.scope,
-    ...filters,
-    ...unnamedFacets(records)
-  ])
+  const { facetCounts } = records
+  const unnamed = useMemo(
+    () => unnamedFacets(records.fields, facetCounts.given),
+    [records.fields, facetCounts.given]
+  )
+  const labels = useFilterLabels([...records.scope, ...filters, ...unnamed])
   const fields = useListedFields(records, labels.labelOf)
   const [pending, setPending] = useState<string | null>(null)
   const [pendingOperator, setPendingOperator] = useState<ValueOperator>('is')
@@ -414,10 +421,16 @@ export function RecordsSearch({
             ...filters.filter((_, index) => index !== selectedAt)
           ]
         }
-  const { facetCounts } = records
+  // With the names looked up, so an open list shows each as it arrives.
   const facetsKey = useMemo(
-    () => JSON.stringify(facetCounts.given),
-    [facetCounts.given]
+    () =>
+      JSON.stringify([
+        facetCounts.given,
+        unnamed.map(({ field, values }) =>
+          values.map((value) => labels.labelOf(field, value))
+        )
+      ]),
+    [facetCounts.given, unnamed, labels]
   )
   const loadsValues =
     !!pendingField?.loadOptions && !isEmptiness(pendingOperator)

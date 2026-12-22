@@ -376,4 +376,56 @@ describe('counts from a server', () => {
     await pick('City')
     await waitFor(() => expect(options()).toEqual(['Perth', 'Hobart']))
   })
+
+  it('names a value in the open list once its lookup answers', async () => {
+    let answer = (_: { value: string; label: string }[]) => {}
+    const resolveLabels = () =>
+      new Promise<{ value: string; label: string }[]>((resolve) => {
+        answer = resolve
+      })
+    const searched = fields.map((each) =>
+      each.key === 'city'
+        ? { ...each, options: undefined, resolveLabels }
+        : each
+    )
+    render(
+      <Shows
+        data={[]}
+        rowCount={0}
+        fields={searched}
+        facets={{ city: [{ value: 'c-91', count: 12 }] }}
+      />
+    )
+    await pick('City')
+    await waitFor(() => expect(options()).toEqual(['Loading 12']))
+    answer([{ value: 'c-91', label: 'Cairns City' }])
+    await waitFor(() => expect(options()).toEqual(['Cairns City 12']))
+  })
+
+  it('asks for no name the field’s options give', async () => {
+    const resolveLabels = vi.fn(async (values: readonly string[]) =>
+      values.map((value) => ({ value, label: `City ${value}` }))
+    )
+    render(
+      <Shows
+        data={[]}
+        rowCount={0}
+        fields={fields.map((each) =>
+          each.key === 'city' ? { ...each, resolveLabels } : each
+        )}
+        facets={{
+          city: [
+            { value: 'perth', count: 2 },
+            { value: 'c-91', count: 12 }
+          ]
+        }}
+      />
+    )
+    await pick('City')
+    await waitFor(() => expect(options()).toContain('City c-91 12'))
+    expect(options()).toContain('Perth 2')
+    expect(resolveLabels.mock.calls.map(([values]) => values)).toEqual([
+      ['c-91']
+    ])
+  })
 })
