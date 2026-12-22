@@ -72,6 +72,10 @@ In TypeScript, give the builders your row type so every key is checked: `recordF
 
 Pass `loading` while records load and `error` when the load fails. With no records yet, `loading` shows still placeholder rows; with records, it dims them and runs a bar under the header. An error replaces the rows, and `onRetry` adds a Retry button. With no records, the empty state says whether none exist yet or none match, and offers to clear the search and filters.
 
+Pass `empty` to replace "No shows yet", such as with a button that adds the first. A search with no match keeps its own message.
+
+For a list too long or too private to browse, such as customers, pass `searchFirst`. It lists nothing until people search or add a filter, and says "Search for customers" from `recordName`, or shows a node you pass instead. While it waits, `records.idle` is true, the count, paging, totals, and Select all hide, and [actions on every match](#table-actions-and-export) are disabled. A sort, a layout, or the page's [`scope`](#scope) doesn't end the wait. `loadRange` isn't called, but `onRequestChange` still hears each request, so skip the fetch for one whose query has no search and no filters beyond the scope.
+
 ```tsx-live-noinline
 const field = recordFields()
 const fields = [field.text('show', { label: 'Show' }), field.location('location', { label: 'Location' }), field.number('sold', { label: 'Sold' })]
@@ -101,6 +105,27 @@ render(
     <div className='grid gap-2'>
       <p className='text-sm text-subtle'>Empty</p>
       <RecordTable {...props} caption='No shows' data={[]} />
+    </div>
+    <div className='grid gap-2'>
+      <p className='text-sm text-subtle'>Empty, with your own message</p>
+      <RecordTable
+        {...props}
+        caption='No shows of your own'
+        data={[]}
+        empty={
+          <EmptyState size='sm'>
+            <EmptyState.Title render={<p />}>No shows yet</EmptyState.Title>
+            <EmptyState.Description>Add a show to start selling.</EmptyState.Description>
+            <EmptyState.Actions>
+              <Button>Add show</Button>
+            </EmptyState.Actions>
+          </EmptyState>
+        }
+      />
+    </div>
+    <div className='grid gap-2'>
+      <p className='text-sm text-subtle'>Waiting for a search</p>
+      <RecordTable {...props} caption='Shows to search' data={shows} searchFirst />
     </div>
     <div className='grid gap-2'>
       <p className='text-sm text-subtle'>No match</p>

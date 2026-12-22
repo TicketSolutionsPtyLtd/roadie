@@ -155,8 +155,12 @@ export function RecordCalendarContent({
         </IconButton>
       </div>
       {frame.busy && <RecordsProgress />}
-      {state === 'error' ? (
-        <RecordsLayoutState key={state} kind={state} records={records} />
+      {state === 'error' || records.idle ? (
+        <RecordsLayoutState
+          key={records.idle ? 'idle' : 'error'}
+          kind={records.idle ? 'empty' : 'error'}
+          records={records}
+        />
       ) : narrow ? (
         <RecordCalendarAgenda
           frame={frame}

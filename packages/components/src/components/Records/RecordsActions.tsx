@@ -76,7 +76,11 @@ export function RecordsActions<Row extends object>({
   const menu = actions.slice(first)
   const confirmed = confirming === null ? undefined : actions[confirming.index]
   // Focusable while busy, so focus stays on the control that started it.
-  const busy = { disabled: running !== null, focusableWhenDisabled: true }
+  // They act on every match, and a list waiting for a search has none.
+  const busy = {
+    disabled: running !== null || records.idle,
+    focusableWhenDisabled: true
+  }
 
   return (
     actions.length > 0 && (
