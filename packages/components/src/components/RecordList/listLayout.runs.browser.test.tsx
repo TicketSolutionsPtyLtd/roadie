@@ -240,6 +240,109 @@ describe('a server list grouped as sorted runs', { timeout: 30_000 }, () => {
       'None'
     )
   })
+
+  it('parts a group from the one above it with space, in place of the row’s divider', () => {
+    render(
+      <List
+        data={[
+          show(1, 'sold_out'),
+          show(2, 'sold_out'),
+          show(3, 'on_sale'),
+          show(4, 'on_sale')
+        ]}
+        rowCount={40}
+      />
+    )
+    const above = rows().map((row) => {
+      const title = within(row).queryByRole('heading')
+      return title
+        ? title.getBoundingClientRect().top - row.getBoundingClientRect().top
+        : null
+    })
+    expect(above[0]).toBe(0)
+    expect(above[2]).toBeGreaterThanOrEqual(24)
+    const dividers = rows().map(
+      (row) =>
+        getComputedStyle(
+          row.querySelector('[data-slot="list-item-content"]')!,
+          '::after'
+        ).backgroundColor
+    )
+    const none = 'rgba(0, 0, 0, 0)'
+    expect(dividers.map((colour) => colour !== none)).toEqual([
+      true,
+      false,
+      true,
+      false
+    ])
+  })
+
+  it('keeps selected rows apart where a title sits between them', () => {
+    render(
+      <List
+        data={[
+          show(1, 'sold_out'),
+          show(2, 'sold_out'),
+          show(3, 'on_sale'),
+          show(4, 'on_sale')
+        ]}
+        rowCount={4}
+        getRowId={(row) => row.id}
+        selectable
+        defaultSelection={{ ids: ['show-1', 'show-2', 'show-3', 'show-4'] }}
+      />
+    )
+    const corners = rows().map((row) => {
+      const { borderTopLeftRadius: top, borderBottomLeftRadius: bottom } =
+        getComputedStyle(row.lastElementChild!)
+      return [parseFloat(top) > 0, parseFloat(bottom) > 0]
+    })
+    expect(corners).toEqual([
+      [true, false],
+      [false, true],
+      [true, false],
+      [false, true]
+    ])
+  })
+
+  it('leaves no space for the titles of a long page once it stops grouping', async () => {
+    // A title above every row.
+    const data = Array.from({ length: 150 }, (_, index) =>
+      show(index, index % 2 ? 'sold_out' : 'on_sale')
+    )
+    const props = { data, rowCount: 150, defaultPosition: { pageSize: 150 } }
+    const listed = (view: Partial<ShowRecordsProps>['view']) => (
+      <List
+        {...props}
+        view={view}
+        getRowId={(row) => row.id}
+        maxHeight='400px'
+      />
+    )
+    const query = { search: '', filters: [], sort: [] }
+    const { rerender } = render(listed({ query, ...byStatus }))
+    const box = document.querySelector<HTMLElement>(
+      '[data-slot="record-list-viewport"]'
+    )!
+    await expect.poll(() => titles().length).toBeGreaterThan(5)
+    const list = screen.getByRole('list', { name: 'Shows' })
+    // Rows past the first window count at 64px until one is measured.
+    box.scrollTop = 3000
+    await expect
+      .poll(() => titles().some(([, , name]) => name === 'Show 40'))
+      .toBe(true)
+    await expect
+      .poll(() => parseFloat(list.style.paddingBlockStart))
+      .toBeGreaterThan(0)
+    rerender(listed({ query, layout: { type: 'list' } }))
+    await expect.poll(() => titles().length).toBe(0)
+    await expect.poll(() => list.getBoundingClientRect().height).toBe(150 * 64)
+    // Each row sits at its place in the list.
+    const [row] = rows()
+    expect(
+      row!.getBoundingClientRect().top - list.getBoundingClientRect().top
+    ).toBe(64 * Number(row!.dataset.rowId!.slice('show-'.length)))
+  })
 })
 
 describe('a range list grouped as sorted runs', { timeout: 30_000 }, () => {
@@ -322,5 +425,100 @@ describe('a range list grouped as sorted runs', { timeout: 30_000 }, () => {
     const names = options.map((option) => option.textContent)
     expect(names).toContain('Status')
     expect(names).not.toContain('City')
+  })
+
+  it('lands a restored row at the top of the box, below runs it has titled', async () => {
+    // A run every three rows.
+    const many = Array.from({ length: 300 }, (_, index) =>
+      show(index, index % 6 < 3 ? 'sold_out' : 'on_sale')
+    )
+    render(
+      <List
+        maxHeight='400px'
+        getRowId={(row) => row.id}
+        defaultPosition={{ pageSize: 50, row: 121 }}
+        loadRange={async ({ start, end }) => ({
+          rows: many.slice(start, end),
+          rowCount: many.length
+        })}
+      />
+    )
+    const box = document.querySelector<HTMLElement>(
+      '[data-slot="record-list-viewport"]'
+    )!
+    const row = (index: number) =>
+      document.querySelector<HTMLElement>(`[data-row-id="show-${index}"]`)
+    await expect
+      .poll(() => {
+        const at = row(121)
+        return at && titles().some(([, , name]) => name === 'Show 120')
+          ? Math.abs(
+              at.getBoundingClientRect().top - box.getBoundingClientRect().top
+            )
+          : null
+      })
+      .toBeLessThanOrEqual(2)
+    // Every row sits where the one above it ends.
+    const placed = rows().map((one) => one.getBoundingClientRect())
+    for (const [index, { top }] of placed.slice(1).entries())
+      expect(Math.abs(top - placed[index]!.bottom)).toBeLessThanOrEqual(1)
+  })
+
+  it('holds the rows on screen still as rows with titles load above them', async () => {
+    const first = Promise.withResolvers<void>()
+    const many = Array.from({ length: 300 }, (_, index) =>
+      show(index, index % 6 < 3 ? 'sold_out' : 'on_sale')
+    )
+    render(
+      <List
+        maxHeight='400px'
+        getRowId={(row) => row.id}
+        defaultPosition={{ pageSize: 50, row: 104 }}
+        loadRange={async ({ start, end }) => {
+          if (start === 50) await first.promise
+          return { rows: many.slice(start, end), rowCount: many.length }
+        }}
+      />
+    )
+    const box = document.querySelector<HTMLElement>(
+      '[data-slot="record-list-viewport"]'
+    )!
+    const offset = () => {
+      const row = document.querySelector('[data-row-id="show-104"]')
+      return row
+        ? Math.round(
+            Math.abs(
+              row.getBoundingClientRect().top - box.getBoundingClientRect().top
+            )
+          )
+        : null
+    }
+    await expect.poll(offset).toBe(0)
+    expect(
+      box.querySelector('[data-slot="record-table-placeholder-row"]')
+    ).not.toBeNull()
+    await act(async () => first.resolve())
+    await expect
+      .poll(() => titles().some(([, , name]) => name === 'Show 99'))
+      .toBe(true)
+    await expect.poll(offset).toBe(0)
+  })
+
+  it('loads nothing again when only the fields it shows change', async () => {
+    const loadRange = vi.fn(range)
+    const query = { search: '', filters: [], sort: [] }
+    const listed = (fields?: string[]) => (
+      <List
+        loadRange={loadRange}
+        view={{ query, layout: { ...byStatus.layout, fields } }}
+      />
+    )
+    const { rerender } = render(listed())
+    await expect.poll(() => rows().length).toBeGreaterThan(0)
+    const calls = loadRange.mock.calls.length
+    rerender(listed(['starts']))
+    await expect.poll(() => rows()[1]!.textContent).toMatch(/2026/)
+    expect(titles()).toEqual([['H2', 'Sold out', 'Show 0']])
+    expect(loadRange).toHaveBeenCalledTimes(calls)
   })
 })

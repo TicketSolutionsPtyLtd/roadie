@@ -215,7 +215,7 @@ export function useRowWindow<Body extends HTMLElement = HTMLDivElement>({
 
   useLayoutEffect(() => {
     virtualizer.measure()
-  }, [virtualizer, rowHeight, gap])
+  }, [virtualizer, rowHeight, gap, measureRows])
 
   const { isScrolling } = virtualizer
   // Again once settled: a pane header or sticky top lands a render after mount, with no resize.
