@@ -25,15 +25,7 @@ type Quarantined = {
 // Known flakes: skipped in the blocking CI job for their browser, and run
 // without retries in the non-blocking quarantine job. An entry needs failures
 // on two PRs that didn't touch it, and leaves once its root cause is fixed.
-export const quarantined: Quarantined[] = [
-  {
-    browser: 'firefox',
-    file: 'packages/components/src/components/DataTable/DataTable.groups.browser.test.tsx',
-    test: 'DataTable grouped rows > toggles a group from anywhere on its row, with a small muted caret',
-    why: 'The row stays unhovered after a forced hover once another file runs first in its shard, on #1167 twice',
-    ticket: 'https://oztix.atlassian.net/browse/INNO-1787'
-  }
-]
+export const quarantined: Quarantined[] = []
 
 const REPO_ROOT = fileURLToPath(new URL('./', import.meta.url))
 
