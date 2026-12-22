@@ -80,7 +80,7 @@ describe('RecordTable table actions', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
     const [{ request, timeZone, now }] = onAction.mock.calls[0]!
     expect(request).toEqual({
-      version: 1,
+      version: 2,
       query: { search: '', filters: [], sort: [], timeZone }
     })
     expect(now).toBeInstanceOf(Date)

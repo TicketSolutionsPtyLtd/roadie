@@ -239,8 +239,8 @@ describe('toElasticsearch', () => {
   it('throws on what it cannot read', () => {
     const base = request({})
     expect(() =>
-      toElasticsearch({ ...base, version: 2 as 1 }, eventFields)
-    ).toThrow('Unsupported records request version 2')
+      toElasticsearch({ ...base, version: 1 as 2 }, eventFields)
+    ).toThrow('Unsupported records request version 1')
     expect(() =>
       toElasticsearch(
         request({ sort: [{ field: 'nope', direction: 'ascending' }] }, [

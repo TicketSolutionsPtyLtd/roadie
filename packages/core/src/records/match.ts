@@ -219,6 +219,10 @@ function matchesFilter(
       return numbers(value).some((v) => v < filter.value)
     case 'gt':
       return numbers(value).some((v) => v > filter.value)
+    case 'gte':
+      return numbers(value).some((v) => v >= filter.value)
+    case 'lte':
+      return numbers(value).some((v) => v <= filter.value)
     case 'between':
       return numbers(value).some(
         (v) => v >= filter.value[0] && v <= filter.value[1]

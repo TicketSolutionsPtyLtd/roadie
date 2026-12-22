@@ -83,8 +83,10 @@ export type ValueOperator =
   | 'not-contains'
   | 'eq'
   | 'neq'
-  | 'lt'
   | 'gt'
+  | 'gte'
+  | 'lt'
+  | 'lte'
   | 'between'
   | DateOperator
   | EmptinessOperator
@@ -130,8 +132,10 @@ const isTyped = (field: RecordField) =>
 const SYMBOLS: Partial<Record<ValueOperator, string>> = {
   eq: '=',
   neq: '≠',
-  lt: '<',
   gt: '>',
+  gte: '≥',
+  lt: '<',
+  lte: '≤',
   between: 'between'
 }
 
@@ -304,8 +308,10 @@ export function valueText(
       return filter.values[0] ?? ''
     case 'eq':
     case 'neq':
-    case 'lt':
     case 'gt':
+    case 'gte':
+    case 'lt':
+    case 'lte':
       return String(filter.value)
     case 'between':
       return [...filter.value]
@@ -499,8 +505,10 @@ function typedFilters(
   return read?.operator === 'eq' &&
     (operator === 'eq' ||
       operator === 'neq' ||
+      operator === 'gt' ||
+      operator === 'gte' ||
       operator === 'lt' ||
-      operator === 'gt')
+      operator === 'lte')
     ? [{ ...read, operator }]
     : []
 }

@@ -5,12 +5,12 @@ export const RECORD_VIEW_VERSION = 1
 export const RECORD_URL_VERSION = 1
 
 /**
- * The `RecordsRequest` format. Bumped only when an existing key's meaning
- * changes. A new key at the top or in `query` keeps version 1, so a server
- * ignores keys it doesn't know.
+ * The `RecordsRequest` format. Every request sends the current version, whatever
+ * its filters. Bumped when an existing key's meaning changes, or when filters
+ * gain an operator, as a server built for the version before would refuse it.
+ * A new key at the top or in `query` keeps the version, so a server ignores
+ * keys it doesn't know.
  *
- * Filters are strict, so a version 1 server rejects an operator it doesn't
- * know. A new operator, such as the reserved `near`, needs version 2, or a
- * field the server opts in to it, never a quiet addition to version 1.
+ * Version 2 added `gte` and `lte`.
  */
-export const RECORDS_REQUEST_VERSION = 1
+export const RECORDS_REQUEST_VERSION = 2

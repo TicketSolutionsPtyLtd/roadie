@@ -18,9 +18,9 @@ const options = {
 }
 
 describe('toRecordsRequest', () => {
-  it('sends the query with its dates fixed, under version 1', () => {
+  it('sends the query with its dates fixed, under version 2', () => {
     expect(toRecordsRequest(query, eventFields, options)).toEqual({
-      version: 1,
+      version: 2,
       query: {
         search: 'lampshade',
         filters: [

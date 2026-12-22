@@ -84,6 +84,8 @@ describe('toMeilisearch', () => {
     [{ field: 'capacity', operator: 'neq', value: 400 }, 'capacity != 400'],
     [{ field: 'capacity', operator: 'lt', value: 400 }, 'capacity < 400'],
     [{ field: 'gross', operator: 'gt', value: -2.5 }, 'gross > -2.5'],
+    [{ field: 'capacity', operator: 'gte', value: 400 }, 'capacity >= 400'],
+    [{ field: 'capacity', operator: 'lte', value: 400 }, 'capacity <= 400'],
     [
       { field: 'capacity', operator: 'between', value: [100, 500] },
       'capacity 100 TO 500'
@@ -203,8 +205,8 @@ describe('toMeilisearch', () => {
 
   it('refuses a request version it cannot read', () => {
     expect(() =>
-      toMeilisearch({ ...request({}), version: 2 as 1 }, eventFields)
-    ).toThrow('Unsupported records request version 2')
+      toMeilisearch({ ...request({}), version: 1 as 2 }, eventFields)
+    ).toThrow('Unsupported records request version 1')
   })
 
   it('throws on a field the list does not have', () => {
@@ -212,7 +214,7 @@ describe('toMeilisearch', () => {
     expect(() =>
       toMeilisearch(
         {
-          version: 1,
+          version: 2,
           query: {
             ...query,
             filters: [{ field: 'nope', operator: 'is-true' }]
@@ -224,7 +226,7 @@ describe('toMeilisearch', () => {
     expect(() =>
       toMeilisearch(
         {
-          version: 1,
+          version: 2,
           query: { ...query, sort: [{ field: 'nope', direction: 'ascending' }] }
         },
         eventFields

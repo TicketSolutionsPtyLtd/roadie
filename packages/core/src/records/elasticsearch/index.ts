@@ -185,6 +185,10 @@ function filterClause(
       return range(path, { lt: finite(filter.value) })
     case 'gt':
       return range(path, { gt: finite(filter.value) })
+    case 'gte':
+      return range(path, { gte: finite(filter.value) })
+    case 'lte':
+      return range(path, { lte: finite(filter.value) })
     case 'between':
       return range(path, {
         gte: finite(filter.value[0]),

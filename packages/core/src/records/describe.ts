@@ -361,8 +361,10 @@ export function describeRecordFilter(
     case 'eq':
       return phrase('is', number(filter.value, field))
     case 'neq':
+    case 'gt':
+    case 'gte':
     case 'lt':
-    case 'gt': {
+    case 'lte': {
       const words = operatorLabel(filter.operator).replace(/^is /, '')
       return phrase('is', `${words} ${number(filter.value, field)}`)
     }

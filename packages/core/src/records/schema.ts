@@ -27,7 +27,7 @@ function filterSchemas() {
     }),
     compare: z.strictObject({
       field,
-      operator: z.enum(['eq', 'neq', 'lt', 'gt']),
+      operator: z.enum(['eq', 'neq', 'gt', 'gte', 'lt', 'lte']),
       value: z.number().refine(Number.isFinite, 'Use a finite number')
     }),
     flag: z.strictObject({

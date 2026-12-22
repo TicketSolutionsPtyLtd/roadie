@@ -206,6 +206,10 @@ function filterExpression(
       return `${name} < ${numberLiteral(filter.value)}`
     case 'gt':
       return `${name} > ${numberLiteral(filter.value)}`
+    case 'gte':
+      return `${name} >= ${numberLiteral(filter.value)}`
+    case 'lte':
+      return `${name} <= ${numberLiteral(filter.value)}`
     case 'between':
       return `${name} ${numberLiteral(filter.value[0])} TO ${numberLiteral(filter.value[1])}`
     case 'is-true':

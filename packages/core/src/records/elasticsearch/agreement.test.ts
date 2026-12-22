@@ -80,7 +80,7 @@ describe.each<LocalDates>(['dates', 'date-times'])(
             }
             const resolved = resolveRecordQuery(query, eventFields, options)
             const { query: dsl } = toElasticsearch(
-              { version: 1, query: resolved },
+              { version: 2, query: resolved },
               eventFields
             )
             const browser = docs

@@ -90,7 +90,7 @@ const DATE_FIELD_DECAY = 0.95
 const NUMBER = '(-?\\$?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?)'
 const amount = (text: string) => Number(text.replace(/[$,]/g, ''))
 const NUMBER_RANGE = new RegExp(`^${NUMBER}(?:-|\\.\\.|to)${NUMBER}$`)
-const NUMBER_COMPARE = new RegExp(`^(>|<|=|!=)?${NUMBER}$`)
+const NUMBER_COMPARE = new RegExp(`^(>=|<=|>|<|=|!=)?${NUMBER}$`)
 const TRUE_WORDS = new Set(['yes', 'true', 'y'])
 const FALSE_WORDS = new Set(['no', 'false', 'n'])
 const NEGATIONS = new Set([
@@ -104,10 +104,10 @@ const NEGATIONS = new Set([
   '≠'
 ])
 // ">=" and "=>" stay whole: read as "=" then ">", they'd drop the number itself.
-const OPERATOR = /(!=|[<>]=|=[<>]|≠|[<>=])/g
-// Comparisons a number reads, and those it doesn't, such as "at least" or "100+".
+const OPERATOR = /(!=|[<>]=|=[<>]|[≠≥≤]|[<>=])/g
+// The comparisons a number reads, and those it doesn't, such as "=>".
 const COMPARING =
-  /^(?:[<>=≥≤≠!]|at (?:least|most)\b|(?:more|less|fewer) than\b|over\b|under\b|between\b|-?\$?[\d,.]+\+(?:\s|$))/
+  /^(?:[<>=≥≤≠!]|at (?:least|most)\b|up to\b|(?:more|less|fewer) than\b|over\b|under\b|between\b|-?\$?[\d,.]+\+(?:\s|$))/
 // A dash before a digit or dollar sign is a minus sign, as in "-5".
 const SIGNED = /^-[$\d]/
 
@@ -146,6 +146,9 @@ const numberText = (text: string) =>
   text
     .replace(/^(?:more than|over)\b/, '>')
     .replace(/^(?:less than|under)\b/, '<')
+    .replace(/^(?:at least\b|≥)/, '>=')
+    .replace(/^(?:(?:at most|up to)\b|≤)/, '<=')
+    .replace(/^([$\d][\d,.]*)\+$/, '>=$1')
     .replace(/^between\s(.+)\sand\s/, '$1-')
     .replace(/\sand\s/, '-')
     // "5 6" stays two numbers, never 56.
@@ -249,10 +252,12 @@ function numberFilter(field: RecordField, text: string) {
     (
       {
         '>': ['gt', 'more than '],
+        '>=': ['gte', 'at least '],
         '<': ['lt', 'less than '],
+        '<=': ['lte', 'at most '],
         '!=': ['neq', 'not ']
       } as const
-    )[compare[1] as '>' | '<' | '!='] ?? (['eq', ''] as const)
+    )[compare[1] as '>' | '>=' | '<' | '<=' | '!='] ?? (['eq', ''] as const)
   return {
     filter: { field: field.key, operator, value } as RecordFilter,
     label: `${field.label} is ${words}${value}`

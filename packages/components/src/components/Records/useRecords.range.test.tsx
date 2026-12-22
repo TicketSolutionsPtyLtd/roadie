@@ -228,7 +228,7 @@ describe('useRecords range mode', () => {
     )
     await act(async () => result.current.range!.show(0, 10))
     expect(loadRange.mock.calls[0]![0]).toEqual({
-      version: 1,
+      version: 2,
       query: {
         search: 'ocean',
         filters: [{ field: 'city', operator: 'is', values: ['Perth'] }],

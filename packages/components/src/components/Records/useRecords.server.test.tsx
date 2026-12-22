@@ -203,7 +203,7 @@ describe('useRecords server request', () => {
       defaultPosition: { page: 1, pageSize: 25 }
     })
     expect(result.current.request).toEqual({
-      version: 1,
+      version: 2,
       query: {
         search: 'ocean',
         filters: [
@@ -225,7 +225,7 @@ describe('useRecords server request', () => {
   it('holds a request for every match in the browser', () => {
     const { result } = setup({ rowCount: undefined, timeZone: 'UTC' })
     expect(result.current.request).toEqual({
-      version: 1,
+      version: 2,
       query: { search: '', filters: [], sort: [], timeZone: 'UTC' }
     })
   })

@@ -366,7 +366,7 @@ describe('calendarLayout in a browser', { timeout: 30_000 }, () => {
       <Served layout={{ type: 'calendar', dateField: 'starts' }} />
     )
     const window = (start: string, end: string) => ({
-      version: 1,
+      version: 2,
       query: expect.objectContaining({
         filters: [
           {

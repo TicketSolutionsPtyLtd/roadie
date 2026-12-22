@@ -330,6 +330,8 @@ describe('recordOperatorLabel', () => {
     ['has-all', 'has all of'],
     ['not-contains', 'doesn’t contain'],
     ['gt', 'is more than'],
+    ['gte', 'is at least'],
+    ['lte', 'is at most'],
     ['between', 'is between'],
     ['within', 'is within'],
     ['on', 'is on'],

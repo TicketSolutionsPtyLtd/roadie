@@ -463,6 +463,8 @@ describe('valueSuggestions for text and numbers', () => {
     ['sold', '50', 'eq', { field: 'sold', operator: 'eq', value: 50 }],
     ['sold', '50', 'neq', { field: 'sold', operator: 'neq', value: 50 }],
     ['sold', '50', 'lt', { field: 'sold', operator: 'lt', value: 50 }],
+    ['sold', '50', 'gte', { field: 'sold', operator: 'gte', value: 50 }],
+    ['sold', '50', 'lte', { field: 'sold', operator: 'lte', value: 50 }],
     ['gross', '$1,500', 'gt', { field: 'gross', operator: 'gt', value: 1500 }],
     [
       'sold',
@@ -879,8 +881,10 @@ describe('valueOperators', () => {
     expect(valueOperators(byKey('gross'))).toEqual([
       { value: 'eq', label: '=', 'aria-label': 'is' },
       { value: 'neq', label: '≠', 'aria-label': 'is not' },
-      { value: 'lt', label: '<', 'aria-label': 'is less than' },
       { value: 'gt', label: '>', 'aria-label': 'is more than' },
+      { value: 'gte', label: '≥', 'aria-label': 'is at least' },
+      { value: 'lt', label: '<', 'aria-label': 'is less than' },
+      { value: 'lte', label: '≤', 'aria-label': 'is at most' },
       { value: 'between', label: 'between', 'aria-label': 'is between' },
       { value: 'is-not-set', label: 'is empty' },
       { value: 'is-set', label: 'is not empty' }
