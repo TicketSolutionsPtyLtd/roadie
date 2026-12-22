@@ -42,9 +42,12 @@ export function RecordsActions<Row extends object>({
   const [running, setRunning] = useState<Started | null>(null)
   const [confirming, setConfirming] = useState<Started | null>(null)
 
+  // Its count has gone, and it must not come back asking about another search's.
+  if (records.idle && confirming) setConfirming(null)
+
   const run = async (started: Started) => {
     const action = actions[started.index]
-    if (!action) return
+    if (!action || latestRecords.current.idle) return
     setRunning(started)
     // The latest records, so a confirm that rendered earlier acts on what shows now.
     const current = latestRecords.current

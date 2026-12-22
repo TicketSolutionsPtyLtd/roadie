@@ -283,7 +283,7 @@ export function RecordTableContent({
         size={records.position.pageSize}
       />
     ) : state ? (
-      <RecordsLayoutState key={state} kind={state} records={records} />
+      <RecordsLayoutState key={frame.stateKey} kind={state} records={records} />
     ) : null
   // Keyed, so one state replacing another hands its button's focus on.
   const stateRows =
@@ -300,7 +300,7 @@ export function RecordTableContent({
         actions={hasRowActions}
       />
     ) : state === 'empty' ? (
-      <StateRow key='empty' columns={columnCount}>
+      <StateRow key={frame.stateKey} columns={columnCount}>
         <RecordsEmpty records={records} />
       </StateRow>
     ) : null

@@ -59,7 +59,7 @@ export function RecordListContent({
         size={records.position.pageSize}
       />
     ) : state ? (
-      <RecordsLayoutState key={state} kind={state} records={records} />
+      <RecordsLayoutState key={frame.stateKey} kind={state} records={records} />
     ) : (
       <RecordTableNarrowRows
         rows={records.rows}

@@ -157,7 +157,7 @@ export function RecordCalendarContent({
       {frame.busy && <RecordsProgress />}
       {state === 'error' || records.idle ? (
         <RecordsLayoutState
-          key={records.idle ? 'idle' : 'error'}
+          key={frame.stateKey}
           kind={records.idle ? 'empty' : 'error'}
           records={records}
         />

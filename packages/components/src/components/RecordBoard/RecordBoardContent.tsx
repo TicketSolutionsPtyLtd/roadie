@@ -188,7 +188,7 @@ export function RecordBoardContent({
     state === 'loading' ? (
       <BoardSkeleton parts={parts} />
     ) : state ? (
-      <RecordsLayoutState key={state} kind={state} records={records} />
+      <RecordsLayoutState key={frame.stateKey} kind={state} records={records} />
     ) : (
       <div className='grid gap-3'>
         {error && (

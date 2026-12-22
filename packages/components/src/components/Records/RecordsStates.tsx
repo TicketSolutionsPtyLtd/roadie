@@ -91,7 +91,7 @@ export function RecordsEmpty({ records }: { records: RecordsState }) {
         </EmptyState>
       )
     )
-  if (!records.filtered && records.empty != null) return records.empty
+  if (!records.filtered && records.empty !== undefined) return records.empty
   if (!records.filtered)
     return (
       <EmptyState size='sm' data-slot='records-empty'>
