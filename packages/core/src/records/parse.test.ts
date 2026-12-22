@@ -1713,6 +1713,14 @@ describe('reading fields that name their operators', () => {
     ).toEqual([])
   })
 
+  it('never offers the last of the joined values a dropped negation rules out', () => {
+    const cities = (text: string) =>
+      read(text, { city: ['is'] }).filter(([key]) => key === 'city')
+    expect(cities('not melb or syd')).toEqual([])
+    expect(cities('city is not melb or syd')).toEqual([])
+    expect(cities('melb or syd')).toEqual([['city', 'is']])
+  })
+
   it('still reads the opposite where only it is allowed', () => {
     expect(read('status:!sold', { status: ['is-not'] })).toEqual([
       ['status', 'is-not']

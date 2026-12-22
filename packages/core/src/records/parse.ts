@@ -1066,12 +1066,11 @@ export function parseRecordQuery(
     readText(first, fields, options)
   )
   const read = readText(input, fields, options)
-  return (joined.length > 0 ? rank([...joined, ...read]) : read)
-    .slice(0, limit)
-    .map(strip)
+  const ranked = joined.length > 0 ? rank([...joined, ...read]) : read
+  return allowed(ranked, fields).slice(0, limit).map(strip)
 }
 
-/** Every reading of the whole text, best first. */
+/** Every reading of the whole text, best first, by any operator. */
 function readText(
   input: string,
   fields: readonly RecordField[],
@@ -1086,13 +1085,10 @@ function readText(
   const named = namedField(input, fields)
   if (named) {
     const readings = valueCandidates(named.field, named.value, options, whole)
-    return allowed(
-      rank([
-        ...identifiers,
-        ...(readings ?? [fieldSuggestion(named.field, 1, '', whole, 0)])
-      ]),
-      fields
-    )
+    return rank([
+      ...identifiers,
+      ...(readings ?? [fieldSuggestion(named.field, 1, '', whole, 0)])
+    ])
   }
 
   const spans = spanCandidates(words, fields, options)
@@ -1108,12 +1104,9 @@ function readText(
     if (read) starts.add(i)
   }
   const statements = spacedStatements(words, fields, options, starts)
-  return allowed(
-    rank(
-      [...identifiers, ...spans, ...statements.candidates],
-      statements.compared
-    ),
-    fields
+  return rank(
+    [...identifiers, ...spans, ...statements.candidates],
+    statements.compared
   )
 }
 
