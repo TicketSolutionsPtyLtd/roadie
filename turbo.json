@@ -53,6 +53,7 @@
         "$TURBO_ROOT$/packages/core/scripts/package-exports.d.mts",
         "src/**/*.json",
         "tsconfig*.json",
+        "$TURBO_ROOT$/tsconfig.{base,react}.json",
         "!**/roadie-core/**",
         "!**/styled-system/**"
       ],

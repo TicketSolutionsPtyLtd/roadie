@@ -125,3 +125,49 @@ describe('docs lint inputs', () => {
     assert.deepEqual(unhashed, [])
   })
 })
+
+// turbo --affected picks packages by the files inside them, so an edit to a
+// root file runs nothing. CI runs every package when one in ROOT_INPUTS
+// changes.
+describe('root files that tasks read', () => {
+  const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
+  const jobs = { check: 'lint typecheck test', browser: 'test:browser' }
+
+  for (const [job, tasks] of Object.entries(jobs)) {
+    it(`are in the ${job} job's ROOT_INPUTS`, () => {
+      const [, body] = workflow.split(new RegExp(`^  ${job}:\n`, 'm'))
+      const listed = body
+        .split(/^ {2}\S/m)[0]
+        .match(/ROOT_INPUTS: (.+)/)[1]
+        .split(' ')
+      const run = JSON.parse(
+        execSync(`pnpm exec turbo run ${tasks} --dry=json`, {
+          cwd: root,
+          encoding: 'utf8',
+          maxBuffer: 1024 ** 3,
+          stdio: ['ignore', 'pipe', 'inherit']
+        })
+      ).tasks
+      const covers = (path) => (file) =>
+        file === path || file.startsWith(`${path}/`)
+      const packages = run.map((task) => covers(task.directory))
+      const read = run
+        .filter((task) => tasks.split(' ').includes(task.task))
+        .flatMap((task) =>
+          Object.keys(task.inputs).map((file) => join(task.directory, file))
+        )
+        .filter((file) => !packages.some((holds) => holds(file)))
+
+      assert.deepEqual(
+        [...new Set(read)].filter(
+          (file) => !listed.some((path) => covers(path)(file))
+        ),
+        []
+      )
+      assert.deepEqual(
+        listed.filter((path) => !read.some(covers(path))),
+        []
+      )
+    })
+  }
+})
