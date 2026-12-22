@@ -2,7 +2,10 @@ import { type ReactElement, type ReactNode, useEffect } from 'react'
 
 import { type Root, hydrateRoot } from 'react-dom/client'
 
-type Shot = Map<Element, { label: string; box: DOMRect }>
+type Shot = Map<
+  Element,
+  { label: string; box: DOMRect; parent: Element | null }
+>
 
 /** What a fixture that shifts today may shift at one width, and its ticket. */
 export type Allowance = { ticket: string; shift: number; removed?: number }
@@ -92,11 +95,17 @@ function measure(host: HTMLElement): Shot {
     const { x, y, width, height } = element.getBoundingClientRect()
     shot.set(element, {
       label: nth === 0 ? slot : `${slot}#${nth}`,
-      box: new DOMRect(x - origin.x, y - origin.y, width, height)
+      box: new DOMRect(x - origin.x, y - origin.y, width, height),
+      parent: element.parentElement
     })
   }
   return shot
 }
+
+const sameBox = (a: DOMRect, b: DOMRect) =>
+  [a.x - b.x, a.y - b.y, a.width - b.width, a.height - b.height].every(
+    (by) => Math.abs(by) < 1
+  )
 
 function shifts(server: Shot, hydrated: Shot, allowance?: Allowance) {
   const found: string[] = []
@@ -104,12 +113,18 @@ function shifts(server: Shot, hydrated: Shot, allowance?: Allowance) {
   let largest = 0
   // The host counts from nothing, as content that grows from nothing pushes.
   const [host] = server.keys()
-  for (const [element, { label, box }] of server) {
+  // A sibling in the box a slot leaves, as an avatar's image over its initials,
+  // takes its place, so nothing shifts.
+  const replaced = (gone: DOMRect, from: Element | null) =>
+    [...hydrated.values()].some(
+      ({ box, parent }) => parent === from && sameBox(box, gone)
+    )
+  for (const [element, { label, box, parent }] of server) {
     const counts = (rect: DOMRect) => element === host || hasBox(rect)
     if (!counts(box)) continue
     const now = hydrated.get(element)?.box
     if (!now || !counts(now)) {
-      removed.push(`${label} was removed`)
+      if (!replaced(box, parent)) removed.push(`${label} was removed`)
       continue
     }
     for (const [verb, by] of [
@@ -141,7 +156,8 @@ function Hydrated(props: { children: ReactNode; onHydrated: () => void }) {
 
 /**
  * Hydrates `ui` over its server `html` and resolves each slot with a box that
- * moved or resized by 1px or more or was removed, and each error React
+ * moved or resized by 1px or more, or was removed with no sibling left in
+ * exactly its box, and each error React
  * reported. With an `allowance`, resolves only what goes past it, or a line
  * asking to lower it once the shift falls well under it.
  */
