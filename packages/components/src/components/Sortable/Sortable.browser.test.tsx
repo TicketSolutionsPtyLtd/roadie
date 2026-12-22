@@ -22,6 +22,7 @@ import { Sortable, type SortableMove, type SortableProps } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { releaseDragPointer } from '../../css/testUtils'
 import { Card } from '../Card'
+import { FileUpload } from '../FileUpload'
 import { List } from '../List'
 import { Popover } from '../Popover'
 import { Lanes, type Transfer, listed } from './lanesTestUtils'
@@ -79,7 +80,9 @@ function Columns({
 const handle = (name: string) =>
   screen.getByRole('button', { name: `Reorder ${name}` })
 const item = (name: string) =>
-  handle(name).closest<HTMLElement>('[data-slot="sortable-item"]')!
+  handle(name).closest<HTMLElement>(
+    '[data-slot="sortable-item"], [data-slot="file-upload-item"]'
+  )!
 const order = () =>
   Array.from(document.querySelectorAll('[data-slot="sortable-item"]')).map(
     (element) => element.textContent
@@ -308,7 +311,7 @@ function Row({
             onReorder?.(next, move)
           }}
         >
-          <ul className='flex gap-2'>
+          <ul className='flex gap-2 [--sortable-gap:--spacing(2)]'>
             {items.map((value) => (
               <Sortable.Item
                 key={value}
@@ -665,7 +668,15 @@ describe('Sortable drop line', () => {
       )
     ],
     ['a subtle List', (rows) => <List emphasis='subtle'>{rows}</List>],
-    ['a List', (rows) => <List>{rows}</List>]
+    ['a List', (rows) => <List>{rows}</List>],
+    [
+      'a group of a subtle List',
+      (rows) => (
+        <List emphasis='subtle'>
+          <List.Group>{rows}</List.Group>
+        </List>
+      )
+    ]
   ])('is in one place from either side of the gap in %s', async (_, list) => {
     render(
       <Sortable items={COLUMNS} onReorder={() => {}}>
@@ -689,6 +700,55 @@ describe('Sortable drop line', () => {
         item('Price').getBoundingClientRect().top) /
       2
     expect(before.top + 1).toBeCloseTo(middle, 0)
+    await drop()
+  })
+
+  it.each(['ltr', 'rtl'] as const)(
+    'is in the middle of the gap from either side across a row in %s',
+    async (direction) => {
+      render(<Row direction={direction} />)
+      const rtl = direction === 'rtl'
+      const [before, after] = rtl ? ['C', 'B'] : ['B', 'C']
+      const middle =
+        (item(before).getBoundingClientRect().right +
+          item(after).getBoundingClientRect().left) /
+        2
+      await startDrag(rtl ? 'A' : 'D')
+      await hoverAcross(item(before), 0.8)
+      const right = await lineOn(before, 'right')
+      expect(right.left + 1).toBeCloseTo(middle, 0)
+      await hoverAcross(item(after), 0.2)
+      const left = await lineOn(after, 'left')
+      expect(left.left + 1).toBeCloseTo(middle, 0)
+      await drop()
+    }
+  )
+
+  it('sits between the files of an upload inside a list with a gap', async () => {
+    const files = ['a.csv', 'b.csv', 'c.csv'].map((name) => new File([], name))
+    render(
+      <Sortable items={['Uploads']} onReorder={() => {}}>
+        <ul className='grid gap-2 [--sortable-gap:--spacing(2)]'>
+          <Sortable.Item value='Uploads' render={<li />}>
+            <FileUpload maxFiles={3} defaultValue={files}>
+              <FileUpload.List>
+                {({ file }) => (
+                  <FileUpload.Item key={file.name}>{file.name}</FileUpload.Item>
+                )}
+              </FileUpload.List>
+            </FileUpload>
+          </Sortable.Item>
+        </ul>
+      </Sortable>
+    )
+    // Rows pop in, which would move the handle from under the press.
+    await Promise.all(document.getAnimations().map((each) => each.finished))
+    await startDrag('c.csv')
+    await hover(item('a.csv'), 0.6)
+    const after = await lineOn('a.csv', 'bottom')
+    await hover(item('b.csv'), 0.2)
+    const before = await lineOn('b.csv', 'top')
+    expect(Math.abs(after.top - before.top)).toBeLessThan(1)
     await drop()
   })
 

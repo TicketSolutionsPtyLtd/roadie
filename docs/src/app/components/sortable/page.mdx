@@ -136,8 +136,9 @@ anywhere inside it. Each item sets `data-dragging` while it is dragged and
 `data-drop-edge` (`top`, `bottom`, `left` or `right`) while it is the drop
 target, for your own styling; the dimmed item and the accent drop line are
 built in. In a list with a gap, set `--sortable-gap` to the same size, so the
-line sits in the middle of it. `List` sets its own. Give each item a `label` so the handle and menu can name
-it: "Reorder Sydney", "Move Sydney up".
+line sits in the middle of it. `List` sets its own. A list inside another
+inherits it, so set `0px` on an inner list with no gap. Give each item a
+`label` so the handle and menu can name it: "Reorder Sydney", "Move Sydney up".
 
 ```tsx-live-noinline
 function Cities() {
