@@ -294,17 +294,22 @@ describe('counts from a server', () => {
 
   it('takes them from a range, and keeps them when a later range has none', async () => {
     const loadRange = vi.fn(async ({ start }: { start: number }) => ({
-      rows: shows,
-      rowCount: 3,
+      rows: shows.map((show) => ({ ...show, id: `${start}-${show.id}` })),
+      rowCount: 6,
       ...(start === 0 && { facets: given })
     }))
-    render(<Shows loadRange={loadRange} />)
+    render(<Shows loadRange={loadRange} defaultPosition={{ pageSize: 3 }} />)
     await waitFor(() =>
       expect(loadRange).toHaveBeenCalledWith(
         expect.objectContaining({ facets: ['city', 'genres', 'place'] })
       )
     )
-    await screen.findByText('Kazoo Night')
+    await waitFor(() =>
+      expect(screen.getAllByText('Kazoo Night')).toHaveLength(2)
+    )
+    expect(loadRange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ start: 3 })
+    )
     await pick('City')
     await waitFor(() => expect(options()).toContain('Cairns City 3'))
   })
