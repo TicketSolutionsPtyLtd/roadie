@@ -131,15 +131,18 @@ describe('docs lint inputs', () => {
 // changes.
 describe('root files that tasks read', () => {
   const workflow = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
+  const rootInputs = (job) => {
+    const [, body] = workflow.split(new RegExp(`^  ${job}:\n`, 'm'))
+    return body
+      .split(/^ {2}\S/m)[0]
+      .match(/ROOT_INPUTS: (.+)/)[1]
+      .split(' ')
+  }
   const jobs = { check: 'lint typecheck test', browser: 'test:browser' }
 
   for (const [job, tasks] of Object.entries(jobs)) {
     it(`are in the ${job} job's ROOT_INPUTS`, () => {
-      const [, body] = workflow.split(new RegExp(`^  ${job}:\n`, 'm'))
-      const listed = body
-        .split(/^ {2}\S/m)[0]
-        .match(/ROOT_INPUTS: (.+)/)[1]
-        .split(' ')
+      const listed = rootInputs(job)
       const run = JSON.parse(
         execSync(`pnpm exec turbo run ${tasks} --dry=json`, {
           cwd: root,
@@ -170,4 +173,14 @@ describe('root files that tasks read', () => {
       )
     })
   }
+
+  // The changes job skips the browser job on a PR that affects no package, so
+  // its path check has to match these files too.
+  it('start the browser job', () => {
+    const [, pattern] = workflow.match(/grep -qE '(.+)' <<< "\$files"/)
+    assert.deepEqual(
+      rootInputs('browser').filter((file) => !new RegExp(pattern).test(file)),
+      []
+    )
+  })
 })

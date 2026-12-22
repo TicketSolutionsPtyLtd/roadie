@@ -90,6 +90,7 @@
         "**/*.test.{js,jsx,ts,tsx}",
         "jest.config.*",
         "*.config.{js,mjs,cjs,ts}",
+        "$TURBO_ROOT$/tsconfig.{base,react}.json",
         "package.json"
       ],
       "outputs": []
