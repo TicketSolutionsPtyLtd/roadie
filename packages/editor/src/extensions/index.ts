@@ -5,16 +5,14 @@ import {
   type ReactNode,
   createElement,
   use,
-  useEffect
+  useCallback,
+  useEffect,
+  useSyncExternalStore
 } from 'react'
 
 import type { Icon } from '@phosphor-icons/react'
 import { type Editor, Node } from '@tiptap/core'
-import {
-  type ReactNodeViewProps,
-  ReactNodeViewRenderer,
-  useEditorState
-} from '@tiptap/react'
+import { type ReactNodeViewProps, ReactNodeViewRenderer } from '@tiptap/react'
 
 import type { ListLayoutConfig } from '@oztix/roadie-components/record-list'
 import type { RecordName, RecordsField } from '@oztix/roadie-components/records'
@@ -91,6 +89,22 @@ function listenForHistoryKeys(editor: Editor) {
   })
 }
 
+// Not Tiptap's useEditorState, which adds 2 KB to this subpath.
+function useEditable(editor: Editor) {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      // The editor dispatches a transaction as its editable state changes.
+      editor.on('transaction', onChange)
+      return () => {
+        editor.off('transaction', onChange)
+      }
+    },
+    [editor]
+  )
+  const read = () => editor.isEditable
+  return useSyncExternalStore(subscribe, read, read)
+}
+
 /**
  * Renders a node with a React component in the editor. Return it from the
  * node's `addNodeView`, and wrap the component's output in `NodeViewWrapper`.
@@ -104,10 +118,7 @@ export function reactNodeView(component: ComponentType<EditorNodeViewProps>) {
   function EditableOnly(props: ReactNodeViewProps) {
     const { editor, updateAttributes, deleteNode } = props
     useEffect(() => listenForHistoryKeys(editor), [editor])
-    const editable = useEditorState({
-      editor,
-      selector: ({ editor: current }) => current.isEditable
-    })
+    const editable = useEditable(editor)
     const frameBlock = use(EditorContext)?.frameBlock
     const viewProps = { ...props, editable }
     const view = createElement(component, {
