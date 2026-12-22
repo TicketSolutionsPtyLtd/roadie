@@ -356,4 +356,24 @@ describe('counts from a server', () => {
     await waitFor(() => expect(options()).toEqual(['City c-91 12']))
     expect(resolveLabels).toHaveBeenCalledOnce()
   })
+
+  it('shows no counts from loadOptions with facets off', async () => {
+    const loadOptions = async () => [
+      { value: 'perth', label: 'Perth', count: 1204 },
+      { value: 'hobart', label: 'Hobart', count: 0 }
+    ]
+    render(
+      <Shows
+        rowCount={3}
+        facets={false}
+        fields={fields.map((each) =>
+          each.key === 'city'
+            ? { ...each, options: undefined, loadOptions }
+            : each
+        )}
+      />
+    )
+    await pick('City')
+    await waitFor(() => expect(options()).toEqual(['Perth', 'Hobart']))
+  })
 })

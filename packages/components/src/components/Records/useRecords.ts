@@ -723,6 +723,7 @@ export function useRecordsState<Row extends object>({
   const appliedFilters = useEqualValue(applied.resolved.filters)
   const facetCounts = useMemo<FacetCounts>(
     () => ({
+      shown: countsFacets,
       given: servedFacets,
       count:
         countsFacets && !servedFacets && !server && !awaitingClock && !shownIds

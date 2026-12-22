@@ -13,6 +13,8 @@ import {
 
 /** What a list knows of its fields' values and how many records hold each. */
 export type FacetCounts = {
+  /** False with `facets={false}`, which shows none, wherever they come from. */
+  shown: boolean
   /** The values a server gave, by field. */
   given: RecordFacets | undefined
   /** Counts a field's values in the browser, over the records every other filter and `search` match. */

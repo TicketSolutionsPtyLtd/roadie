@@ -451,11 +451,13 @@ export function RecordsSearch({
     groups: readonly SearchGroup[],
     options?: readonly RecordOption[]
   ) =>
-    withCounts(
-      groups,
-      (key, value, operator) => countOf(key, value, operator, options),
-      context.filters
-    )
+    facetCounts.shown
+      ? withCounts(
+          groups,
+          (key, value, operator) => countOf(key, value, operator, options),
+          context.filters
+        )
+      : groups
   const stepValues = (text: string) =>
     pendingField && !loadsValues
       ? counted(
