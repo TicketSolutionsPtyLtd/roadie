@@ -1,6 +1,14 @@
 import { cleanup, render } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { page, userEvent } from 'vitest/browser'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished
+} from 'vitest'
+import { commands, page, userEvent } from 'vitest/browser'
 
 import { useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 
@@ -166,3 +174,20 @@ for (const width of [1280, 390]) {
     })
   })
 }
+
+describe('Slider under forced colours', () => {
+  it('leaves the track and the thumb an edge to colour', async (context) => {
+    render(<Slider defaultValue={40} aria-label='Price' />)
+    await commands.forcedColors(true)
+    onTestFinished(() => commands.forcedColors(false))
+    if (!matchMedia('(forced-colors: active)').matches) {
+      context.skip()
+      return
+    }
+    for (const name of ['slider-track', 'slider-thumb']) {
+      const style = getComputedStyle(slot(name))
+      expect(style.borderTopWidth).toBe('1px')
+      expect(style.borderTopStyle).toBe('solid')
+    }
+  })
+})
