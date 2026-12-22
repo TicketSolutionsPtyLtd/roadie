@@ -102,7 +102,8 @@ export const eventFields: RecordField[] = [
 | `decimals`, `trailingZeroDisplay` | Fixed decimal places for a number or money field, from none to four, and whether a whole value drops them.                                     |
 | `currency`, `currencyKey`         | A fixed ISO code, or the row key holding it.                                                                                                    |
 | `status`                          | The dashboard status map. An option field with one gets Badge rendering, sorting by order, and labels from one definition.                     |
-| `options`                         | The values to pick from, each with an optional parent for hierarchies and, on a location, a kind.                                               |
+| `options`                         | The values to pick from, each with an optional parent for hierarchies and, on a location, a kind and a `lat` and `lng`.                                               |
+| `coordinatesKey` | A location: the row key holding its `{ lat, lng }`, or a list of them. See [Distance from a place](#distance-from-a-place). |
 
 ### Places
 
@@ -121,9 +122,32 @@ Melbourne" or "Country".
   each in only itself.
 - Is empty and is not empty work as they do on any field.
 
-Distance filters come later as a `near` operator, never `within`, which dates
-use. Its value will be `{ lat, lng, meters, label }`, and a field option will
-name the key holding the record's coordinates.
+### Distance from a place
+
+A location field with a `coordinatesKey` also filters by distance. The key
+names where each row holds its own point, `{ lat, lng }`, or a list of them.
+The places to measure from are the options that have a `lat` and `lng`.
+
+```ts
+const field = recordFields<Venue>()
+const location = field.location('location', {
+  label: 'Location',
+  coordinatesKey: 'point',
+  options: [
+    { value: 'au-qld-brisbane', label: 'Brisbane', lat: -27.4698, lng: 153.0251 }
+  ]
+})
+const venue = { location: 'au-qld-brisbane', point: { lat: -27.457, lng: 153.034 } }
+```
+
+The filter's operator is `near`, and its value is
+`{ lat, lng, meters, label }`, with whole metres. Its chip reads "Location is
+within 10 km of Brisbane". The label is only for people, so two filters on the
+same circle are the same filter.
+
+- A record with several points matches when any of them is inside.
+- A record with no point never matches.
+- `near` has no opposite, and records don't sort by distance.
 
 Derived states, such as Selling fast or Sold out, are worked out once on the
 server and arrive as option values. Roadie never bands a percentage into a
@@ -204,7 +228,7 @@ own. Page, scroll row, and selection are session state, never part of a view.
 | ------------- | ----------------------------------------- |
 | Text          | contains, not-contains, is, is-not        |
 | Option        | is, is-not, and has-all when multiple     |
-| Location      | is, is-not                                |
+| Location      | is, is-not, and near with a `coordinatesKey` |
 | Number, money | eq, neq, gt, gte, lt, lte, between        |
 | Date          | on, before, after, between, within        |
 | Boolean       | is-true, is-false                         |
@@ -435,10 +459,17 @@ Elasticsearch's `should`. Is not in negates the same term: Meilisearch's
 one picked would be thousands of suburbs for a state, too many for a query,
 so the places travel with the record instead.
 
-Distance filters, when they come, read the record's coordinates with
-Meilisearch's `_geoRadius(lat, lng, meters)` and sort by `_geoPoint`,
-Algolia's `aroundLatLng` and `aroundRadius`, or Elasticsearch's
-`geo_distance` on a `geo_point`.
+`near` reads the record's coordinates instead:
+
+| Backend       | Location is within 10 km of Brisbane                      | The index needs                                                |
+| ------------- | --------------------------------------------------------- | -------------------------------------------------------------- |
+| Meilisearch   | `_geoRadius(-27.4698, 153.0251, 10000)`, from `toMeilisearch` | The point in `_geo`, listed in `filterableAttributes`      |
+| Algolia       | `aroundLatLng` and `aroundRadius`                         | The point in `_geoloc`                                         |
+| Elasticsearch | `geo_distance`, from `toElasticsearch`                    | The `coordinatesKey` field mapped as a `geo_point`             |
+
+Meilisearch reads one place for each document, always from `_geo`, so an index
+can filter by distance on one location field. Each backend measures the earth
+a little differently, so a record right on the edge can differ between them.
 
 ## Server contract
 
@@ -498,7 +529,7 @@ page at 11:30pm on a Friday in Melbourne, is this request:
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `version`          | 2, `RECORDS_REQUEST_VERSION`. Reject a version the server doesn't know. It changes when an existing key's meaning does, or when filters gain an operator.                                                                                                              |
 | `query.search`     | The search text, for the fields marked `searchable`.                                                                                                                                                                                        |
-| `query.filters`    | The chips in order, ANDed. A date filter becomes `overlaps` with a `range`: `dates` compares calendar dates, the venue's for event and access fields, and `instants` compares epoch milliseconds. Ends are inclusive and null is open. Every other filter is as the view holds it. |
+| `query.filters`    | The chips in order, ANDed. A date filter becomes `overlaps` with a `range`: `dates` compares calendar dates, the venue's for event and access fields, and `instants` compares epoch milliseconds. Ends are inclusive and null is open. `near` holds `{ lat, lng, meters }`, without its label. Every other filter is as the view holds it. |
 | `query.sort`       | The sort, in order.                                                                                                                                                                                                                         |
 | `query.timeZone`   | The viewer's zone, for rows that name no venue zone.                                                                                                                                                                                        |
 | `page`, `pageSize` | One page, counted from 0, in a paged list.                                                                                                                                                                                                  |
@@ -531,12 +562,13 @@ accepts them there. A filter or a sort with a key the schema doesn't name is
 rejected, since it would change what matches.
 
 A filter operator the schema doesn't name is rejected too. That's why a new
-operator, such as `near` for distance, always comes with a new version.
+operator always comes with a new version.
 
-Version 2 added `gte` and `lte`, at least and at most. Everything else means
+Version 2 added `gte` and `lte`, at least and at most, and `near`, a distance
+from a place. Everything else means
 what it did in version 1. Every request sends the current version whatever its
 filters, so before an app upgrades, teach its server to accept version 2 and
-the two operators. Keep accepting version 1 beside it, for pages still open on
+the three operators. Keep accepting version 1 beside it, for pages still open on
 the old release. `toMeilisearch` and `toElasticsearch` read only the current
 version, so pass them a version 1 request as `{ ...request, version: 2 }`.
 
@@ -561,7 +593,7 @@ public sealed record RecordsQuery(
     IReadOnlyList<RecordsSort> Sort,
     string TimeZone);
 
-// Value holds a string, a number, or two numbers, by operator.
+// Value holds a string, a number, two numbers, or a circle, by operator.
 public sealed record RecordsFilter(
     string Field,
     string Operator,
@@ -689,6 +721,18 @@ suggests "Day is Saturday" after the dates. Words that lead into a date, such
 as `on`, `the`, and `in the`, are part of it, so `on the weekend` never
 suggests "Status is On sale", and `the 20th of oct` never suggests a venue
 whose name starts with The.
+
+A location field with a `coordinatesKey` reads distances from its places that
+have coordinates.
+
+| Form                                                | Typed                   | Suggests                             |
+| --------------------------------------------------- | ----------------------- | ------------------------------------ |
+| `near` or `close to` a place                        | `near bris`             | Location is within 25 km of Brisbane |
+| `near` a place, then a distance                     | `near bris 10km`        | Location is within 10 km of Brisbane |
+| A distance `of` or `from` a place, `within` or not  | `within 500 m of bris`  | Location is within 500 m of Brisbane |
+
+`near` alone means 25 km. A distance has no opposite, so `not near bris`
+suggests nothing.
 
 A field name a statement reads is never also read as a value. With a Sold
 field, `sold > 100` suggests "Sold is more than 100" and never "Status is Sold

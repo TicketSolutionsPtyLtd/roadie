@@ -2083,3 +2083,68 @@ describe('Records.Search', () => {
     })
   })
 })
+
+describe('filtering by distance', () => {
+  const point = (city: string) =>
+    city === 'Melbourne'
+      ? { lat: -37.8136, lng: 144.9631 }
+      : { lat: -33.8688, lng: 151.2093 }
+  const near = {
+    data: shows.map((show) => ({ ...show, point: point(show.city) })),
+    fields: [
+      field.text('show', { label: 'Show' }),
+      {
+        ...field.location('city', {
+          label: 'City',
+          options: [
+            { value: 'Melbourne', label: 'Melbourne', ...point('Melbourne') },
+            { value: 'Sydney', label: 'Sydney', ...point('Sydney') }
+          ]
+        }),
+        coordinatesKey: 'point'
+      }
+    ]
+  }
+  const circle = (meters: number) => ({
+    field: 'city',
+    operator: 'near',
+    value: { ...point('Melbourne'), meters, label: 'Melbourne' }
+  })
+
+  it('adds one as typed, then changes its distance and keeps the place', async () => {
+    const { user, lastView } = setup(near)
+    await user.click(input())
+    await user.keyboard('near melb')
+    await user.click(await option(/City is within 25 km of Melbourne/))
+    expect(lastView().query.filters).toEqual([circle(25_000)])
+    expect(rows()).toHaveLength(6)
+
+    await user.click(
+      screen.getByRole('button', { name: /^City is within 25 km/ })
+    )
+    expect(input()).toHaveValue('25 km of Melbourne')
+    await user.clear(input())
+    await user.keyboard('40 km{Enter}')
+    expect(lastView().query.filters).toEqual([circle(40_000)])
+    expect(chipLabels()).toEqual(['City is within 40 km of Melbourne'])
+  })
+
+  it('moves an is in chip to is near without losing it until a circle is taken', async () => {
+    const { user, lastView, onViewChange } = setup({
+      ...near,
+      defaultView: {
+        query: {
+          filters: [{ field: 'city', operator: 'is', values: ['Melbourne'] }]
+        }
+      }
+    })
+    await user.click(screen.getByRole('button', { name: /^City is in/ }))
+    await user.click(screen.getByRole('button', { name: 'is near' }))
+    expect(
+      document.querySelector('[data-slot=query-field-pending-chip]')
+    ).toHaveTextContent('City is near')
+    expect(onViewChange).not.toHaveBeenCalled()
+    await user.click(await option(/^50 km of Melbourne/))
+    expect(lastView().query.filters).toEqual([circle(50_000)])
+  })
+})

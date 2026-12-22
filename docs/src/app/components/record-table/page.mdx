@@ -329,17 +329,21 @@ const field = recordFields()
 const places = [
   { value: 'au', label: 'Australia', kind: 'country' },
   { value: 'au-qld', label: 'Queensland', kind: 'state', parent: 'au' },
-  { value: 'au-qld-brisbane', label: 'Brisbane', kind: 'city', parent: 'au-qld' },
-  { value: 'au-qld-fortitude-valley', label: 'Fortitude Valley', kind: 'suburb', parent: 'au-qld-brisbane' },
-  { value: 'au-qld-west-end', label: 'West End', kind: 'suburb', parent: 'au-qld-brisbane' },
+  { value: 'au-qld-brisbane', label: 'Brisbane', kind: 'city', parent: 'au-qld', lat: -27.4698, lng: 153.0251 },
+  { value: 'au-qld-fortitude-valley', label: 'Fortitude Valley', kind: 'suburb', parent: 'au-qld-brisbane', lat: -27.457, lng: 153.034 },
+  { value: 'au-qld-west-end', label: 'West End', kind: 'suburb', parent: 'au-qld-brisbane', lat: -27.481, lng: 153.008 },
   { value: 'au-vic', label: 'Victoria', kind: 'state', parent: 'au' },
-  { value: 'au-vic-melbourne', label: 'Melbourne', kind: 'city', parent: 'au-vic' },
-  { value: 'au-vic-fitzroy', label: 'Fitzroy', kind: 'suburb', parent: 'au-vic-melbourne' },
-  { value: 'au-vic-st-kilda', label: 'St Kilda', kind: 'suburb', parent: 'au-vic-melbourne' }
+  { value: 'au-vic-melbourne', label: 'Melbourne', kind: 'city', parent: 'au-vic', lat: -37.8136, lng: 144.9631 },
+  { value: 'au-vic-fitzroy', label: 'Fitzroy', kind: 'suburb', parent: 'au-vic-melbourne', lat: -37.7984, lng: 144.9783 },
+  { value: 'au-vic-st-kilda', label: 'St Kilda', kind: 'suburb', parent: 'au-vic-melbourne', lat: -37.8676, lng: 144.981 }
 ]
+const pointOf = (id) => {
+  const { lat, lng } = places.find((place) => place.value === id)
+  return { lat, lng }
+}
 const fields = [
   field.text('show', { label: 'Show' }),
-  field.location('location', { label: 'Location', options: places }),
+  field.location('location', { label: 'Location', options: places, coordinatesKey: 'point' }),
   { ...field.option('venue', { label: 'Venue' }), icon: <BuildingsIcon weight='bold' /> },
   field.option('status', {
     label: 'Status',
@@ -370,6 +374,7 @@ const shows = Array.from({ length: 60 }, (_, index) => ({
   id: `show-${index}`,
   show: bands[index % bands.length],
   location: venues[index % venues.length][0],
+  point: pointOf(venues[index % venues.length][0]),
   venue: venues[index % venues.length][1],
   status: statuses[index % statuses.length],
   starts: addDays(today, index % 45),
@@ -398,6 +403,8 @@ render(
 
 Each show holds its suburb, and a location's places nest, so the example's "Location is in Brisbane" chip shows the shows in Fortitude Valley and West End, and "Location is in Queensland" would too. Remove the chip, or change it to **is not in**, to see the rest. [Places](/foundations/records#places) covers how they nest.
 
+Each show also holds its suburb's coordinates, so you can filter by distance. Remove the chip and type "5 km from fitzroy", then change it to 10 km to bring in St Kilda. [Distance from a place](/foundations/records#distance-from-a-place) covers the setup.
+
 #### Searching
 
 Typing searches the searchable fields, and suggests the filters the text reads:
@@ -405,6 +412,7 @@ Typing searches the searchable fields, and suggests the filters the text reads:
 - an option's or location's values, or a status
 - a boolean, by its name
 - an identifier, by its `match`
+- a distance from a place, such as "near brisbane" or "10 km from fitzroy", on a location with a `coordinatesKey`
 - a date phrase for each date field, such as "this weekend" or "after 1 dec"
 
 Pick a suggestion with the arrows and Enter, or a click, to add its chip. Enter with no suggestion picked searches the text. A filter takes only the words it reads, and the rest stay in the field for the next one. Typing "melb this weekend" offers "Location is in Melbourne" and "Start date is this weekend".
@@ -416,7 +424,7 @@ Focus the empty field to list the fields to filter by. Pick one, and the list sh
 | Field            | Operators                                         | Values                                                                                                  |
 | ---------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Option or status | is, is not, and has all of for a `multiple` field | Its `options`, or up to 1,000 values its records hold. Past that, or when a server filters the records, you type the value. |
-| Location         | is in and is not in, which take in every place inside | Its places, each with where it is, such as "Suburb in Brisbane". Without `options`, its records' values, as an option's. |
+| Location         | is in and is not in, which take in every place inside, and is near with a `coordinatesKey` | Its places, each with where it is, such as "Suburb in Brisbane". Without `options`, its records' values, as an option's. |
 | Text             | contains, doesn't contain, is, and is not         | What you type                                                                                           |
 | Number or money  | `=`, `≠`, `>`, `≥`, `<`, `≤`, and between         | What you type                                                                                           |
 | Boolean          | is                                                | Yes and No                                                                                              |
@@ -430,6 +438,7 @@ Every field you can filter by ends its toggle with **is empty** and **is not emp
 - Text or a number you type shows as one row worded as its chip, such as "Sold is more than 1,500", and Enter takes it.
 - Between reads 20 and 50, 20-50, 20 to 50, or 20..50, in either order. A space after the first number adds the "and", and one Backspace takes it away.
 - Money takes a `$` and thousands commas, such as $1,500.
+- Under **is near**, the list shows each place at 10, 50, and 100 km. Type a place to narrow it, or a distance with it, such as 30 km of Brisbane. A distance on its own offers it for each place.
 - Until the value reads, the list says what to type, such as "Type a number." or "Between 20 and what? Type the second number."
 - Under **is empty** or **is not empty**, the list shows one row, such as "Location is empty", and Enter takes it. What you'd typed is set aside, and comes back if you move to another operator, or press Backspace in the empty field, which also returns to the operator you typed it under. Typing switches back to the field's first operator, such as **is**, so what you type applies.
 
@@ -441,6 +450,7 @@ Click a chip, or press Enter on it, to edit it in the list. It turns back into a
 
 - **An option or location chip.** Its values stay in the dashed chip, and the field is empty. Take values to tick and untick them, and the list stays open for more. Unticking the last value removes the chip. Enter on typed text only ticks. Press **is**, **is not**, or **has all of** (**is in** or **is not in** on a location) to change the condition and keep the values. A chip changed to **is** joins the field's is chip.
 - **A text or number chip.** Its value is in the field and its condition in the toggle, such as 20 and 50 under **between**. Change either, and Enter replaces the chip once the value reads and ends the edit.
+- **A distance chip.** Its circle is in the field, such as 10 km of Brisbane under **is near**. Type another distance on its own to keep the place, or type or take another of either, to replace it and end the edit.
 - **A date chip.** Its dates are in the field, such as 12 Nov to 15 Dec under **is between**, or This week under **is relative**. Type others, or take a quick date or a day from the calendar, to replace them and end the edit.
 - **A boolean chip.** The field is empty. Yes or No replaces what the chip holds and ends the edit.
 - **Is empty or is not empty.** The row under either replaces what the chip holds, and ends the edit of any chip but an option chip. A chip that already reads is empty or is not empty opens with that row ticked.
