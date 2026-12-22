@@ -23,7 +23,7 @@ import {
 } from './context'
 import type { AnyRecordLayout } from './layouts'
 import { useLeaveSelectOnEscape } from './selectMode'
-import { matchKey } from './selection'
+import { entityKey } from './selection'
 import type { RecordsInstance, RecordsState } from './useRecords'
 
 export type RecordsProviderProps<Row extends object = object> = {
@@ -80,7 +80,7 @@ export function RecordsProvider<Row extends object>({
   // Parts read rows as plain objects; the consumer's Row narrows them.
   const shared = records as unknown as RecordsState
   const latestRecords = useRef(shared)
-  const searchKey = matchKey(shared.scopedQuery)
+  const searchKey = entityKey(shared.view.entity, shared.scopedQuery)
   const queryRevision = useRef({ key: searchKey, count: 0 })
   useLayoutEffect(() => {
     latestRecords.current = shared
