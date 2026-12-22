@@ -92,7 +92,7 @@ jobs:
           docs=$(jq 'index("docs") != null' <<< "$affected")
           if grep -q '^packages/' <<< "$files"; then packages=true; fi
           if grep -q '^docs/' <<< "$files"; then docs=true; fi
-          if grep -qE '^(\.github/|vitest\.browsers\.config\.ts$|scripts/lib/balance-shards\.mjs$)' <<< "$files"; then
+          if grep -qE '^(\.github/|tsconfig\.(base|react)\.json$|vitest\.browsers\.config\.ts$|scripts/lib/balance-shards\.mjs$)' <<< "$files"; then
             packages=true
             docs=true
           fi
@@ -162,8 +162,8 @@ jobs:
             echo "::warning title=Changelog card::The changeset check failed to run."
 
       # --affected picks packages by the files inside them, so a PR that edits
-      # only these root files would run nothing, or miss core, which tests the
-      # lint config. Any change or git error runs every package, and the cache
+      # only these files would run nothing, or miss a package that reads them
+      # without depending on theirs, as core's tests read skills/. Any change or git error runs every package, and the cache
       # replays the tasks that don't read them.
       # scripts/turbo-inputs.test.mjs holds the list to turbo's inputs. A manual
       # run leaves the flag unset, since main compared with itself has none.
@@ -171,7 +171,14 @@ jobs:
         if: github.event_name != 'workflow_dispatch'
         shell: bash
         env:
-          ROOT_INPUTS: oxlint.config.ts eslint tsconfig.base.json tsconfig.react.json
+          ROOT_INPUTS: >-
+            oxlint.config.ts eslint tsconfig.base.json tsconfig.react.json
+            vitest.browsers.config.ts scripts/lib/balance-shards.mjs
+            scripts/lib/machine.mjs skills
+            packages/lint-plugin/oxlint packages/lint-plugin/src
+            packages/core/scripts/package-exports.d.mts
+            packages/blocks/src/css packages/charts/src/css
+            packages/editor/src/css packages/widgets/src/css
         run: |
           flag=
           if git diff --quiet HEAD^1 HEAD -- $ROOT_INPUTS; then flag=--affected; fi
@@ -271,7 +278,9 @@ jobs:
         if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         shell: bash
         env:
-          ROOT_INPUTS: vitest.browsers.config.ts scripts/lib/balance-shards.mjs
+          ROOT_INPUTS: >-
+            vitest.browsers.config.ts scripts/lib/balance-shards.mjs
+            tsconfig.base.json tsconfig.react.json
         run: |
           flag=
           if git diff --quiet HEAD^1 HEAD -- $ROOT_INPUTS; then flag=--affected; fi
@@ -288,6 +297,14 @@ jobs:
           # By env, since `--` args change the hash of every task in the run.
           ROADIE_SHARD: ${{ matrix.shard }}
           TURBO_SCM_BASE: ${{ github.event_name == 'push' && 'HEAD^1' || 'origin/main' }}
+
+      # These read the CSS and class strings of packages that components doesn't
+      # depend on, so --affected misses them. The cache replays an unchanged run.
+      - name: Cross-package CSS guards
+        if: ${{ !cancelled() && strategy.job-index == 0 }}
+        run: pnpm turbo test:guards --filter=@oztix/roadie-components
+        env:
+          ROADIE_BROWSERS: ${{ matrix.browser }}
 
       # Only Chromium takes screenshots. The log names the -actual and -diff
       # images, but they live on the runner.
