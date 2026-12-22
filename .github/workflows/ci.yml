@@ -161,15 +161,32 @@ jobs:
           node docs/scripts/check-changesets.ts --base HEAD^1 ||
             echo "::warning title=Changelog card::The changeset check failed to run."
 
+      # --affected picks packages by the files inside them, so a PR that edits
+      # only these root files would run nothing, or miss core, which tests the
+      # lint config. Any change or git error runs every package, and the cache
+      # replays the tasks that don't read them.
+      # scripts/turbo-inputs.test.mjs holds the list to turbo's inputs. A manual
+      # run leaves the flag unset, since main compared with itself has none.
+      - name: Choose packages
+        if: github.event_name != 'workflow_dispatch'
+        shell: bash
+        env:
+          ROOT_INPUTS: oxlint.config.ts eslint tsconfig.base.json tsconfig.react.json
+        run: |
+          flag=
+          if git diff --quiet HEAD^1 HEAD -- $ROOT_INPUTS; then flag=--affected; fi
+          echo "Turbo runs ${flag:-every package}."
+          echo "AFFECTED_FLAG=$flag" >> "$GITHUB_ENV"
+
       - name: Lint and typecheck
-        run: pnpm turbo lint typecheck --affected
+        run: pnpm turbo lint typecheck $AFFECTED_FLAG
         env:
           TURBO_SCM_BASE: ${{ github.event_name == 'push' && 'HEAD^1' || 'origin/main' }}
 
       # On 4 vCPUs, jsdom suites run 8 to 20 times slower beside lint,
       # typecheck and other packages' tests, so tests run one package at a time.
       - name: Test
-        run: pnpm turbo test --affected --concurrency=1
+        run: pnpm turbo test $AFFECTED_FLAG --concurrency=1
         env:
           TURBO_SCM_BASE: ${{ github.event_name == 'push' && 'HEAD^1' || 'origin/main' }}
 
@@ -247,14 +264,24 @@ jobs:
         with:
           cache-scope: browser-${{ matrix.browser }}-${{ strategy.job-index }}
 
+      # As in check, for the root files the browser tests read. Nightly and
+      # manual runs leave the flag unset and test every package, since main
+      # compared with itself has none.
+      - name: Choose packages
+        if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
+        shell: bash
+        env:
+          ROOT_INPUTS: vitest.browsers.config.ts scripts/lib/balance-shards.mjs
+        run: |
+          flag=
+          if git diff --quiet HEAD^1 HEAD -- $ROOT_INPUTS; then flag=--affected; fi
+          echo "Turbo runs ${flag:-every package}."
+          echo "AFFECTED_FLAG=$flag" >> "$GITHUB_ENV"
+
       - name: Browser tests
         # One package at a time: concurrent suites fight for the runner's CPU
-        # and push layout-heavy tests past their timeout. Nightly and manual
-        # runs test every package, since main compared with itself has none.
-        run: >-
-          pnpm turbo test:browser
-          ${{ (github.event_name != 'schedule' && github.event_name != 'workflow_dispatch') && '--affected' || '' }}
-          --concurrency=1
+        # and push layout-heavy tests past their timeout.
+        run: pnpm turbo test:browser $AFFECTED_FLAG --concurrency=1
         env:
           ROADIE_BROWSERS: ${{ matrix.browser }}
           ROADIE_QUARANTINE: skip
