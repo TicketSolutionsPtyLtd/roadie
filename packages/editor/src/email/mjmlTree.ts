@@ -22,7 +22,7 @@ import {
 } from './blockLayouts'
 import type { ResolvedBlock, ResolvedBlocks } from './blocks'
 import type { ShowsWhen } from './conditions'
-import { untokenedText } from './mergeTags'
+import { type Filled, untokenedText } from './mergeTags'
 import { STRONG_BUTTON_CLASS } from './strongButton'
 import {
   type TextContext,
@@ -44,6 +44,8 @@ export type MjmlNode = {
 
 export type TreeContext = TextContext & {
   showsWhen: ShowsWhen
+  /** Keeps what MJML and html-to-text mustn't read, to fill in after. */
+  hold: (held: Filled) => string
   /** What each app block sends, filled by its resolver. */
   resolved?: ResolvedBlocks
   /** Set inside a filled section, whose colours the head's defaults miss. */
@@ -208,16 +210,34 @@ function layoutNodes({ layout, items }: CheckedLayout, context: Context) {
   ]
 }
 
-// A block's own nodes sit in from the sides as the email's blocks do.
+const LIQUID_TAGS = /\{%[\s\S]*?%\}|<!--[\s\S]*?-->/g
+
+// A column is a table, and a browser moves anything outside a row above it.
+function rawRow(content: string, { padding, theme }: Context) {
+  const isRow = /<tr\b/i.test(content)
+  if (isRow || !content.replace(LIQUID_TAGS, '').trim()) return content
+  return `<tr><td style="padding:${padding};font-family:${theme.fontFamily};font-size:16px;line-height:24px;color:${theme.text}">${content}</td></tr>`
+}
+
+const MERGE_TAG = /\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|#\w+#|\[\w+\]/g
+
+// A block's own nodes sit in from the sides as the email's blocks do. A raw
+// one's merge tags are held, so the plain text keeps them for the sender too.
 function appBlockNodes(block: ResolvedBlock, context: Context): MjmlNode[] {
   if ('layout' in block) return layoutNodes(block, context)
   return block.nodes.map((node) =>
     node.tagName === 'mj-raw'
-      ? node
+      ? {
+          ...node,
+          content: rawRow(node.content ?? '', context).replace(
+            MERGE_TAG,
+            (token) => context.hold({ html: token, text: token })
+          )
+        }
       : {
           ...node,
           attributes: {
-            padding: context.padding,
+            ...(node.tagName !== 'mj-spacer' && { padding: context.padding }),
             ...nodeDefaults(node.tagName, context),
             ...node.attributes
           }

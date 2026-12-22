@@ -1358,8 +1358,8 @@ function FeaturedEventsView({ node }) {
         <div key={event.id} className={layout === 'list' ? 'grid grid-cols-[auto_1fr] gap-4' : 'grid gap-2'}>
           <img src={event.image} alt='' className={layout === 'list' ? 'w-18' : 'w-full'} />
           <div className='grid content-start gap-1'>
-            <p className='font-bold'>{event.name}</p>
-            <p>{event.venue}</p>
+            <div className='font-bold'>{event.name}</div>
+            <div>{event.venue}</div>
           </div>
         </div>
       ))}
@@ -1575,20 +1575,26 @@ const blocks: EmailBlocks = {
 - A block fills a column, so return content such as `mj-text`, `mj-image`,
   `mj-button`, or `mj-divider`. A layout tag, such as `mj-section`, throws.
 - `content` and attributes are escaped, merge tags included. An attribute
-  with a link or image an email can't send is dropped, as is one holding a
-  `;`, which could add a style.
+  with a link or image an email can't send is dropped, as is a style holding
+  a `;`, which could add another. An image left with no `src` isn't sent.
 - **`mj-raw` sends its content as written, unescaped.** It's the only way a
   resolver sends HTML or the sending system's merge tags. Never put text from
-  a user, a feed, or a recipient in one.
+  a user, a feed, or a recipient in one. It goes in a table row of its own,
+  unless it holds a `<tr>` or only Liquid tags such as `{% if vip %}`.
+- `mj-table` throws, as its rows would be escaped. Use the list layout, or a
+  table in an `mj-raw`.
 
 #### In the editor
 
 - `extensions` lists the block under the `group` it names, or More, in `/`
   and the Blocks drawer. It goes in the email, a section, or a column, never
   in a list.
-- It has no Show to or `lock` of its own. Put it in a section that does.
+- It has no Show to or `lock` in the editor. Put it in a section that does.
+  If its node keeps a `showWhen` attr, `renderEmail` follows that rule.
 - Its saved attrs are its contract with its resolver. `migrate` keeps them as
-  they are when `customBlocks` names the block.
+  they are when `customBlocks` names the block, except `showWhen`, `lock`,
+  and `blockId`, which mean the same as on Roadie's blocks. Don't name a block
+  after one of Roadie's own, such as `embed`.
 - The canvas keeps the email's light colours in a dark app, but Roadie's
   components inside it don't, so draw the block's view in the colours it
   inherits.

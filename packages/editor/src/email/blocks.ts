@@ -21,7 +21,8 @@ export type MjmlJson = {
   children?: readonly MjmlJson[]
   /**
    * Text, escaped as it's sent. Only an `mj-raw` node's is sent as HTML, as
-   * written, so keep anything you didn't write out of one.
+   * written, so keep anything you didn't write out of one. It goes in a row
+   * of its own unless it holds a `<tr>`.
    */
   content?: string
 }
@@ -40,9 +41,9 @@ export type EmailBlockOutput =
 export type EmailRecipient = Readonly<Record<string, unknown>>
 
 /** What a resolver knows of the render it's filling a block for. */
-export type EmailSendContext = {
+export type EmailSendContext<Recipient extends object = EmailRecipient> = {
   /** `renderEmail`'s `recipient`: set when it renders for one person. */
-  recipient: EmailRecipient | undefined
+  recipient: Recipient | undefined
   /** `renderEmail`'s `values`, the merge data a preview or send fills. */
   values: Readonly<Record<string, string>> | undefined
   /** `renderEmail`'s `syntax`, the sending system's merge tags. */
@@ -54,13 +55,15 @@ export type EmailSendContext = {
  * such as an event's id, and the send context, such as the recipient. It can
  * be async, to fetch its data.
  */
-export type EmailBlockResolver = (
+export type EmailBlockResolver<Recipient extends object = EmailRecipient> = (
   attrs: Readonly<Record<string, unknown>>,
-  context: EmailSendContext
+  context: EmailSendContext<Recipient>
 ) => EmailBlockOutput | Promise<EmailBlockOutput>
 
 /** A resolver for each of an app's blocks, by its node's name. */
-export type EmailBlocks = Readonly<Record<string, EmailBlockResolver>>
+export type EmailBlocks<Recipient extends object = EmailRecipient> = Readonly<
+  Record<string, EmailBlockResolver<Recipient>>
+>
 
 /** What an app's block sends, checked and escaped. */
 export type ResolvedBlock = CheckedLayout | { nodes: MjmlNode[] }
@@ -96,10 +99,12 @@ const MJML_TAG = /^mj-[a-z]+(-[a-z]+)*$/
 const escapeAttribute = (value: string) =>
   escapeHtml(value).replace(/&#35;(?!\w*&#35;)/g, '#')
 
+// A URL runs to the next space, so it can hold a comma, but one ending in a
+// comma would hide the candidate after it.
 const isSrcset = (value: string) =>
-  value
-    .split(',')
-    .every((candidate) => isEmailImageSrc(candidate.trim().split(/\s+/)[0]))
+  [...value.matchAll(/[\s,]*(\S+)[^,]*/g)].every(
+    ([, url]) => !url!.endsWith(',') && isEmailImageSrc(url)
+  )
 
 // Text attributes; MJML writes most others into a style, where `;` adds one.
 const TEXT_ATTRIBUTES = new Set(['alt', 'title'])
@@ -122,7 +127,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const refuser = (block: string) => (what: string) =>
   new TypeError(`The ${block} block's resolver returned ${what}.`)
 
-function cleaned(block: string, node: MjmlJson): MjmlNode {
+const IMAGE_TAGS = new Set(['mj-image', 'mj-carousel-image'])
+
+function cleaned(block: string, node: MjmlJson): MjmlNode[] {
   const refuse = refuser(block)
   if (!isRecord(node)) throw refuse('a node that isn’t an object')
   const { tagName, attributes = {}, children, content } = node
@@ -139,25 +146,38 @@ function cleaned(block: string, node: MjmlJson): MjmlNode {
       `The ${block} block's resolver returned ${JSON.stringify(tagName)}, which a block can't send: it fills a column, so return content such as mj-text, mj-image or mj-button.`
     )
   }
+  if (tagName === 'mj-table') {
+    throw refuse(
+      'an mj-table, whose rows would send as text; use the list layout, or an mj-raw'
+    )
+  }
+  if (content != null && typeof content !== 'string') {
+    throw refuse(`content that isn’t a string in its ${tagName}`)
+  }
   const kept: Record<string, string> = {}
   for (const [name, value] of Object.entries(attributes)) {
-    if (typeof value === 'string' && sendable(name, value)) {
-      kept[name] = escapeAttribute(value)
+    if (value == null) continue
+    if (typeof value !== 'string') {
+      throw refuse(`a ${name} that isn’t a string on its ${tagName}`)
     }
+    if (sendable(name, value)) kept[name] = escapeAttribute(value)
   }
-  return {
-    tagName,
-    attributes: kept,
-    ...(children && {
-      children: children.map((child) => cleaned(block, child))
-    }),
-    ...(typeof content === 'string' && {
-      content:
-        tagName === 'mj-raw'
-          ? content.replace(/[\uE000\uE001]/g, '')
-          : escapeHtml(content)
-    })
-  }
+  if (IMAGE_TAGS.has(tagName) && !kept.src) return []
+  return [
+    {
+      tagName,
+      attributes: kept,
+      ...(children && {
+        children: children.flatMap((child) => cleaned(block, child))
+      }),
+      ...(content != null && {
+        content:
+          tagName === 'mj-raw'
+            ? content.replace(/[\uE000\uE001]/g, '')
+            : escapeHtml(content)
+      })
+    }
+  ]
 }
 
 function checkedOutput(block: string, output: EmailBlockOutput): ResolvedBlock {
@@ -166,12 +186,12 @@ function checkedOutput(block: string, output: EmailBlockOutput): ResolvedBlock {
   const nodes: readonly MjmlJson[] = Array.isArray(output)
     ? output
     : [output as MjmlJson]
-  return { nodes: nodes.map((node) => cleaned(block, node)) }
+  return { nodes: nodes.flatMap((node) => cleaned(block, node)) }
 }
 
 const presetNodes = presetShapes.email.nodes
 
-function appBlocksIn(node: JSONContent, blocks: EmailBlocks): JSONContent[] {
+function appBlocksIn(node: JSONContent, blocks: object): JSONContent[] {
   const { type = '' } = node
   if (Object.hasOwn(blocks, type) && !Object.hasOwn(presetNodes, type)) {
     return [node]
@@ -180,10 +200,10 @@ function appBlocksIn(node: JSONContent, blocks: EmailBlocks): JSONContent[] {
 }
 
 /** Runs every app block's resolver at once, and escapes what each returns. */
-export async function resolveBlocks(
+export async function resolveBlocks<Recipient extends object>(
   doc: JSONContent,
-  blocks: EmailBlocks,
-  context: EmailSendContext
+  blocks: EmailBlocks<Recipient>,
+  context: EmailSendContext<Recipient>
 ): Promise<ResolvedBlocks> {
   const found = appBlocksIn(doc, blocks)
   const filled = await Promise.all(

@@ -4,6 +4,7 @@ import type { JSONContent, StoredEmailContent } from '../schema'
 import {
   type EmailBlockOutput,
   type EmailBlockResolver,
+  type EmailBlocks,
   type EmailSendContext,
   type EmailTheme,
   renderEmail
@@ -620,5 +621,104 @@ describe('renderEmail with a data block’s layout', () => {
     await expect(rendered(output as never)).rejects.toThrow(
       /featuredEvent block's resolver/
     )
+  })
+})
+
+describe('renderEmail with a data block’s own MJML', () => {
+  it.each([
+    ['liquid', '{{ journey.event.name }}'],
+    ['ae', '#EventName#']
+  ] as const)(
+    'keeps a raw node’s %s merge tag in the HTML and the plain text',
+    async (syntax, token) => {
+      const { html, text } = await renderEmail(email(card()), {
+        syntax,
+        blocks: {
+          featuredEvent: () => ({
+            tagName: 'mj-raw',
+            content: `<p>See ${token}</p>`
+          })
+        }
+      })
+      expect(body(html)).toContain(`<p>See ${token}</p>`)
+      expect(text).toBe(`See ${token}`)
+    }
+  )
+
+  it('puts a raw node in a row, unless it brings its own', async () => {
+    const { html } = await rendered([
+      { tagName: 'mj-raw', content: '<p>Loose</p>' },
+      { tagName: 'mj-raw', content: '{% if vip %}' },
+      { tagName: 'mj-raw', content: '<tr><td>Own row</td></tr>' },
+      { tagName: 'mj-raw', content: '{% endif %}' }
+    ])
+    expect(body(html)).toMatch(
+      /<tr><td style="padding:8px 24px;[^"]*"><p>Loose<\/p><\/td><\/tr>\s*\{% if vip %\}\s*<tr><td>Own row<\/td><\/tr>\s*\{% endif %\}/
+    )
+  })
+
+  it('sends no image for one whose link is refused', async () => {
+    const { html } = await rendered({
+      tagName: 'mj-image',
+      attributes: { src: 'http://a.example/okw.webp', alt: 'Okw' }
+    })
+    expect(elements(body(html), 'img')).toEqual([])
+  })
+
+  it('keeps a spacer at the height it’s given', async () => {
+    const { html } = await rendered([
+      { tagName: 'mj-text', content: 'Okw' },
+      { tagName: 'mj-spacer', attributes: { height: '8px' } }
+    ])
+    expect(body(html)).toMatch(
+      /<td\s+style="font-size:0px;word-break:break-word;"\s*>\s*<div\s+style="height:8px/
+    )
+  })
+
+  it('reads an image set’s commas as part of its links', async () => {
+    const image = (srcset: string) =>
+      rendered({
+        tagName: 'mj-image',
+        attributes: { src: 'https://a.example/okw.webp', srcset }
+      })
+    const good = await image('https://a.example/c_fill,w_2/okw.webp 2x')
+    const hidden = await image(
+      'https://a.example/1.webp, http://a.example/2 2x'
+    )
+    const joined = await image('https://a.example/1 1x,http://a.example/2 2x')
+
+    expect(body(good.html)).toContain('c_fill,w_2/okw.webp 2x')
+    expect(body(hidden.html)).not.toContain('http://a.example')
+    expect(body(joined.html)).not.toContain('http://a.example')
+  })
+
+  it.each([
+    ['content that isn’t a string', { tagName: 'mj-text', content: 42 }],
+    [
+      'an attribute that isn’t a string',
+      { tagName: 'mj-text', attributes: { height: 20 }, content: 'Okw' }
+    ],
+    ['an mj-table', { tagName: 'mj-table', content: '<tr></tr>' }],
+    [
+      'an attribute MJML doesn’t know',
+      { tagName: 'mj-text', attributes: { colour: 'red' }, content: 'Okw' }
+    ]
+  ])('refuses %s, naming the block', async (_, output) => {
+    await expect(rendered(output as never)).rejects.toThrow(/featuredEvent/)
+  })
+
+  it('takes an app’s own recipient type', async () => {
+    interface Fan {
+      eventName: string
+    }
+    const blocks: EmailBlocks<Fan> = {
+      featuredEvent: (_, { recipient }) => ({
+        layout: 'card',
+        items: recipient ? [{ title: recipient.eventName }] : []
+      })
+    }
+    const recipient: Fan = { eventName: 'Ochre Kite Weekender' }
+    const { text } = await renderEmail(email(card()), { blocks, recipient })
+    expect(text).toBe('Ochre Kite Weekender')
   })
 })

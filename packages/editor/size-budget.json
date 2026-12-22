@@ -1,7 +1,7 @@
 {
   "./editor": { "own": 85973, "full": 490822, "initial": 101668 },
   "./email-html-field": { "own": 2747, "full": 22909, "initial": 22909 },
-  "./email": { "own": 9628, "full": 114686, "initial": 114686 },
+  "./email": { "own": 9998, "full": 114981, "initial": 114981 },
   "./extensions": { "own": 773, "full": 70356, "initial": 70356 },
   "./render": { "own": 10004, "full": 114275, "initial": 114275 },
   "./schema": { "own": 14095, "full": 107330, "initial": 107330 }

@@ -10,21 +10,22 @@ import { type MergeTagOptions, mergeTags, untokenedText } from './mergeTags'
 import { mjmlTree } from './mjmlTree'
 import { type EmailTheme, emailTheme } from './theme'
 
-export type RenderEmailOptions = MergeTagOptions & {
-  /** An app's brand kit, over `defaultEmailTheme`. HTML ignores it. */
-  theme?: Partial<EmailTheme>
-  /**
-   * A resolver for each of the app's blocks, by node name, which fills the
-   * block from its stored inputs when the email renders. A block with no
-   * resolver is left out.
-   */
-  blocks?: EmailBlocks
-  /**
-   * Who this render is for, passed to each block's resolver, so a block with
-   * no fixed input, such as their next event, fills per recipient.
-   */
-  recipient?: EmailRecipient
-}
+export type RenderEmailOptions<Recipient extends object = EmailRecipient> =
+  MergeTagOptions & {
+    /** An app's brand kit, over `defaultEmailTheme`. HTML ignores it. */
+    theme?: Partial<EmailTheme>
+    /**
+     * A resolver for each of the app's blocks, by node name, which fills the
+     * block from its stored inputs when the email renders. A block with no
+     * resolver is left out.
+     */
+    blocks?: EmailBlocks<Recipient>
+    /**
+     * Who this render is for, passed to each block's resolver, so a block with
+     * no fixed input, such as their next event, fills per recipient.
+     */
+    recipient?: Recipient
+  }
 
 export type RenderedEmail = {
   /** A whole HTML page, table-based and inline-styled for mail clients. */
@@ -63,9 +64,14 @@ export type RenderedEmail = {
  * Either is escaped, as text, except an `mj-raw` node's content. Throws when
  * a resolver does, or returns a layout tag such as `mj-section`.
  */
-export async function renderEmail(
+export async function renderEmail<Recipient extends object = EmailRecipient>(
   content: StoredEmailContent,
-  { theme, blocks = {}, recipient, ...options }: RenderEmailOptions = {}
+  {
+    theme,
+    blocks = {},
+    recipient,
+    ...options
+  }: RenderEmailOptions<Recipient> = {}
 ): Promise<RenderedEmail> {
   if (content?.kind === 'html') {
     if (typeof content.html !== 'string') {
@@ -91,14 +97,23 @@ export async function renderEmail(
     theme: emailTheme(theme),
     tag,
     linkTag,
+    hold,
     showsWhen: conditions(options, hold),
     resolved
   })
-  // Strict, since a tree MJML refuses is Roadie's bug, never the author's.
+  // Strict, since a tree MJML refuses is a resolver's mistake or Roadie's bug,
+  // never the author's.
   const { html } = await mjml2html(tree, {
     validationLevel: 'strict',
     fonts: {},
     keepComments: false
+  }).catch((error: unknown) => {
+    const filled = [...new Set([...resolved.keys()].map(({ type }) => type))]
+    if (filled.length === 0) throw error
+    throw new Error(
+      `MJML refused the email. Check what the resolver for ${filled.join(' or ')} returned: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error }
+    )
   })
   return {
     html: fill(html, 'html'),
