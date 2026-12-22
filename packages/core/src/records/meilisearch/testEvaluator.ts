@@ -82,6 +82,21 @@ function isEmpty(value: unknown): boolean {
   )
 }
 
+/** Written apart from the matcher's own formula, so the two check each other. */
+function near(
+  [lat, lng]: readonly [number, number],
+  [toLat, toLng]: readonly [number, number],
+  meters: number
+): boolean {
+  const vector = (a: number, b: number) => {
+    const [y, x] = [(a * Math.PI) / 180, (b * Math.PI) / 180]
+    return [Math.cos(y) * Math.cos(x), Math.cos(y) * Math.sin(x), Math.sin(y)]
+  }
+  const to = vector(toLat, toLng)
+  const dot = vector(lat, lng).reduce((sum, v, i) => sum + v * to[i]!, 0)
+  return Math.acos(Math.min(1, dot)) * 6_371_000 <= meters
+}
+
 export function evaluateMeilisearch(filter: string, doc: Doc): boolean {
   const tokens = tokenise(filter)
   let at = 0
@@ -108,6 +123,17 @@ export function evaluateMeilisearch(filter: string, doc: Doc): boolean {
 
   function condition(): boolean {
     const attribute = take().text
+    if (attribute === '_geoRadius') {
+      take()
+      const [lat, lng, meters] = [value(), take(), value(), take(), value()]
+        .filter((part) => typeof part === 'number')
+        .map(Number)
+      take()
+      return values(doc, '_geo').some((point) => {
+        const at = point as { lat: number; lng: number }
+        return near([at.lat, at.lng], [lat!, lng!], meters!)
+      })
+    }
     const found = values(doc, attribute)
     const any = (test: (v: unknown) => boolean) => found.some(test)
     if (word('NOT')) {

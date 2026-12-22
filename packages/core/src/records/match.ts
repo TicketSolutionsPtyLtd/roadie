@@ -1,5 +1,6 @@
 import { isPlainDate, plainDateOf } from '../datetime/plainDate'
 import { rowInstant } from './bounds'
+import { metersBetween, recordPoints } from './distance'
 import {
   fieldIndex,
   isPlaceValue,
@@ -226,6 +227,10 @@ function matchesFilter(
     case 'between':
       return numbers(value).some(
         (v) => v >= filter.value[0] && v <= filter.value[1]
+      )
+    case 'near':
+      return recordPoints(read(row, field.coordinatesKey)).some(
+        (point) => metersBetween(point, filter.value) <= filter.value.meters
       )
     case 'is-true':
       return hasBoolean(value, true)

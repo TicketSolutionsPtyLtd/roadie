@@ -40,6 +40,8 @@ function toDocument(row: Row, localDates: LocalDates): Row {
     localDates === 'dates'
       ? plainDateOf(new Date(instant), zone)
       : localDateTime(instant, zone)
+  const point = row.point as { lat: number; lng: number } | undefined
+  if (point) doc.point = { lat: point.lat, lon: point.lng }
   for (const field of eventFields) {
     if (field.type === 'location' && row[field.key] !== undefined)
       doc[field.key] = recordPlaces(field, row[field.key])

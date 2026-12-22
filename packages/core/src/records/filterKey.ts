@@ -7,6 +7,10 @@ import type { RecordFilter } from './types'
  * range is written. Compare it or use it as a key; never parse it.
  */
 export function recordFilterKey(filter: RecordFilter): string {
+  // The label only names the circle.
+  if (filter.operator === 'near') {
+    return encodeFilter({ ...filter, value: { ...filter.value, label: '' } })
+  }
   return encodeFilter(
     'values' in filter
       ? { ...filter, values: [...new Set(filter.values)].sort() }

@@ -18,7 +18,9 @@ export function recordFilterOperators(
       return ['contains', 'not-contains', 'is', 'is-not', ...EMPTINESS]
     // A place is in every place around it, so "has all of" reads oddly.
     case 'location':
-      return ['is', 'is-not', ...EMPTINESS]
+      return field.coordinatesKey === undefined
+        ? ['is', 'is-not', ...EMPTINESS]
+        : ['is', 'is-not', 'near', ...EMPTINESS]
     case 'option':
       return field.multiple
         ? ['is', 'is-not', 'has-all', ...EMPTINESS]

@@ -59,6 +59,19 @@ export function recordOperatorLabel(
   )
 }
 
+/** Metres as people read them: "10 km", or "500 m" under a kilometre. */
+export function distance(
+  meters: number,
+  { locale = 'en-AU' }: { locale?: string }
+): string {
+  const far = meters >= 1000
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: far ? 'kilometer' : 'meter',
+    maximumFractionDigits: far ? 2 : 0
+  }).format(far ? meters / 1000 : meters)
+}
+
 const SHOWN_VALUES = 2
 
 function list(
@@ -376,6 +389,10 @@ export function describeRecordFilter(
           ? `${number(low, field)} to ${number(high, field)}`
           : `${low} to ${high}`
       )
+    }
+    case 'near': {
+      const { label, meters } = filter.value
+      return phrase('is within', `${distance(meters, options)} of ${label}`)
     }
     case 'on':
     case 'before':

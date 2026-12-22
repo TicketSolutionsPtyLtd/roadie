@@ -11,6 +11,6 @@ export const RECORD_URL_VERSION = 1
  * A new key at the top or in `query` keeps the version, so a server ignores
  * keys it doesn't know.
  *
- * Version 2 added `gte` and `lte`.
+ * Version 2 added `gte`, `lte`, and `near`.
  */
 export const RECORDS_REQUEST_VERSION = 2

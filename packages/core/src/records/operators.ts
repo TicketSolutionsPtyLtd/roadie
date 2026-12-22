@@ -8,6 +8,7 @@ export type RecordOperatorValue =
   | 'range'
   | 'day'
   | 'relative'
+  | 'near'
   | 'none'
 
 type RecordOperatorSpec = {
@@ -44,6 +45,7 @@ export const RECORD_OPERATORS = {
   before: { value: 'day', label: 'is before' },
   after: { value: 'day', label: 'is after' },
   within: { value: 'relative', label: 'is within' },
+  near: { value: 'near', label: 'is near' },
   'is-true': { value: 'none', label: 'is Yes', opposite: 'is-false' },
   'is-false': { value: 'none', label: 'is No', opposite: 'is-true' },
   'is-set': { value: 'none', label: 'is not empty', opposite: 'is-not-set' },

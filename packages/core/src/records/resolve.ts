@@ -8,6 +8,7 @@ import { startOfDayInstant } from '../datetime/zone'
 import { boundEnd, boundStart, readBound } from './bounds'
 import { fieldIndex, momentOf } from './fields'
 import type {
+  RecordCoordinates,
   RecordField,
   RecordFilter,
   RecordQuery,
@@ -24,12 +25,16 @@ export type ResolvedRecordRange =
   | { kind: 'dates'; start: string | null; end: string | null }
   | { kind: 'instants'; start: number | null; end: number | null }
 
-/** Date filters become one overlap test; the rest stay as they are. */
+/** The circle alone: the label is for the chip, so a server never reads it. */
+export type ResolvedRecordNear = RecordCoordinates & { meters: number }
+
+/** Date filters become one overlap test, and `near` loses its label. */
 export type ResolvedRecordFilter =
   | Exclude<
       RecordFilter,
-      { operator: 'on' | 'before' | 'after' | 'within' | 'between' }
+      { operator: 'on' | 'before' | 'after' | 'within' | 'between' | 'near' }
     >
+  | { field: string; operator: 'near'; value: ResolvedRecordNear }
   | { field: string; operator: 'between'; value: [number, number] }
   | { field: string; operator: 'overlaps'; range: ResolvedRecordRange }
 
@@ -189,6 +194,10 @@ export function resolveRecordQuery(
     filters: query.filters.map((filter) => {
       const field = byKey.get(filter.field)
       if (!field) throw new RangeError(`Unknown field "${filter.field}"`)
+      if (filter.operator === 'near') {
+        const { lat, lng, meters } = filter.value
+        return { ...filter, value: { lat, lng, meters } }
+      }
       return isDateFilter(filter)
         ? resolveDateFilter(filter, field, options)
         : (filter as ResolvedRecordFilter)

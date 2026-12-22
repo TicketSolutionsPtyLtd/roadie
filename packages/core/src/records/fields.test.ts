@@ -100,6 +100,7 @@ describe('recordFilterFits', () => {
     range: { value: [1, 2] },
     day: { value: '2026-10-03' },
     relative: { value: 'today' },
+    near: { value: { lat: 1, lng: 1, meters: 1, label: 'x' } },
     none: {}
   }
 

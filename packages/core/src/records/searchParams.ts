@@ -1,4 +1,5 @@
 import {
+  decodeNear,
   decodeRange,
   decodeSort,
   encodeFilter,
@@ -73,6 +74,16 @@ function decodeFilter(text: string, byKey: Map<string, RecordField>): Decoded {
     }
     case 'relative':
       return { filter: { field, operator, value: decodeRange(payload) } }
+    case 'near': {
+      const value = decodeNear(payload)
+      return value
+        ? { filter: { field, operator, value } }
+        : {
+            problem:
+              'Near takes a latitude, longitude, distance in metres and name, like -27.4698,153.0251,10000,Brisbane',
+            at: '.value'
+          }
+    }
     case 'number':
       return { filter: { field, operator, value: toNumber(payload) } }
     case 'text':

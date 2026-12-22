@@ -2,7 +2,7 @@ import type { core } from 'zod'
 
 import { isPlainDate } from '../datetime/plainDate'
 import { canonicalDateRange, resolveAbsolute } from '../datetime/ranges'
-import { hasUnquotableBackslash } from './encoding'
+import { canonicalNear, hasUnquotableBackslash } from './encoding'
 import {
   fieldIndex,
   isDateList,
@@ -291,11 +291,13 @@ function schemaProblems(issues: readonly core.$ZodIssue[]) {
   return issues.map((issue) => error(toPath(issue.path), issue.message))
 }
 
-function withCanonicalRanges(view: RecordView): RecordView {
+function withCanonicalValues(view: RecordView): RecordView {
   const filters = view.query.filters.map((filter) =>
     filter.operator === 'within'
       ? { ...filter, value: canonicalDateRange(filter.value) }
-      : filter
+      : filter.operator === 'near'
+        ? { ...filter, value: canonicalNear(filter.value) }
+        : filter
   )
   return { ...view, query: { ...view.query, filters } }
 }
@@ -308,7 +310,8 @@ function withCanonicalRanges(view: RecordView): RecordView {
  * must be a single-valued field with options, named once, and a calendar's
  * `dateField` a date field. A board keeps a third level but draws two, so
  * that's a warning. The view it returns
- * writes each relative date range in its one form (`canonicalDateRange`).
+ * writes each relative date range in its one form (`canonicalDateRange`) and
+ * each `near` point to four decimal places, as a URL does.
  */
 export function validateRecordView(
   input: unknown,
@@ -318,7 +321,7 @@ export function validateRecordView(
   if (!parsed.success) {
     return { ok: false, problems: schemaProblems(parsed.error.issues) }
   }
-  const view = withCanonicalRanges(parsed.data as RecordView)
+  const view = withCanonicalValues(parsed.data as RecordView)
   const byKey = fieldIndex(fields)
   const problems: RecordViewProblem[] = []
 

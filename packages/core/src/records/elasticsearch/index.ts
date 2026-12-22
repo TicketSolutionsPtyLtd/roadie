@@ -19,6 +19,8 @@
  *   start there.
  * - A location field stores `recordPlaces(field, value)`: the record's
  *   places and their ancestors, so "is in" is a plain term.
+ * - `near` reads the field's `coordinatesKey`, mapped as a `geo_point`, whose
+ *   longitude is `lon`, not `lng`.
  */
 import { fieldIndex, isSearchable, momentOf } from '../fields'
 import type {
@@ -152,6 +154,13 @@ function overlapClause(
   )
 }
 
+function coordinatesKey(field: RecordField): string {
+  if (field.coordinatesKey) return field.coordinatesKey
+  throw new Error(
+    `"${field.label}" needs a coordinatesKey to filter by distance in Elasticsearch`
+  )
+}
+
 function filterClause(
   filter: ResolvedRecordFilter,
   field: RecordField,
@@ -194,6 +203,15 @@ function filterClause(
         gte: finite(filter.value[0]),
         lte: finite(filter.value[1])
       })
+    case 'near': {
+      const { lat, lng, meters } = filter.value
+      return {
+        geo_distance: {
+          distance: `${finite(meters)}m`,
+          [pathOf(coordinatesKey(field))]: { lat, lon: lng }
+        }
+      }
+    }
     case 'is-true':
       return term(path, true)
     case 'is-false':

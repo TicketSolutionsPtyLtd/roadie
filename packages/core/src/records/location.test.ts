@@ -9,6 +9,7 @@ import {
   recordPlaceReader,
   recordPlaces
 } from './fields'
+import { recordFilterKey } from './filterKey'
 import { formatRecordValue } from './format'
 import { matchesRecordQuery } from './match'
 import { toMeilisearch } from './meilisearch'
@@ -23,7 +24,11 @@ import { sortRecords } from './sort'
 import type { RecordField, RecordFilter, RecordView } from './types'
 import { validateRecordView } from './validate'
 
-const field = recordFields<{ name: string; location?: string }>()
+const field = recordFields<{
+  name: string
+  location?: string
+  point?: { lat: number; lng: number }
+}>()
 const location = field.location('location', {
   label: 'Location',
   options: [
@@ -564,5 +569,133 @@ describe("a location's places", () => {
   it('describes a place without a kind or parent by nothing', () => {
     const [first] = parseRecordQuery('perth', { fields, ...options })
     expect(first).not.toHaveProperty('description')
+  })
+})
+
+describe('near a place', () => {
+  const near = field.location('location', {
+    label: 'Location',
+    coordinatesKey: 'point'
+  })
+  const brisbane = { lat: -27.4698, lng: 153.0251 }
+  const filter = (meters: number): RecordFilter => ({
+    field: 'location',
+    operator: 'near',
+    value: { ...brisbane, meters, label: 'Brisbane' }
+  })
+  const matches = (row: object, meters: number) =>
+    matchesRecordQuery(
+      row,
+      resolveRecordQuery(view([filter(meters)]).query, [near], options),
+      [near]
+    )
+  const at = (point: unknown) => ({ location: 'x', point })
+  const ipswich = { lat: -27.6171, lng: 152.7603 }
+
+  it('is offered only where the records have coordinates', () => {
+    expect(recordFilterOperators(near)).toContain('near')
+    expect(recordFilterOperators(location)).not.toContain('near')
+    expect(validateRecordView(view([filter(10)]), [location]).ok).toBe(false)
+  })
+
+  it('keeps the records inside the circle', () => {
+    // Ipswich is about 31 km from Brisbane.
+    expect(matches(at(ipswich), 30_000)).toBe(false)
+    expect(matches(at(ipswich), 32_000)).toBe(true)
+    expect(matches(at(brisbane), 1)).toBe(true)
+  })
+
+  it('matches a record with any of its points inside', () => {
+    expect(matches(at([ipswich, brisbane]), 1000)).toBe(true)
+    expect(matches(at([ipswich]), 1000)).toBe(false)
+  })
+
+  it.each([
+    [undefined],
+    [null],
+    [[]],
+    ['-27.4698,153.0251'],
+    [{ lat: '-27.4698', lng: '153.0251' }],
+    [{ lat: NaN, lng: 153.0251 }],
+    [{ lat: -27.4698 }],
+    [{ lat: 100, lng: 200 }]
+  ])('leaves out a record whose point is %j', (point) => {
+    expect(matches(at(point), 20_100_000)).toBe(false)
+  })
+
+  it('sends the circle to a server without its name', () => {
+    const request = toRecordsRequest(
+      view([filter(10_000)]).query,
+      [near],
+      options
+    )
+    expect(request.query.filters).toEqual([
+      {
+        field: 'location',
+        operator: 'near',
+        value: { ...brisbane, meters: 10_000 }
+      }
+    ])
+  })
+
+  it('reads back from a link, at four decimal places', () => {
+    const value = {
+      lat: -27.469812,
+      lng: 153.025149,
+      meters: 2500,
+      label: 'Fortitude Valley, 100% Brisbane'
+    }
+    const params = recordViewToSearchParams(
+      view([{ field: 'location', operator: 'near', value }])
+    )
+    expect(params.get('f')).toBe(
+      'location:near:-27.4698,153.0251,2500,Fortitude Valley%2C 100%25 Brisbane'
+    )
+    expect(
+      recordViewFromSearchParams(params, [near]).view.query.filters
+    ).toEqual([
+      {
+        field: 'location',
+        operator: 'near',
+        value: { ...value, lat: -27.4698, lng: 153.0251 }
+      }
+    ])
+  })
+
+  it.each([
+    'location:near:-27.4698,153.0251,2500',
+    'location:near:-27.4698,153.0251,0,Brisbane',
+    'location:near:-27.4698,153.0251,2.5,Brisbane',
+    'location:near:-97.4698,153.0251,2500,Brisbane',
+    'location:near:x,153.0251,2500,Brisbane',
+    'location:near:-27.4698,153.0251,2500,'
+  ])('falls back on the link %s', (f) => {
+    const params = new URLSearchParams([
+      ['v', '1'],
+      ['f', f]
+    ])
+    expect(recordViewFromSearchParams(params, [near]).source).toBe('fallback')
+  })
+
+  it.each([
+    [500, '500 m'],
+    [1000, '1 km'],
+    [2500, '2.5 km'],
+    [100_000, '100 km']
+  ])('reads %i metres as %s', (meters, distance) => {
+    expect(describeRecordFilter(filter(meters), [near], options)).toEqual({
+      label: `Location is within ${distance} of Brisbane`,
+      value: `${distance} of Brisbane`
+    })
+  })
+
+  it('is the same filter whatever the place is called', () => {
+    const renamed: RecordFilter = {
+      field: 'location',
+      operator: 'near',
+      value: { ...brisbane, meters: 500, label: 'Brissie' }
+    }
+    expect(recordFilterKey(renamed)).toBe(recordFilterKey(filter(500)))
+    expect(recordFilterKey(renamed)).not.toBe(recordFilterKey(filter(501)))
   })
 })
