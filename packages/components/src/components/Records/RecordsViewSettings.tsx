@@ -19,7 +19,13 @@ export function useViewSettings() {
   const records = useRecordsData()
   const { layouts } = useRecordsLayoutValue()
   const layout = activeLayout(layouts, records.view)
-  const Settings = layout?.Settings
+  const applies =
+    layout?.Settings?.applies?.({
+      config: layout.config as never,
+      fields: records.fields,
+      range: Boolean(records.range)
+    }) ?? true
+  const Settings = applies ? layout?.Settings : undefined
   // Lazy layouts' settings load once the page is idle, or as the button is
   // reached, so the first open doesn't wait for them and the page's first
   // load doesn't carry them. Every layout's, so a switch shows its settings

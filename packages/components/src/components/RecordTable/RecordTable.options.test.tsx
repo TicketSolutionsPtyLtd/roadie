@@ -15,6 +15,7 @@ import {
   testShows
 } from '../Records/testUtils'
 
+const field = recordFields<TestShow>()
 const column = tableColumns<TestShow>(showFields)
 const showColumns = [
   column.field('show', { pin: true }),
@@ -618,6 +619,47 @@ describe('Records.Options', { timeout: 15_000 }, () => {
       />
     )
     expect(screen.queryByRole('button', { name: 'Configure table' })).toBeNull()
+  })
+
+  describe('with a lone column and a field that groups without one', () => {
+    const groupFields = [
+      { ...showFields.find(({ key }) => key === 'show')!, sortable: false },
+      {
+        ...field.option('city', {
+          label: 'City',
+          options: [{ value: 'Perth', label: 'Perth' }]
+        }),
+        sortable: false
+      }
+    ]
+    const lone = [tableColumns<TestShow>(groupFields).field('show')]
+
+    it('offers Group by', async () => {
+      const user = userEvent.setup()
+      render(
+        <RecordTable data={testShows(5)} fields={groupFields} columns={lone} />
+      )
+      await user.click(screen.getByRole('button', { name: 'Configure table' }))
+      await user.click(
+        await screen.findByRole('combobox', { name: 'Group by' })
+      )
+      expect(
+        await screen.findByRole('option', { name: 'City' })
+      ).toBeInTheDocument()
+    })
+
+    it('renders nothing when it loads by range, which never groups', () => {
+      render(
+        <RecordTable
+          fields={groupFields}
+          columns={lone}
+          loadRange={async () => ({ rows: testShows(5), rowCount: 5 })}
+        />
+      )
+      expect(
+        screen.queryByRole('button', { name: 'Configure table' })
+      ).toBeNull()
+    })
   })
 
   it('renders nothing with nothing to set', () => {
