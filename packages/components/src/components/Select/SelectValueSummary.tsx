@@ -1,17 +1,8 @@
 'use client'
 
-import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { useIsomorphicLayoutEffect } from '../../utils/useIsomorphicLayoutEffect'
-
-function joined(labels: ReactNode[]) {
-  return labels.map((label, index) => (
-    <Fragment key={index}>
-      {index > 0 && ', '}
-      {label}
-    </Fragment>
-  ))
-}
 
 // How many leading labels fit beside a "+N" for the rest. Widths are summed,
 // not read from offsets, so right-to-left text counts the same way. The first
@@ -40,16 +31,25 @@ export function SelectValueSummary({
   labels: (string | number)[]
 }) {
   const boxRef = useRef<HTMLSpanElement>(null)
+  const shownRef = useRef<HTMLSpanElement>(null)
+  const moreRef = useRef<HTMLSpanElement>(null)
   const rulerRef = useRef<HTMLSpanElement>(null)
   const [shown, setShown] = useState(labels.length)
   const total = labels.length
+  const all = labels.join(', ')
   const labelsKey = JSON.stringify(labels)
 
   // Counts before paint whenever the labels change.
   useIsomorphicLayoutEffect(() => {
     const count = countIn(boxRef.current, rulerRef.current)
     if (count !== undefined) setShown(count)
-  }, [labelsKey])
+    // BeforePaint may have counted fewer, before a font loaded. React takes
+    // its own first render for what's on the page, so it wouldn't put it back.
+    if (count === undefined || count === total) {
+      if (shownRef.current) shownRef.current.textContent = all
+      if (moreRef.current) moreRef.current.textContent = ''
+    }
+  }, [labelsKey, all, total])
 
   // One observer for the component's life. Neither the box's width nor the
   // ruler's depends on what shows, so a recount can't resize what it watches.
@@ -71,19 +71,26 @@ export function SelectValueSummary({
 
   return (
     <span ref={boxRef} className='relative flex min-w-0'>
-      <span className='sr-only'>{joined(labels)}</span>
+      <span className='sr-only'>{all}</span>
+      {/* One string each, as BeforePaint rewrites them in the server's HTML. */}
       <span
+        ref={shownRef}
         aria-hidden
         data-slot='select-value-shown'
         className='min-w-0 truncate'
+        suppressHydrationWarning
       >
-        {joined(labels.slice(0, total - hidden))}
+        {labels.slice(0, total - hidden).join(', ')}
       </span>
-      {hidden > 0 && (
-        <span aria-hidden data-slot='select-value-more' className='ps-1'>
-          +{hidden}
-        </span>
-      )}
+      <span
+        ref={moreRef}
+        aria-hidden
+        data-slot='select-value-more'
+        className='not-empty:ps-1'
+        suppressHydrationWarning
+      >
+        {hidden > 0 ? `+${hidden}` : ''}
+      </span>
       <span
         ref={rulerRef}
         aria-hidden

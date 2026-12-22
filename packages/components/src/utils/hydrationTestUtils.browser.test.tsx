@@ -78,6 +78,22 @@ it.each<[string, (mounted: boolean) => ReactNode, string[]]>([
     ['placeholder was removed']
   ],
   [
+    'nothing for a slot whose sibling takes its place',
+    (mounted) => (
+      <div style={{ display: 'grid' }}>
+        {[!mounted && 'initials', 'image'].map(
+          (slot) =>
+            slot && (
+              <div key={slot} style={{ gridArea: '1/1' }} data-slot={slot}>
+                Mia
+              </div>
+            )
+        )}
+      </div>
+    ),
+    []
+  ],
+  [
     'a page made taller',
     (mounted) => <div>{[box('body'), mounted && box('late')]}</div>,
     ['host resized 0, 40', 'root resized 0, 40']
