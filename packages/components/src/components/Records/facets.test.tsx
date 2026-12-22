@@ -205,6 +205,16 @@ describe('counts in the browser', () => {
     expect(reads).toBe(before)
   })
 
+  it('shows no count beside a filter that leaves a value out', async () => {
+    render(<Shows />)
+    const user = userEvent.setup()
+    await user.click(input())
+    await user.keyboard('not darwin')
+    expect(
+      await screen.findByRole('option', { name: 'City is not Darwin' })
+    ).toBeVisible()
+  })
+
   it('never counts past the page’s scope', async () => {
     render(<Shows scope={[is('city', 'perth')]} />)
     await pick('Genre')

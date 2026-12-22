@@ -441,7 +441,11 @@ export function topSuggestions(
  */
 export function withCounts(
   groups: readonly SearchGroup[],
-  countOf: (field: string, value: string) => number | undefined,
+  countOf: (
+    field: string,
+    value: string,
+    operator: ListFilter['operator']
+  ) => number | undefined,
   filters: readonly RecordFilter[]
 ): SearchGroup[] {
   const inChip = (field: string, value: string) =>
@@ -456,10 +460,10 @@ export function withCounts(
     items: group.items.flatMap((item) => {
       if (item.value.type !== 'filter' || !isList(item.value.filter))
         return [item]
-      const { field, values } = item.value.filter
+      const { field, values, operator } = item.value.filter
       const [value] = values
       if (value === undefined || values.length > 1) return [item]
-      const count = countOf(field, value)
+      const count = countOf(field, value, operator)
       if (count === undefined) return [item]
       return count > 0 || inChip(field, value) ? [{ ...item, count }] : []
     })

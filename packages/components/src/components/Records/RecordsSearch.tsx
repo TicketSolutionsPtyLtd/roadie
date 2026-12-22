@@ -425,8 +425,11 @@ export function RecordsSearch({
   const countOf = (
     key: string,
     value: string,
+    operator: string,
     options: readonly RecordOption[] = []
   ): number | undefined => {
+    // Beside "City is not Perth", Perth's count would read as what it leaves.
+    if (!pendingField && operator === 'is-not') return undefined
     const loaded = options.find((option) => option.value === value)?.count
     if (loaded !== undefined) return loaded
     const field = byKey.get(key)
@@ -450,7 +453,7 @@ export function RecordsSearch({
   ) =>
     withCounts(
       groups,
-      (key, value) => countOf(key, value, options),
+      (key, value, operator) => countOf(key, value, operator, options),
       context.filters
     )
   const stepValues = (text: string) =>
