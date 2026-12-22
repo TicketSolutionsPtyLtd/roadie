@@ -243,7 +243,11 @@ const joinSelected = [
 
 const noList = { current: null }
 
-// Unwindowed: grouping applies to the rows loaded, a page at most.
+/** Whether some of the group's records are on another page, so each here carries its place in the group. */
+const runsOver = ({ count, rows }: RecordGroup) =>
+  count !== undefined && count > rows.length
+
+// Unwindowed: it renders a page of rows at most.
 function GroupedList({
   groups,
   headings,
@@ -270,8 +274,16 @@ function GroupedList({
       data-slot='list-section'
       className={cn(listSectionClass, listGroupSectionClass, joinSelected)}
     >
-      {group.rows.map((record) => (
-        <NarrowRow key={record.id} shared={grouped} record={record} />
+      {group.rows.map((record, index) => (
+        <NarrowRow
+          key={record.id}
+          shared={grouped}
+          record={record}
+          {...(runsOver(group) && {
+            posInSet: (group.before ?? 0) + index + 1,
+            setSize: group.count
+          })}
+        />
       ))}
     </ul>
   )

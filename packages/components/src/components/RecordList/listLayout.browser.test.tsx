@@ -32,6 +32,8 @@ import roadieCss from '../../../vitest.browser.css?inline'
 import { tableColumns, tableLayout } from '../RecordTable'
 import { Records, useRecords } from '../Records'
 import {
+  ShowRecords,
+  type ShowRecordsProps,
   type TestShow,
   groupedShowFields,
   showFields,
@@ -191,6 +193,67 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
     const onSale = screen.getByRole('list', { name: 'On sale 2' })
     expect(within(onSale).getAllByRole('listitem')).toHaveLength(2)
     expect(screen.getByRole('list', { name: 'Upcoming shows' })).toBeVisible()
+  })
+
+  describe('over pages', () => {
+    const paged = {
+      data: testShows(6),
+      fields: showFields,
+      getRowHref: (show: { id: string }) => `/shows/${show.id}`,
+      layouts: [listLayout<TestShow>(row)],
+      defaultView: {
+        ...grouped,
+        query: { sort: [{ field: 'show', direction: 'ascending' }] }
+      },
+      defaultPosition: { pageSize: 3 }
+    } satisfies ShowRecordsProps
+    const places = () =>
+      [...document.querySelectorAll('li[aria-posinset]')].map((row) => [
+        row.querySelector('a')?.textContent,
+        row.getAttribute('aria-posinset'),
+        row.getAttribute('aria-setsize')
+      ])
+
+    it('groups every match first, so a group follows onto the next page under its title and whole count', async () => {
+      const user = userEvent.setup()
+      const statuses = ['sold_out', 'on_sale', 'on_sale', 'sold_out', 'on_sale']
+      const data = testShows(6).map((show, index) => ({
+        ...show,
+        status: statuses[index] ?? 'on_sale'
+      }))
+      render(
+        <ShowRecords {...paged} data={data}>
+          <Records.Content />
+          <Records.Pagination />
+        </ShowRecords>
+      )
+      const inOrder = (status: string) =>
+        data
+          .filter((show) => show.status === status)
+          .map(({ show }) => show)
+          .sort((a, b) => a.localeCompare(b))
+      const onSale = inOrder('on_sale')
+      expect(groupsShown()).toEqual([['On sale 4', onSale.slice(0, 3)]])
+      expect(places()).toEqual(
+        onSale.slice(0, 3).map((show, index) => [show, `${index + 1}`, '4'])
+      )
+      await user.click(screen.getByRole('button', { name: 'Next page' }))
+      expect(groupsShown()).toEqual([
+        ['On sale 4', onSale.slice(3)],
+        ['Sold out 2', inOrder('sold_out')]
+      ])
+      // Only a group with records on another page needs each row's place.
+      expect(places()).toEqual([[onSale[3], '4', '4']])
+    })
+
+    it("groups only the page it holds when a server pages, and counts that page's records", () => {
+      render(<ShowRecords {...paged} data={testShows(3)} rowCount={40} />)
+      const counts = groupsShown().map(([title]) =>
+        Number(String(title).split(' ').at(-1))
+      )
+      expect(counts.reduce((sum, count) => sum + count, 0)).toBe(3)
+      expect(places()).toEqual([])
+    })
   })
 
   it('nests groups by each level, as headings h2 to h4, leaving out empty ones', () => {

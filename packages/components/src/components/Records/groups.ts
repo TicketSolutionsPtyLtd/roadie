@@ -11,6 +11,10 @@ export type RecordGroup<Row = object> = {
   label: string
   /** Every record in the group, at any depth. */
   rows: RecordsRow<Row>[]
+  /** Records in the whole group, when `rows` holds only the ones on this page. */
+  count?: number
+  /** How many of the group's records come before this page's. */
+  before?: number
   /** The field the group's level groups by. */
   field?: RecordsField
   /** The next level's groups, when the view groups by another field. */
@@ -84,4 +88,43 @@ export function groupRecordsBy<Row>(
     field,
     ...(inner.length > 0 && { groups: groupRecordsBy(group.rows, inner) })
   }))
+}
+
+/** Every record in the order its groups show it, so a page of them holds whole groups wherever they fit. */
+export const groupedRows = <Row>(
+  groups: readonly RecordGroup<Row>[]
+): RecordsRow<Row>[] =>
+  groups.flatMap((group) =>
+    group.groups ? groupedRows(group.groups) : group.rows
+  )
+
+/**
+ * The groups with records on the page of `size` from `start`, counting in the
+ * order `groupedRows` gives. Each holds only its records on the page, with its
+ * whole `count`, so a group that runs over a page shows its title on both.
+ */
+export function groupsOnPage<Row>(
+  groups: readonly RecordGroup<Row>[],
+  start: number,
+  size: number
+): RecordGroup<Row>[] {
+  const shown: RecordGroup<Row>[] = []
+  let first = 0
+  for (const group of groups) {
+    const count = group.rows.length
+    // Where the page starts and ends within this group.
+    const from = Math.max(0, start - first)
+    const to = Math.min(count, start + size - first)
+    first += count
+    if (from >= to) continue
+    const inner = group.groups && groupsOnPage(group.groups, from, to - from)
+    shown.push({
+      ...group,
+      count,
+      before: from,
+      rows: inner ? groupedRows(inner) : group.rows.slice(from, to),
+      ...(inner && { groups: inner })
+    })
+  }
+  return shown
 }

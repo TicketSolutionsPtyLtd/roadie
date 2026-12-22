@@ -32,6 +32,8 @@ import {
 } from '@oztix/roadie-core/records'
 
 import { isDev } from '../../utils/isDev'
+import { groupFields } from './groupBy'
+import { groupRecordsBy, groupedRows } from './groups'
 import {
   identifyRows,
   loadedRows,
@@ -768,9 +770,19 @@ export function useRecordsState<Row extends object>({
   // A controlled page the parent never clamped shows the last page, as
   // Records.Pagination reads it.
   const start = Math.min(position.page, lastPage) * position.pageSize
+  const { layout } = view
+  // A list groups every match before paging, so a group's records sit together
+  // across pages. A grid or table groups the page it shows.
+  const pagedRows = useMemo(() => {
+    const grouping =
+      server || layout.type !== 'list' ? [] : groupFields(fields, layout)
+    return grouping.length > 0
+      ? groupedRows(groupRecordsBy(matchingRows, grouping))
+      : matchingRows
+  }, [server, layout, fields, matchingRows])
   const rows = server
-    ? matchingRows
-    : matchingRows.slice(start, start + position.pageSize)
+    ? pagedRows
+    : pagedRows.slice(start, start + position.pageSize)
   const pageIds = rows.map((row) => row.id)
 
   const [ownSelection, setOwnSelection] = useState<RecordSelection>(
