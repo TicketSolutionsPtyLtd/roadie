@@ -6,6 +6,7 @@ import {
 import {
   type RecordField,
   type RecordFilter,
+  type RecordOption,
   type RecordQueryOptions,
   type RecordSuggestion,
   describeRecordFilter,
@@ -528,13 +529,14 @@ const isOneNumber = (
 
 /**
  * What a text or number step asks for while nothing typed reads under its
- * operator, such as "Between 20 and what? Type the second number." after "20 and".
+ * operator, or a distance's while it has nothing `listed`, such as "Between 20 and what? Type the second number." after "20 and".
  */
 export function valueHint(
   field: RecordField,
   text: string,
   operator: ValueOperator,
-  context: SearchContext
+  context: SearchContext,
+  listed: readonly SearchGroup[] = []
 ): string | undefined {
   const typed = text.trim()
   if (isEmptiness(operator)) return undefined
@@ -552,7 +554,10 @@ export function valueHint(
   }
   if (field.type === 'text')
     return typed ? undefined : 'Type the text to match.'
-  if (operator === 'near') return nearHint(field, typed, context)
+  if (operator === 'near')
+    return typed && listed.some(({ items }) => items.length)
+      ? undefined
+      : nearHint(field)
   if (!isNumeric(field) || typedFilters(field, typed, operator, context).length)
     return undefined
   const money = field.type === 'money'
@@ -579,24 +584,49 @@ export function valueHint(
 type NearFilter = Extract<RecordFilter, { operator: 'near' }>
 
 const QUICK_METERS = [10_000, 50_000, 100_000]
-/** Places listed before any are typed, each with every quick distance. */
+/** Places listed at once, each with every quick distance. */
 const MAX_NEAR_PLACES = 10
 const A_DISTANCE = /\d\s*(?:k?m|kms|(?:kilo)?met(?:re|er)s?)\b/i
-const ONLY_A_DISTANCE =
-  /^(?:within\s+)?\d+(?:\.\d+)?\s*\S+(?:\s+(?:of|from))?$/i
+
+/** The near filters text reads as, among these places. */
+const readNear = (
+  field: RecordField,
+  options: RecordOption[],
+  text: string,
+  context: SearchContext
+) =>
+  parseRecordValue(text, { ...context, field: { ...field, options } }).filter(
+    (filter): filter is NearFilter => filter.operator === 'near'
+  )
+
+/** The metres in a distance typed alone, such as "30 km" or "within 30 km of", or undefined. */
+function metersAlone(
+  field: RecordField,
+  typed: string,
+  context: SearchContext
+): number | undefined {
+  const distance = typed
+    .replace(/^within\s/i, '')
+    .replace(/\s(?:of|from)$/i, '')
+  const anywhere = { value: 'x', label: 'x', lat: 0, lng: 0 }
+  return A_DISTANCE.test(typed)
+    ? readNear(field, [anywhere], `near x ${distance}`, context)[0]?.value
+        .meters
+    : undefined
+}
 
 /** The field's places that have coordinates, each as a filter on being near it. */
 function nearPlaces(field: RecordField): NearFilter[] {
   return recordFieldOptions(field).flatMap(({ lat, lng, label }) =>
-    lat === undefined || lng === undefined
-      ? []
-      : [
+    typeof lat === 'number' && typeof lng === 'number'
+      ? [
           {
             field: field.key,
             operator: 'near' as const,
             value: { lat, lng, label, meters: QUICK_METERS[0]! }
           }
         ]
+      : []
   )
 }
 
@@ -610,37 +640,39 @@ function nearValues(
   context: SearchContext,
   edited: RecordFilter | undefined
 ): SearchSuggestion[] {
-  const all = nearPlaces(field)
   const held = edited?.operator === 'near' ? [edited] : []
+  const alone = metersAlone(field, typed, context)
   // A chip may hold a place the field doesn't list, to change its distance.
-  const options = [...all, ...held].map(({ value: { lat, lng, label } }) => ({
-    value: label,
-    label,
-    lat,
-    lng
-  }))
-  const read = (text: string) =>
-    parseRecordValue(text, { ...context, field: { ...field, options } }).filter(
-      (filter): filter is NearFilter => filter.operator === 'near'
-    )
-  const alone = A_DISTANCE.test(typed) && ONLY_A_DISTANCE.test(typed)
-  const from = held.length ? held : all
+  const options = [
+    ...recordFieldOptions(field),
+    ...held.map(({ value: { lat, lng, label } }) => ({
+      value: '',
+      label,
+      lat,
+      lng
+    }))
+  ]
   const places = !typed
-    ? all.slice(0, MAX_NEAR_PLACES)
-    : alone
-      ? from
-          .slice(0, MAX_NEAR_PLACES)
-          .flatMap(({ value }) =>
-            read(`near ${value.label} ${distanceOf(typed)}`).slice(0, 1)
-          )
-      : [...read(typed), ...read(`near ${typed}`)]
+    ? [...held, ...nearPlaces(field)]
+    : alone !== undefined
+      ? held.length
+        ? held
+        : nearPlaces(field)
+      : [
+          ...readNear(field, options, typed, context),
+          ...readNear(field, options, `near ${typed}`, context)
+        ]
   const asked = A_DISTANCE.test(typed)
   const seen = new Set<string>()
   return places
+    .slice(0, MAX_NEAR_PLACES)
     .flatMap((place) => {
-      const distances = asked
-        ? [place.value.meters, ...(alone ? [] : QUICK_METERS)]
-        : QUICK_METERS
+      const distances =
+        alone !== undefined
+          ? [alone]
+          : asked
+            ? [place.value.meters, ...QUICK_METERS]
+            : QUICK_METERS
       return distances.map((meters) =>
         filterSuggestion({ ...place, value: { ...place.value, meters } })
       )
@@ -648,19 +680,15 @@ function nearValues(
     .filter(({ id }) => !seen.has(id) && seen.add(id))
 }
 
-const distanceOf = (typed: string) =>
-  typed.replace(/^within\s+/i, '').replace(/\s+(?:of|from)$/i, '')
+/** What typed text keeps as the step's operator changes: a distance fits only is near. */
+export const carriedText = (text: string, operator: ValueOperator) =>
+  isOptionOperator(operator) && A_DISTANCE.test(text) ? '' : text
 
-function nearHint(
-  field: RecordField,
-  typed: string,
-  context: SearchContext
-): string | undefined {
+function nearHint(field: RecordField): string {
   const [first] = nearPlaces(field)
-  if (!first) return 'None of these places can measure a distance yet.'
-  if (typed && nearValues(field, typed, context, undefined).length)
-    return undefined
-  return `Type a place, or a distance like 30 km of ${first.value.label}.`
+  return first
+    ? `Type a place, or a distance like 30 km of ${first.value.label}.`
+    : 'None of these places can measure a distance yet.'
 }
 
 /** Labels as a list, with an Oxford comma: "Perth, Hobart, and Sydney". */
@@ -820,6 +848,8 @@ function parsedValues(
   const presets = typedPresets(field, typed, context)
   const words = phraseWords(field, typed, context)
   const parsed = parseRecordValue(typed, { ...context, field })
+    // A distance has a condition of its own, so is in and is not in don't read one.
+    .filter(({ operator }) => operator !== 'near')
     .slice(0, 10)
     .map(filterSuggestion)
     .map((item) => {

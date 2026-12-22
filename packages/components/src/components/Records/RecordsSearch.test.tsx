@@ -2129,6 +2129,63 @@ describe('filtering by distance', () => {
     expect(chipLabels()).toEqual(['City is within 40 km of Melbourne'])
   })
 
+  it('keeps a typed place as the condition changes, and drops a distance', async () => {
+    const { user } = setup(near)
+    const under = (condition: string) =>
+      user.click(screen.getByRole('button', { name: condition }))
+    await user.click(input())
+    await user.click(await option('City'))
+    await user.keyboard('melb')
+    await under('is near')
+    expect(input()).toHaveValue('melb')
+    expect(await option(/^50 km of Melbourne/)).toBeVisible()
+    await under('is not in')
+    expect(input()).toHaveValue('melb')
+
+    await under('is near')
+    await user.keyboard(' 5 km')
+    await under('is empty')
+    expect(input()).toHaveValue('')
+    await under('is in')
+    expect(input()).toHaveValue('')
+    expect(await option('Melbourne')).toBeVisible()
+  })
+
+  it('adds nothing on Enter while the text names no place', async () => {
+    const { user, onViewChange } = setup(near)
+    await user.click(input())
+    await user.click(await option('City'))
+    await user.click(screen.getByRole('button', { name: 'is near' }))
+    await user.keyboard('nowhere{Enter}')
+    expect(input()).toHaveValue('nowhere')
+    expect(
+      screen.getByText('Type a place, or a distance like 30 km of Melbourne.')
+    ).toBeVisible()
+    expect(onViewChange).not.toHaveBeenCalled()
+  })
+
+  it('edits a chip whose place the field doesn’t list, with nothing to correct', async () => {
+    const { user } = setup({
+      ...near,
+      defaultView: {
+        query: {
+          filters: [
+            {
+              ...circle(10_000),
+              value: { ...circle(10_000).value, lat: -37.7, label: 'My house' }
+            } as RecordFilter
+          ]
+        }
+      }
+    })
+    await user.click(
+      screen.getByRole('button', { name: 'City is within 10 km of My house' })
+    )
+    expect(input()).toHaveValue('10 km of My house')
+    await waitFor(() => expect(ticked()).toEqual(['10 km of My house']))
+    expect(screen.queryByText(/^Type a place/)).toBeNull()
+  })
+
   it('moves an is in chip to is near without losing it until a circle is taken', async () => {
     const { user, lastView, onViewChange } = setup({
       ...near,

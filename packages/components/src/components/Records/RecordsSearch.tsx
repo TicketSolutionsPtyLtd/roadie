@@ -24,6 +24,7 @@ import {
   type SearchValue,
   type ValueOperator,
   calendarOperator,
+  carriedText,
   filterChipIds,
   heldHint,
   isApplied,
@@ -409,7 +410,13 @@ export function RecordsSearch({
               operators: valueOperators(pendingField),
               operator: pendingOperator,
               hint:
-                valueHint(pendingField, stepText, pendingOperator, context) ??
+                valueHint(
+                  pendingField,
+                  stepText,
+                  pendingOperator,
+                  context,
+                  typedValues
+                ) ??
                 // Not for the chip's own value as the edit opens: it's ticked.
                 (selectedFilter &&
                 stepText !== valueText(pendingField, selectedFilter, context)
@@ -439,9 +446,9 @@ export function RecordsSearch({
           if (stepText) setHeld({ text: stepText, operator: pendingOperator })
           setStepText('')
         } else if (held) {
-          if (!stepText) setStepText(held.text)
+          if (!stepText) setStepText(carriedText(held.text, operator))
           setHeld(null)
-        } else if (pendingOperator === 'near') setStepText('')
+        } else setStepText(carriedText(stepText, operator))
         // An option chip keeps its values under the new condition. Typed
         // text, numbers, and emptiness wait for Enter, so a Tab passing
         // through is empty never drops the values.
