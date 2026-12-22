@@ -108,6 +108,25 @@ describe('useCartDrawerDrag height tracking', () => {
     expect(writes).toEqual([])
   })
 
+  it('measures again once it has closed, with no report to come', async () => {
+    const drag = mountDrag()
+    const header = box(40)
+    drag.setHeaderElement(header)
+    await firstReports(header)
+    drag.setState('open')
+    header.style.height = '80px'
+    await firstReports(header)
+    await nextFrame()
+    expect(drag.headerHeight.value).toBe(40)
+
+    drag.snapTo('closed')
+
+    await expect.poll(() => drag.headerHeight.value).toBe(80)
+    await expect
+      .poll(() => drag.dragHeight.value)
+      .toBe(80 + drag.footerHeight.value)
+  })
+
   it('drops a pending header write when a new header element is set', async () => {
     const drag = mountDrag()
     const header = box(40)
