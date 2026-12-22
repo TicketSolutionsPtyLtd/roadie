@@ -1,5 +1,5 @@
 {
-  ".": { "own": 245831, "full": 445535, "initial": 432609 },
+  ".": { "own": 245914, "full": 445698, "initial": 432806 },
   "./accordion": { "own": 1736, "full": 11136, "initial": 11136 },
   "./autocomplete": { "own": 7395, "full": 68988, "initial": 54361 },
   "./avatar": { "own": 2028, "full": 15125, "initial": 15125 },
@@ -33,7 +33,7 @@
   "./empty-state": { "own": 1496, "full": 10342, "initial": 10342 },
   "./field": { "own": 2272, "full": 11164, "initial": 11164 },
   "./fieldset": { "own": 608, "full": 9304, "initial": 9304 },
-  "./file-upload": { "own": 32094, "full": 91665, "initial": 45004 },
+  "./file-upload": { "own": 32133, "full": 91702, "initial": 45036 },
   "./highlight": { "own": 1027, "full": 9889, "initial": 9889 },
   "./icon-tile": { "own": 558, "full": 9485, "initial": 9485 },
   "./image": { "own": 2654, "full": 11728, "initial": 11728 },
