@@ -17,7 +17,7 @@ import { RecordsDateCalendarLazy } from './RecordsDateCalendarLazy'
 import { useRecordsData } from './context'
 import { fieldIcon } from './fieldIcon'
 import { whenIdle } from './idle'
-import { RecordLookupsContext, looksUp, useLookupLabels } from './lookups'
+import { RecordLookupsContext, looksUp, useFilterLabels } from './lookups'
 import {
   type FoundOptions,
   createOptionSearch,
@@ -200,7 +200,7 @@ export function RecordsSearch({
   useEffect(() => whenIdle(RecordsDateCalendarLazy.preload), [])
 
   const lookups = use(RecordLookupsContext)
-  const labels = useLookupLabels()
+  const labels = useFilterLabels([...records.scope, ...filters])
   const [optionSearch] = useState(createOptionSearch)
   useEffect(() => () => optionSearch.cancel(), [optionSearch])
   const [found, setFound] = useState<FoundOptions | null>(null)
@@ -232,14 +232,7 @@ export function RecordsSearch({
       skipped: records.skippedFilters,
       skippedScope
     },
-    {
-      ...options,
-      fields,
-      labelOf: (field, value) =>
-        labels.isLoading(field, value)
-          ? 'Loading'
-          : labels.labelOf(field, value)
-    },
+    context,
     labels.isLoading
   )
 

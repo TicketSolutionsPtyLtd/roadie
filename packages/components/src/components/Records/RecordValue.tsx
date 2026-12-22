@@ -8,7 +8,7 @@ import { cn } from '@oztix/roadie-core/utils'
 
 import { Badge } from '../Badge'
 import { skeletonVariants } from '../Skeleton'
-import { looksUp, useLookupLabels, useRequestLabels } from './lookups'
+import { looksUp, useValueNames } from './lookups'
 import type { RecordsField } from './types'
 
 export const NOT_AVAILABLE = 'Not available'
@@ -93,10 +93,8 @@ function LookupValue({
   raw: unknown
   className?: string
 }) {
-  const labels = useLookupLabels()
-  const values = (Array.isArray(raw) ? raw : [raw]).map(String)
-  useRequestLabels(field, values)
-  if (values.some((value) => labels.isLoading(field, value)))
+  const text = useValueNames(field, raw)
+  if (text === null)
     return (
       <span aria-busy className={className}>
         <span
@@ -107,9 +105,5 @@ function LookupValue({
         <span className='sr-only'>Loading</span>
       </span>
     )
-  return (
-    <span className={className}>
-      {values.map((value) => labels.labelOf(field, value) ?? value).join(', ')}
-    </span>
-  )
+  return <span className={className}>{text}</span>
 }

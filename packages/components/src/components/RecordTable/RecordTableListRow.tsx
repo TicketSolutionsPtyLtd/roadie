@@ -6,7 +6,7 @@ import { cn } from '@oztix/roadie-core/utils'
 import { RoadieRoutedLink } from '../Link/RoadieRoutedLink'
 import { ListItemContent } from '../List/ListItemContent'
 import { listItemVariants } from '../List/variants'
-import { recordTitle } from '../Records/RecordCard'
+import { useRecordTitle } from '../Records/RecordCard'
 import { RecordPartValue } from '../Records/RecordPartValue'
 import { RecordsRowActions } from '../Records/RecordsRowActions'
 import { RecordsSelectModeCheckbox } from '../Records/RecordsRowCheckbox'
@@ -59,7 +59,7 @@ export const RecordTableListRow = memo(function RecordTableListRow({
   const itemRef = useRef<HTMLLIElement>(null)
   useKeepFocusInTable(itemRef)
   const href = selecting ? undefined : linkHref
-  const name = recordTitle(row, id, parts.title, timeZone)
+  const name = useRecordTitle(row, id, parts.title, timeZone)
   const value = (part: RecordPart | undefined) =>
     part && (
       <RecordPartValue

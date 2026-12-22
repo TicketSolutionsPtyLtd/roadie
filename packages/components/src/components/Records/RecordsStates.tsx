@@ -9,7 +9,7 @@ import {
 import { Button } from '../Button'
 import { EmptyState } from '../EmptyState'
 import { describeFilter } from './clock'
-import { type LookupLabels, useLookupLabels } from './lookups'
+import { type LookupLabels, useFilterLabels } from './lookups'
 import type { RecordsState } from './useRecords'
 
 export const errorMessage = (records: RecordsState) =>
@@ -82,7 +82,7 @@ export function RecordsError({ records }: { records: RecordsState }) {
 }
 
 export function RecordsEmpty({ records }: { records: RecordsState }) {
-  const { labelOf } = useLookupLabels()
+  const { labelOf } = useFilterLabels(records.appliedView.query.filters)
   const { other } = records.recordName
   if (!records.filtered)
     return (
