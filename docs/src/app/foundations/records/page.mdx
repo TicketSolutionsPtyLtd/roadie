@@ -696,7 +696,8 @@ before the dates.
 
 `describeRecordFilter(filter, fields, { now, timeZone })` writes any filter as
 its chip reads, such as "Gross is more than $100", with the dates a relative
-range stands for in `detail`. `parseRecordQuery` labels its filters the same way and
+range stands for in `detail`. Pass `labelOf(field, value)` to name ids the
+fields' `options` don't. `parseRecordQuery` labels its filters the same way and
 takes each `description` from that `detail`, so a suggestion and the chip it
 makes read alike, dates included. Next and last weekend, whose chips have no
 `detail`, are described as "Next weekend" and "Last weekend". `Records.Search` uses both, and
