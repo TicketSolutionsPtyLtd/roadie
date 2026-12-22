@@ -1,4 +1,4 @@
-import { createRef, useState } from 'react'
+import { StrictMode, createRef, useState } from 'react'
 
 import {
   act,
@@ -2476,5 +2476,52 @@ describe('QueryField step content', () => {
     await waitFor(() => expect(days()).toBeInTheDocument())
     await userEvent.keyboard('{Escape}')
     expect(days()).not.toBeInTheDocument()
+  })
+})
+
+describe('QueryField asking for suggestions', () => {
+  it('asks a server once for each text, in StrictMode too', async () => {
+    const suggest = vi.fn((text: string) => Promise.resolve(suggestFor(text)))
+    render(
+      <StrictMode>
+        <Harness suggest={suggest} />
+      </StrictMode>
+    )
+    await typeInto('ven')
+    await waitFor(() =>
+      expect(optionNames()).toContain('Venue is Iguana Teapot Hall')
+    )
+    expect(suggest.mock.calls.map(([text]) => text)).toEqual([
+      '',
+      'v',
+      've',
+      'ven'
+    ])
+  })
+
+  it('waits for a promise given after suggestions given at once', async () => {
+    const later = Promise.withResolvers<QueryFieldSuggestionGroup[]>()
+    const suggest = vi.fn((text: string) =>
+      text === '1042' ? later.promise : suggestFor(text)
+    )
+    render(<Harness suggest={suggest} />)
+    await typeInto('1042')
+    expect(optionNames()).not.toContain('Order 1042')
+    await act(async () => later.resolve(suggestFor('1042')))
+    expect(optionNames()).toContain('Order 1042')
+    expect(suggest.mock.calls.filter(([text]) => text === '1042')).toHaveLength(
+      1
+    )
+  })
+
+  it('asks again each time it opens', async () => {
+    const suggest = vi.fn(suggestFor)
+    render(<Harness suggest={suggest} />)
+    await typeInto('v')
+    suggest.mockClear()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
+    await userEvent.keyboard('{ArrowDown}')
+    expect(suggest.mock.calls).toEqual([['v']])
   })
 })
