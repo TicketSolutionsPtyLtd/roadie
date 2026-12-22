@@ -62,7 +62,7 @@ export type RecordsBulkAction = {
   confirm?: RecordsActionConfirm
   /**
    * Turns the action off for a selection it can't take, such as "Compare up to
-   * 4 events". A string disables it and shows as the reason. `count` is how
+   * 4 events". A string that says why disables it and shows as the reason. `count` is how
    * many records are selected, every match included.
    */
   disabled?: (selection: RecordSelection, count: number) => string | false
