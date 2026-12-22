@@ -80,7 +80,7 @@ function Row({
         }}
         className='min-w-0 flex-1 self-stretch bg-transparent px-2 font-sans text-base outline-none placeholder:text-subtle'
       />
-      <Separator orientation='vertical' className='my-1.5' />
+      <Separator direction='vertical' className='my-1.5' />
       <IconButton
         type='submit'
         size={size}
