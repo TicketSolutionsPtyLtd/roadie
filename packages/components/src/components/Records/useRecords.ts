@@ -32,7 +32,7 @@ import {
 } from '@oztix/roadie-core/records'
 
 import { isDev } from '../../utils/isDev'
-import { groupFields } from './groupBy'
+import { groupFields, runFields, sortByRuns } from './groupBy'
 import { groupRecordsBy, groupedRows } from './groups'
 import {
   identifyRows,
@@ -518,9 +518,13 @@ export function useRecordsState<Row extends object>({
   const resolvedQuery = useMemo(
     () => ({
       ...applied.resolved,
+      // A server list groups records as they come, so they come in groups.
+      sort: server
+        ? sortByRuns(applied.resolved.sort, runFields(fields, view.layout))
+        : applied.resolved.sort,
       filters: [...appliedScope.resolved.filters, ...applied.resolved.filters]
     }),
-    [applied, appliedScope]
+    [applied, appliedScope, server, fields, view.layout]
   )
   const skipped = useMemo(
     () => [

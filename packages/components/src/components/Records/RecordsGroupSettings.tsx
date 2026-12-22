@@ -25,18 +25,23 @@ export function RecordsGroupSettings({
   levels,
   onLevels,
   names = levelNames,
-  required = false
+  required = false,
+  sorted = false
 }: {
   levels: readonly string[]
   onLevels: (levels: string[]) => void
   names?: readonly string[]
   required?: boolean
+  /** A server's records come sorted by these fields, so only a field that sorts can group, and a range can too. */
+  sorted?: boolean
 }) {
-  const { fields, range } = useRecordsData()
+  const { fields, range, mode } = useRecordsData()
   const headingId = useId()
-  const groupable = groupableFields(fields)
-  // Range-loaded records stay ungrouped, so the setting would do nothing.
-  if (range || groupable.length === 0) return null
+  const groupable = groupableFields(fields).filter(
+    (field) => !sorted || mode === 'browser' || field.sortable !== false
+  )
+  // Range-loaded records group only as sorted, so elsewhere the setting would do nothing.
+  if ((range && !sorted) || groupable.length === 0) return null
   const setLevel = (index: number, key: string | null) => {
     const next = key
       ? [...levels.slice(0, index), key, ...levels.slice(index + 1)].filter(
@@ -97,6 +102,7 @@ export function RecordsLayoutGroupSettings({
   const { fields, view, setLayout } = useRecordsData()
   return (
     <RecordsGroupSettings
+      sorted={type === 'list'}
       levels={groupFields(fields, view.layout).map(({ key }) => key)}
       onLevels={(levels) =>
         setLayout(groupLevelsLayout(type, view.layout, levels))

@@ -1,6 +1,13 @@
 'use client'
 
-import { type ComponentProps, createContext, use } from 'react'
+import {
+  type ComponentProps,
+  type ReactNode,
+  type Ref,
+  createContext,
+  use,
+  useCallback
+} from 'react'
 
 // Not props of the memoised rows: a search that only moves a row re-renders its element alone.
 
@@ -17,9 +24,40 @@ export const ListPlaceContext = createContext<{
   posInSet?: number
   /** The whole list's length, or -1 while unknown. */
   setSize?: number
+  /** Titles of the groups that start at this row, above it. */
+  titles?: ReactNode
+  /** Measures the row, titles included, at its window `index`. */
+  measureElement?: (node: HTMLLIElement | null) => void
+  index?: number
 }>({})
 
-export function ListRowElement(props: ComponentProps<'li'>) {
-  const { posInSet, setSize } = use(ListPlaceContext)
-  return <li {...props} aria-posinset={posInSet} aria-setsize={setSize} />
+export function ListRowElement({
+  ref,
+  children,
+  ...props
+}: ComponentProps<'li'> & { ref: Ref<HTMLLIElement> }) {
+  const { posInSet, setSize, titles, measureElement, index } =
+    use(ListPlaceContext)
+  // Stable, so a render never measures the row again.
+  const mergedRef = useCallback(
+    (node: HTMLLIElement | null) => {
+      if (typeof ref === 'function') ref(node)
+      else if (ref) ref.current = node
+      measureElement?.(node)
+    },
+    [ref, measureElement]
+  )
+  return (
+    <li
+      {...props}
+      ref={mergedRef}
+      data-index={measureElement ? index : undefined}
+      data-starts-group={titles ? '' : undefined}
+      aria-posinset={posInSet}
+      aria-setsize={setSize}
+    >
+      {titles}
+      {children}
+    </li>
+  )
 }

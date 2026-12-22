@@ -246,15 +246,6 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
       expect(places()).toEqual([[onSale[3], '4', '4']])
     })
 
-    it("groups only the page it holds when a server pages, and counts that page's records", () => {
-      render(<ShowRecords {...paged} data={testShows(3)} rowCount={40} />)
-      const counts = groupsShown().map(([title]) =>
-        Number(String(title).split(' ').at(-1))
-      )
-      expect(counts.reduce((sum, count) => sum + count, 0)).toBe(3)
-      expect(places()).toEqual([])
-    })
-
     it("shows the page's own records when the view names another layout, as a table's saved view does", () => {
       render(
         <ShowRecords
@@ -831,28 +822,6 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
         fields={showFields.filter(({ key }) => key !== 'status')}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
-    await within(panel).findAllByRole('button', { name: /^Show / })
-    expect(
-      within(panel).queryByRole('combobox', { name: 'Group by' })
-    ).toBeNull()
-  })
-
-  it('stays ungrouped when it loads by range, and offers no Group by', async () => {
-    const user = userEvent.setup()
-    render(
-      <ShowList
-        fields={showFields}
-        defaultView={grouped}
-        loadRange={async ({ start, end }) => ({
-          rows: testShows(end).slice(start),
-          rowCount: 6
-        })}
-      />
-    )
-    await expect.poll(() => rows().length).toBeGreaterThan(0)
-    expect(groupsShown()).toHaveLength(0)
     await user.click(screen.getByRole('button', { name: 'Configure list' }))
     const panel = await screen.findByRole('dialog', { name: 'Configure list' })
     await within(panel).findAllByRole('button', { name: /^Show / })
