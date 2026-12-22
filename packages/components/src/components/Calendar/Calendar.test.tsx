@@ -928,6 +928,18 @@ describe('Calendar', () => {
       await userEvent.keyboard('{ArrowRight}')
       expect(screen.getByRole('grid')).toHaveAccessibleName('April 2027')
       expect(day('2027-04-01')).toHaveFocus()
+      // The day's own label says the month.
+      expect(live()).toBeEmptyDOMElement()
+    })
+
+    it('says the month a button or a parent turns to after a key did', async () => {
+      const { rerender } = render(<Calendar today='2027-03-31' />)
+      act(() => day('2027-03-31').focus())
+      await userEvent.keyboard('{ArrowLeft}{ArrowRight}{ArrowRight}')
+      expect(live()).toBeEmptyDOMElement()
+      await userEvent.click(screen.getByRole('button', { name: 'Next month' }))
+      expect(live()).toHaveTextContent('May 2027')
+      rerender(<Calendar today='2027-03-31' month='2027-04-01' />)
       expect(live()).toHaveTextContent('April 2027')
     })
   })
@@ -1098,6 +1110,7 @@ describe('Calendar week view', () => {
     await userEvent.keyboard('{PageDown}')
     expect(shownDays()).toContain('2027-04-15')
     expect(day('2027-04-15')).toHaveFocus()
+    expect(live()).toBeEmptyDOMElement()
   })
 
   it('stops at startMonth and endMonth', () => {

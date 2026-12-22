@@ -54,8 +54,16 @@ render(<Default />)
 ### States
 
 ```tsx-live layout=row gap=8
+{/* Today */}
+<Calendar defaultMonth='2026-11-01' today='2026-11-18' />
 {/* Selected */}
 <Calendar defaultMonth='2026-11-01' defaultSelected='2026-11-27' />
+{/* Range */}
+<Calendar
+  mode='range'
+  defaultMonth='2026-11-01'
+  defaultSelected={{ start: '2026-11-18', end: '2026-11-27' }}
+/>
 {/* Disabled */}
 <Calendar defaultMonth='2026-11-01' disabled />
 ```
