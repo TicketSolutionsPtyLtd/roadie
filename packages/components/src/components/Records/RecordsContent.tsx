@@ -24,12 +24,12 @@ export function RecordsContent(props: RecordsContentProps) {
     )
   }, [layout])
   if (!layout) return null
-  // Each definition pairs its Content with its own config.
   // A server matches words its own way, so only the browser's matches are marked.
   const content = (
     <SearchMarks
       search={records.mode === 'browser' ? records.scopedQuery.search : ''}
     >
+      {/* Each definition pairs its Content with its own config. */}
       <layout.Content {...props} config={layout.config as never} />
     </SearchMarks>
   )

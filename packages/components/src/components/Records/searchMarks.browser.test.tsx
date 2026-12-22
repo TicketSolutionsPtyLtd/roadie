@@ -121,6 +121,14 @@ describe('Records search marks', () => {
     expect(marks()).toEqual(['(upstairs)'])
   })
 
+  it.each([
+    ['ollow hol', ['Hollow', 'hollow']],
+    ['azoo kaz', ['Kazoo']]
+  ])('marks all of words that overlap, in "%s"', (search, expected) => {
+    render(<Venues search={search} />)
+    expect(marks()).toEqual(expected)
+  })
+
   it('follows the search box, and marks nothing once it’s clear', async () => {
     render(<Venues search='' />)
     expect(marks()).toEqual([])
@@ -172,7 +180,19 @@ describe('Records search marks', () => {
     }
   )
 
-  it('marks them on the server too', () => {
-    expect(renderToString(<Venues search='kazoo' />)).toContain('<mark')
+  it('marks them on the server too, and hydrates without a mismatch', () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.innerHTML = renderToString(<Venues search='kaz room' />)
+    expect(marks()).toEqual(['Kaz', 'Room'])
+    const mark = container.querySelector('mark')
+    const errors: unknown[] = []
+    render(<Venues search='kaz room' />, {
+      container,
+      hydrate: true,
+      onRecoverableError: (error) => errors.push(error)
+    })
+    expect(errors).toEqual([])
+    expect(container.querySelector('mark')).toBe(mark)
   })
 })
