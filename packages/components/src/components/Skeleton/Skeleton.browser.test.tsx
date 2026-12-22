@@ -1,6 +1,14 @@
 import { cleanup, render } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { page } from 'vitest/browser'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished
+} from 'vitest'
+import { commands, page } from 'vitest/browser'
 
 import { useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 
@@ -86,6 +94,19 @@ const largestChannelGap = (a: Uint8ClampedArray, b: Uint8ClampedArray) =>
   )
 
 describe('Skeleton shimmer', () => {
+  it('is a still tint under reduced motion, its pulse cut to one pass', async () => {
+    await commands.reduceMotion(true)
+    onTestFinished(() => commands.reduceMotion(false))
+    const { container } = render(<Skeleton className='w-64' />)
+    const style = getComputedStyle(container.firstElementChild!)
+
+    expect(style.backgroundImage).toBe('none')
+    expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
+    expect(new Set(style.animationIterationCount.split(', '))).toEqual(
+      new Set(['1'])
+    )
+  })
+
   it('sweeps its highlight left to right, the way a line reads', () => {
     const { container } = render(<Skeleton className='w-64' />)
     const at = sweep(container.firstElementChild as HTMLElement)
