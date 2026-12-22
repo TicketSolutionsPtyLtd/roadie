@@ -8,7 +8,8 @@ import {
   beforeEach,
   describe,
   expect,
-  it
+  it,
+  onTestFinished
 } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 
@@ -54,9 +55,11 @@ type Case = {
   focusByKeys?: () => Promise<void>
   /**
    * A control shows hover in its fill, as a text colour alone doesn't read as
-   * hover. A text link may show it in its underline or tint instead.
+   * hover. A text link may show it in its underline or tint instead, and a
+   * raised surface rises: its own shadow already sets it apart, so its fill
+   * holds still.
    */
-  hover?: 'fill' | 'link'
+  hover?: 'fill' | 'link' | 'lift'
   /** Body text holds Lc 75; a control's label holds Lc 60. */
   text?: 'label' | 'body text'
 }
@@ -169,42 +172,10 @@ const CASES: Case[] = [
       </Card>
     ),
     target: async () => screen.getByRole('link', { name: 'Weekly Pass' }),
+    hover: emphasis === 'raised' ? ('lift' as const) : ('fill' as const),
     text: 'body text' as const
   }))
 ]
-
-type KnownFailure = { mode: Mode; case: string; why: string; ticket: string }
-
-// Run as expected failures, so each one flags itself once it's fixed.
-const HOVER_TICKET = 'https://oztix.atlassian.net/browse/INNO-1541'
-const DARK_NORMAL =
-  'dark normal rests on step 2 and hovers to --intent-2, also step 2, so only the lift changes'
-const RAISED_LIFT = 'raised hovers by its shadow and rise alone'
-const KNOWN_HOVER_FAILURES: KnownFailure[] = [
-  ...[
-    'Button at normal',
-    'IconButton at normal',
-    'Toggle at normal',
-    'List.Item with href at normal',
-    'Card with href at normal'
-  ].map((name) => ({
-    mode: 'dark' as const,
-    case: name,
-    why: DARK_NORMAL,
-    ticket: HOVER_TICKET
-  })),
-  ...MODES.map((mode) => ({
-    mode,
-    case: 'Card with href at raised',
-    why: RAISED_LIFT,
-    ticket: HOVER_TICKET
-  }))
-]
-
-const knownHoverFailure = (mode: Mode, name: string) =>
-  KNOWN_HOVER_FAILURES.find(
-    (known) => known.mode === mode && known.case === name
-  )
 
 let removeStylesheets = () => {}
 beforeAll(() => {
@@ -258,23 +229,24 @@ function paint(element: HTMLElement) {
 
 describe.each(MODES)('%s mode', (mode) => {
   describe.each(CASES)('$name', (testCase) => {
-    const known = knownHoverFailure(mode, testCase.name)
-    const hoverTest = known ? it.fails : it
-    const hoverName = known
-      ? `shows a hover state, known to fail as ${known.why} (${known.ticket})`
-      : 'shows a hover state'
-
-    hoverTest(hoverName, async () => {
+    it('shows a hover state', async () => {
       setMode(mode)
       renderIn('neutral', testCase)
       const target = await testCase.target()
       const rest = paint(target)
+      const { boxShadow } = getComputedStyle(target)
 
       await pointAt(target)
 
       if (testCase.hover === 'link')
         await expect.poll(() => paint(target)).not.toEqual(rest)
-      else await expect.poll(() => paint(target).fill).not.toBe(rest.fill)
+      else if (testCase.hover === 'lift') {
+        await expect
+          .poll(() => getComputedStyle(target).transform)
+          .toBe('matrix(1, 0, 0, 1, 0, -1)')
+        expect(getComputedStyle(target).boxShadow).not.toBe(boxShadow)
+        expect(paint(target).fill).toBe(rest.fill)
+      } else await expect.poll(() => paint(target).fill).not.toBe(rest.fill)
     })
 
     it('shows keyboard focus', async () => {
@@ -311,5 +283,44 @@ describe.each(MODES)('%s mode', (mode) => {
         minimumLc[testCase.text ?? 'label']
       )
     })
+  })
+})
+
+// Last, as a press leaves WebKit and Firefox showing no focus ring on the next
+// element focused by script.
+describe('an outlined button in dark mode', () => {
+  it('steps its fill on again as it is pressed', async () => {
+    setMode('dark')
+    render(<Button emphasis='normal'>Buy tickets</Button>)
+    const target = screen.getByRole('button', { name: 'Buy tickets' })
+    const fills = [paint(target).fill]
+    await pointAt(target)
+    await expect.poll(() => paint(target).fill).not.toBe(fills[0])
+    fills.push(paint(target).fill)
+    await commands.pointer([{ type: 'down' }])
+    onTestFinished(() => commands.pointer([{ type: 'up' }]))
+    await expect.poll(() => paint(target).fill).not.toBe(fills[1])
+    expect(paint(target).fill).not.toBe(fills[0])
+  })
+
+  it('steps a ticket card as it does any other', async () => {
+    setMode('dark')
+    render(
+      <Card variant='ticket' emphasis='normal' href='#weekly-pass'>
+        <Card.Content>
+          <Card.Title>Weekly Pass</Card.Title>
+        </Card.Content>
+      </Card>
+    )
+    const target = screen.getByRole('link', { name: 'Weekly Pass' })
+    const fill = () =>
+      getComputedStyle(target).getPropertyValue('--emphasis-fill-hover')
+    const plain = document.createElement('div')
+    plain.className = 'emphasis-normal'
+    document.body.append(plain)
+    onTestFinished(() => plain.remove())
+    expect(fill()).toBe(
+      getComputedStyle(plain).getPropertyValue('--emphasis-fill-hover')
+    )
   })
 })

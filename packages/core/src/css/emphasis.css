@@ -82,6 +82,12 @@
   --emphasis-shadow-hover: var(--shadow-sm);
   --emphasis-shadow-active: none;
   --emphasis-lift-hover: translateY(-1px);
+
+  /* In dark it rests on step 2, so each state steps one further. */
+  .dark & {
+    --emphasis-fill-hover: var(--intent-3);
+    --emphasis-fill-active: var(--intent-4);
+  }
 }
 
 @utility emphasis-subtle {
