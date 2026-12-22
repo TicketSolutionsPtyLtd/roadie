@@ -78,7 +78,10 @@ export function decodeRange(text: string): RelativeRange | string {
 }
 
 // Four places is about 11 metres, finer than a place is.
-const degrees = (value: number) => Number(value.toFixed(4)) || 0
+function degrees(value: number) {
+  const rounded = Number(value.toFixed(4))
+  return rounded === 0 ? 0 : rounded
+}
 
 /** A `near` value at the precision a URL keeps, so a link reads back the same. */
 export function canonicalNear(value: RecordNear): RecordNear {

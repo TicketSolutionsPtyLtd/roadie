@@ -14,12 +14,15 @@ import {
   isPeriodRange,
   isRollingRange
 } from '../datetime/ranges'
+import { recordPoints } from './distance'
+import { canonicalNear } from './encoding'
 import { fieldIndex, momentOf, recordFieldOptions } from './fields'
 import { recordOperatorSpec } from './operators'
 import type {
   RecordField,
   RecordFilter,
   RecordFilterOperator,
+  RecordNear,
   RecordQueryOptions
 } from './types'
 
@@ -59,7 +62,7 @@ export function recordOperatorLabel(
   )
 }
 
-/** Metres as people read them: "10 km", or "500 m" under a kilometre. */
+/** Metres as people read them, to the metre: "10 km", or "500 m" under a kilometre. */
 export function distance(
   meters: number,
   { locale = 'en-AU' }: { locale?: string }
@@ -68,7 +71,7 @@ export function distance(
   return new Intl.NumberFormat(locale, {
     style: 'unit',
     unit: far ? 'kilometer' : 'meter',
-    maximumFractionDigits: far ? 2 : 0
+    maximumFractionDigits: far ? 3 : 0
   }).format(far ? meters / 1000 : meters)
 }
 
@@ -121,6 +124,22 @@ function placeDescription(
     : undefined
   if (kind && parent) return `${kind} in ${parent.label}`
   return kind ?? (parent && `In ${parent.label}`)
+}
+
+/** Where the place a circle is around is, when the field lists it. */
+function nearDescription(
+  field: RecordField,
+  near: RecordNear
+): string | undefined {
+  const { lat, lng } = canonicalNear(near)
+  const place = field.options?.find((option) => {
+    if (option.label !== near.label) return false
+    const [point] = recordPoints(option)
+    if (!point) return false
+    const listed = canonicalNear({ ...near, ...point })
+    return listed.lat === lat && listed.lng === lng
+  })
+  return place && placeDescription(field, place.value)
 }
 
 function numberFormat(field: RecordField | undefined): ValueFormat {
@@ -392,7 +411,12 @@ export function describeRecordFilter(
     }
     case 'near': {
       const { label, meters } = filter.value
-      return phrase('is within', `${distance(meters, options)} of ${label}`)
+      const described = phrase(
+        'is within',
+        `${distance(meters, options)} of ${label}`
+      )
+      const where = field && nearDescription(field, filter.value)
+      return where ? { ...described, detail: where } : described
     }
     case 'on':
     case 'before':

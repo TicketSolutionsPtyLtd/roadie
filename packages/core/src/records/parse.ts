@@ -7,6 +7,7 @@ import {
 } from '../datetime/parse'
 import type { DateRangeValue } from '../datetime/ranges'
 import { describeRecordFilter } from './describe'
+import { recordPoints } from './distance'
 import {
   isFilterable,
   isRecordOptionField,
@@ -313,7 +314,7 @@ function optionReadings(field: RecordField, text: string): Reading[] {
 }
 
 const DISTANCE =
-  '(\\d+(?:\\.\\d+)?)\\s*(km|kms|kilomet(?:re|er)s?|m|met(?:re|er)s?)'
+  '((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?)\\s*(km|kms|kilomet(?:re|er)s?|m|met(?:re|er)s?)'
 const NEAR_PLACE = new RegExp(
   `^(?:near|close to)\\s+(.+?)(?:\\s+${DISTANCE})?$`
 )
@@ -331,7 +332,7 @@ function nearPlace(text: string): { place: string; meters: number } | null {
   if (place === undefined) return null
   if (distance === undefined) return { place, meters: NEAR_METERS }
   const meters = Math.round(
-    Number(distance) * (unit!.startsWith('k') ? 1000 : 1)
+    amount(distance) * (unit!.startsWith('k') ? 1000 : 1)
   )
   return Number.isSafeInteger(meters) && meters > 0 ? { place, meters } : null
 }
@@ -342,21 +343,19 @@ function nearReadings(field: RecordField, text: string): Reading[] {
   const read = nearPlace(text)
   if (!read) return []
   return recordFieldOptions(field).flatMap((option) => {
-    const { lat, lng, label } = option
+    const { label } = option
     const q = placeQuality(option, read.place)
-    if (q === 0 || lat === undefined || lng === undefined) return []
-    return [
-      {
-        filter: {
-          field: field.key,
-          operator: 'near',
-          value: { lat, lng, meters: read.meters, label }
-        },
-        label: `${field.label} is near ${label}`,
-        quality: q,
-        partial: q < 1
-      }
-    ]
+    if (q === 0) return []
+    return recordPoints(option).map(({ lat, lng }) => ({
+      filter: {
+        field: field.key,
+        operator: 'near',
+        value: { lat, lng, meters: read.meters, label }
+      },
+      label: `${field.label} is near ${label}`,
+      quality: q,
+      partial: q < 1
+    }))
   })
 }
 
@@ -560,17 +559,38 @@ const remainderOf = (words: readonly string[], start: number, end: number) =>
   [...words.slice(0, start), ...words.slice(end)].join(' ')
 
 const BEFORE_PLACE = new RegExp(
-  `^(?:near|close to|within|(?:within\\s+)?${DISTANCE}\\s+(?:of|from))$`
+  `^(?:near|close to|(?:within\\s+)?${DISTANCE}\\s+(?:of|from)|within)(?:\\s+(?<place>.+))?$`
 )
 
-/** Whether a word is negated, straight before it or before its distance, as in "not within 10 km of bris". */
-function isRuledOut(words: readonly string[], start: number): boolean {
+/**
+ * Whether a word is negated, straight before it or before its distance, as
+ * "st" and "kilda" both are in "not within 10 km of st kilda".
+ */
+function isRuledOut(
+  words: readonly string[],
+  start: number,
+  fields: readonly RecordField[]
+): boolean {
   if (start > 0 && NEGATIONS.has(plain(words[start - 1]!))) return true
-  // "within 10 km of" is the longest, at four words.
-  for (let from = start - 1; from > 0 && from >= start - 4; from--) {
+  const inPlace = (place: string) =>
+    fields.some(
+      (field) =>
+        field.type === 'location' &&
+        recordFieldOptions(field).some(({ label }) =>
+          label.toLowerCase().startsWith(place)
+        )
+    )
+  // "within 10 km of" is the longest, at four words, then a place's own.
+  for (let from = start - 1; from > 0 && from >= start - 4 - MAX_SPAN; from--) {
+    if (!NEGATIONS.has(plain(words[from - 1]!))) continue
+    const before = BEFORE_PLACE.exec(
+      words.slice(from, start).join(' ').toLowerCase()
+    )
+    if (!before) continue
+    const place = before.groups!.place
     if (
-      NEGATIONS.has(plain(words[from - 1]!)) &&
-      BEFORE_PLACE.test(plain(words.slice(from, start).join(' ')))
+      place === undefined ||
+      inPlace(`${place} ${words[start]!.toLowerCase()}`)
     )
       return true
   }
@@ -590,7 +610,7 @@ function spanCandidates(
   const ranges: [number, number][] = []
   for (let start = 0; start < words.length; start++) {
     // "not melb" and "-melb" never offer Melbourne itself.
-    const ruledOut = isRuledOut(words, start)
+    const ruledOut = isRuledOut(words, start, fields)
     // "after today" never offers Today: the longer reading keeps "after".
     const compared = start > 0 && DATE_COMPARISONS.has(plain(words[start - 1]!))
     for (
