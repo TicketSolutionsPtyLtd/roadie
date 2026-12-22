@@ -13,6 +13,14 @@ import {
 } from '../schema/emailAttrs'
 import { preheaderOf } from '../schema/preheader'
 import type { ShowWhen } from '../schema/showWhen'
+import {
+  type CheckedLayout,
+  ITEM_IMAGE_CLASS,
+  type LayoutItem,
+  listRows,
+  titleHtml
+} from './blockLayouts'
+import type { ResolvedBlock, ResolvedBlocks } from './blocks'
 import type { ShowsWhen } from './conditions'
 import { untokenedText } from './mergeTags'
 import { STRONG_BUTTON_CLASS } from './strongButton'
@@ -36,6 +44,8 @@ export type MjmlNode = {
 
 export type TreeContext = TextContext & {
   showsWhen: ShowsWhen
+  /** What each app block sends, filled by its resolver. */
+  resolved?: ResolvedBlocks
   /** Set inside a filled section, whose colours the head's defaults miss. */
   filled?: boolean
   /** Set inside an accent section, whose fill leaves no room for subtle text. */
@@ -126,10 +136,101 @@ function buttonLayout(
 const blockNodes = (node: JSONContent, context: Context) =>
   shownNodes(node, context, () => blockContent(node, context))
 
+// What the head's defaults miss inside a filled section, as for the email's
+// own blocks.
+function nodeDefaults(tagName: string, context: Context) {
+  const { filled, theme } = context
+  if (tagName === 'mj-button') return buttonLayout({}, context)
+  if (!filled) return {}
+  if (tagName === 'mj-text' || tagName === 'mj-table') {
+    return { color: theme.text }
+  }
+  return tagName === 'mj-divider' ? { 'border-color': theme.divider } : {}
+}
+
+function cardNodes(item: LayoutItem, context: Context): MjmlNode[] {
+  const { padding, theme } = context
+  const { image, detail, href, action } = item
+  const text = { padding, ...nodeDefaults('mj-text', context) }
+  return [
+    ...(image
+      ? [
+          mj('mj-image', {
+            ...image,
+            padding,
+            'css-class': ITEM_IMAGE_CLASS,
+            ...(href && { href })
+          })
+        ]
+      : []),
+    leaf(
+      'mj-text',
+      {
+        ...text,
+        'font-size': '20px',
+        'line-height': '28px',
+        'font-weight': '700',
+        ...(detail && { 'padding-bottom': '0' })
+      },
+      titleHtml(item, theme)
+    ),
+    ...(detail
+      ? [leaf('mj-text', { ...text, 'padding-top': '4px' }, detail)]
+      : []),
+    ...(href && action
+      ? [
+          leaf(
+            'mj-button',
+            { href, padding, ...nodeDefaults('mj-button', context) },
+            action
+          )
+        ]
+      : [])
+  ]
+}
+
+function layoutNodes({ layout, items }: CheckedLayout, context: Context) {
+  if (layout === 'card')
+    return items.flatMap((item) => cardNodes(item, context))
+  if (items.length === 0) return []
+  const { padding, theme } = context
+  return [
+    leaf(
+      'mj-table',
+      {
+        padding,
+        color: theme.text,
+        'font-size': '16px',
+        'line-height': '24px'
+      },
+      listRows(items, theme)
+    )
+  ]
+}
+
+// A block's own nodes sit in from the sides as the email's blocks do.
+function appBlockNodes(block: ResolvedBlock, context: Context): MjmlNode[] {
+  if ('layout' in block) return layoutNodes(block, context)
+  return block.nodes.map((node) =>
+    node.tagName === 'mj-raw'
+      ? node
+      : {
+          ...node,
+          attributes: {
+            padding: context.padding,
+            ...nodeDefaults(node.tagName, context),
+            ...node.attributes
+          }
+        }
+  )
+}
+
 // A node `migrate` let through but this list doesn't know renders as nothing.
 function blockContent(node: JSONContent, context: Context) {
   const { type, attrs = {} } = node
   const { padding } = context
+  const appBlock = context.resolved?.get(node)
+  if (appBlock) return appBlockNodes(appBlock, context)
   switch (type) {
     case 'button': {
       const label = inlineHtml(node.content, context)

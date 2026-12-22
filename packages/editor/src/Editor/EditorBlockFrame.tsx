@@ -13,6 +13,7 @@ import { Skeleton } from '@oztix/roadie-components/skeleton'
 import type { EditorBlock, EditorNodeViewProps } from '../extensions'
 import { EditorBlockLabel } from './EditorBlockLabel'
 import { EditorContext } from './EditorContext'
+import { frozenAt } from './emailLocks'
 
 type EditorBlockFrameProps = {
   block: EditorBlock
@@ -33,10 +34,17 @@ export function EditorBlockFrame({
   const { attrs } = view.node
   const status = block.status?.(attrs)
   const content = block.content?.(attrs)
-  // A read-only editor opens no settings, so it offers none.
+  // A read-only editor or a frozen section opens no settings, so neither
+  // offers any.
   const editable = useEditorState({
     editor: view.editor,
-    selector: ({ editor }) => editor.isEditable
+    selector: ({ editor }) => {
+      const at = view.getPos()
+      return (
+        editor.isEditable &&
+        (at === undefined || !frozenAt(editor.state.doc, at))
+      )
+    }
   })
   const openSettings =
     editable && block.settings?.length

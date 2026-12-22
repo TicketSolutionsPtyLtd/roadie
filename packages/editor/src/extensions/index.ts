@@ -227,7 +227,10 @@ export type EditorSetting = {
 )
 
 /**
- * An app's own block, for the `blocks` editor's `extensions`.
+ * An app's own block, for the `blocks` or `email` editor's `extensions`.
+ * Its node's name and stored attrs are its contract with `migrate`,
+ * `/render`'s `nodeMapping` and `renderEmail`'s `blocks`, which won't change
+ * in a minor release.
  * @experimental It exposes Tiptap's types, so it may change in a minor
  * release. Prefer `EditorSection`.
  */

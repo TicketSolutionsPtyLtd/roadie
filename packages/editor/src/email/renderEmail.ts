@@ -3,6 +3,8 @@ import mjml2html from 'mjml'
 
 import type { StoredEmailContent } from '../schema/emailContent'
 import { migrate } from '../schema/value'
+import { ITEM_IMAGE_CLASS } from './blockLayouts'
+import { type EmailBlocks, type EmailRecipient, resolveBlocks } from './blocks'
 import { conditions, textStartingAtWords } from './conditions'
 import { type MergeTagOptions, mergeTags, untokenedText } from './mergeTags'
 import { mjmlTree } from './mjmlTree'
@@ -11,6 +13,17 @@ import { type EmailTheme, emailTheme } from './theme'
 export type RenderEmailOptions = MergeTagOptions & {
   /** An app's brand kit, over `defaultEmailTheme`. HTML ignores it. */
   theme?: Partial<EmailTheme>
+  /**
+   * A resolver for each of the app's blocks, by node name, which fills the
+   * block from its stored inputs when the email renders. A block with no
+   * resolver is left out.
+   */
+  blocks?: EmailBlocks
+  /**
+   * Who this render is for, passed to each block's resolver, so a block with
+   * no fixed input, such as their next event, fills per recipient.
+   */
+  recipient?: EmailRecipient
 }
 
 export type RenderedEmail = {
@@ -43,10 +56,16 @@ export type RenderedEmail = {
  * Throws on a rule in the `ae` syntax, which has no conditions, on a rule
  * naming a variable `variables` doesn't list or whose Liquid token isn't a
  * plain variable, and on a value a Liquid string can't hold.
+ *
+ * An app's block is filled by its resolver in `blocks`, given its stored
+ * attrs and `{ recipient, values, syntax }`; every resolver runs at once.
+ * It returns a layout's data, which Roadie draws in the theme, or MJML's JSON.
+ * Either is escaped, as text, except an `mj-raw` node's content. Throws when
+ * a resolver does, or returns a layout tag such as `mj-section`.
  */
 export async function renderEmail(
   content: StoredEmailContent,
-  { theme, ...options }: RenderEmailOptions = {}
+  { theme, blocks = {}, recipient, ...options }: RenderEmailOptions = {}
 ): Promise<RenderedEmail> {
   if (content?.kind === 'html') {
     if (typeof content.html !== 'string') {
@@ -59,13 +78,21 @@ export async function renderEmail(
       `Unknown email kind ${JSON.stringify((content as { kind?: unknown })?.kind)}; expected 'design' or 'html'.`
     )
   }
-  const { doc } = migrate(content.value, 'email')
+  const { doc } = migrate(content.value, 'email', {
+    customBlocks: Object.keys(blocks)
+  })
+  const resolved = await resolveBlocks(doc, blocks, {
+    recipient,
+    values: options.values,
+    syntax: options.syntax
+  })
   const { tag, linkTag, hold, fill } = mergeTags(options)
   const tree = mjmlTree(doc, {
     theme: emailTheme(theme),
     tag,
     linkTag,
-    showsWhen: conditions(options, hold)
+    showsWhen: conditions(options, hold),
+    resolved
   })
   // Strict, since a tree MJML refuses is Roadie's bug, never the author's.
   const { html } = await mjml2html(tree, {
@@ -108,6 +135,8 @@ function plainText(html: string) {
       { selector: 'div[style*="display:none"]', format: 'skip' },
       // A layout table's cells are columns, not words of one line.
       { selector: 'td', format: 'paragraph' },
+      // An item's title follows its image, with the same name and link.
+      { selector: `td.${ITEM_IMAGE_CLASS}`, format: 'skip' },
       { selector: 'th', format: 'paragraph' },
       { selector: 'a', options: { hideLinkHrefIfSameAsText: true } }
     ]

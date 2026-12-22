@@ -534,7 +534,7 @@ describe('Editor extensions', () => {
     )
     expect(screen.queryByRole('textbox', { name: 'Event' })).toBe(null)
     expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(/extensions are for the blocks preset/)
+      expect.stringMatching(/extensions are for the blocks and email presets/)
     )
     warn.mockRestore()
     vi.unstubAllGlobals()
