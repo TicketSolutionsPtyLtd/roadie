@@ -178,6 +178,68 @@ describe('a server list grouped as sorted runs', { timeout: 30_000 }, () => {
       ['H3', 'Perth', 'Show 3']
     ])
   })
+
+  it('keeps the server’s order when its only group field can’t sort, and offers no Group by', async () => {
+    const user = userEvent.setup()
+    render(
+      <ShowRecords
+        fields={showFields.map((field) =>
+          field.key === 'status' ? { ...field, sortable: false } : field
+        )}
+        layouts={[
+          listLayout<TestShow>({
+            title: 'show',
+            description: 'city'
+          })
+        ]}
+        defaultView={{ layout: { type: 'list', groupBy: ['status'] } }}
+        caption='Shows'
+        data={[show(1, 'sold_out'), show(2, 'on_sale')]}
+        rowCount={40}
+      >
+        <Records.Header />
+        <Records.Content />
+      </ShowRecords>
+    )
+    expect(rows().map(nameOf)).toEqual(['Show 1', 'Show 2'])
+    expect(screen.queryAllByRole('heading')).toEqual([])
+    await user.click(screen.getByRole('button', { name: 'Configure list' }))
+    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
+    await within(panel).findAllByRole('button', { name: /^Show / })
+    expect(
+      within(panel).queryByRole('combobox', { name: 'Group by' })
+    ).toBeNull()
+  })
+
+  it('shows the levels that group when an inner one can’t sort', async () => {
+    const user = userEvent.setup()
+    render(
+      <ShowRecords
+        fields={groupedShowFields.map((field) =>
+          field.key === 'city' ? { ...field, sortable: false } : field
+        )}
+        layouts={[listLayout<TestShow>({ title: 'show', description: 'city' })]}
+        defaultView={{ layout: { type: 'list', groupBy: ['status', 'city'] } }}
+        caption='Shows'
+        data={[show(1, 'sold_out'), show(2, 'on_sale')]}
+        rowCount={40}
+      >
+        <Records.Header />
+        <Records.Content />
+      </ShowRecords>
+    )
+    expect(titles()).toEqual([
+      ['H2', 'Sold out', 'Show 1'],
+      ['H2', 'On sale', 'Show 2']
+    ])
+    await user.click(screen.getByRole('button', { name: 'Configure list' }))
+    expect(
+      await screen.findByRole('combobox', { name: 'Group by' })
+    ).toHaveTextContent('Status')
+    expect(screen.getByRole('combobox', { name: 'Then by' })).toHaveTextContent(
+      'None'
+    )
+  })
 })
 
 describe('a range list grouped as sorted runs', { timeout: 30_000 }, () => {

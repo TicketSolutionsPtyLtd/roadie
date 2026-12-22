@@ -8,7 +8,8 @@ import { useRecordsData } from './context'
 import {
   type GroupedLayoutType,
   groupFields,
-  groupLevelsLayout
+  groupLevelsLayout,
+  runFields
 } from './groupBy'
 import { groupableFields } from './groups'
 
@@ -99,11 +100,16 @@ export function RecordsLayoutGroupSettings({
 }: {
   type: GroupedLayoutType
 }) {
-  const { fields, view, setLayout } = useRecordsData()
+  const { fields, view, mode, setLayout } = useRecordsData()
+  const sorted = type === 'list'
+  const grouping =
+    sorted && mode !== 'browser' && view.layout.type === 'list'
+      ? runFields(fields, view.layout)
+      : groupFields(fields, view.layout)
   return (
     <RecordsGroupSettings
-      sorted={type === 'list'}
-      levels={groupFields(fields, view.layout).map(({ key }) => key)}
+      sorted={sorted}
+      levels={grouping.map(({ key }) => key)}
       onLevels={(levels) =>
         setLayout(groupLevelsLayout(type, view.layout, levels))
       }

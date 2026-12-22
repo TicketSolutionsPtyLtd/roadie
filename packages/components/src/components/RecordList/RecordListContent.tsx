@@ -48,15 +48,26 @@ export function RecordListContent({
   }, [records.mode, fields, view.layout])
   // A view of another layout, such as a table's, pages its records before
   // grouping them, so its groups cover that page. Its range stays ungrouped.
-  const groupsEvery = records.mode === 'browser' && view.layout.type === 'list'
+  const isList = view.layout.type === 'list'
+  const groupsEvery = records.mode === 'browser' && isList
+  const sortedByServer = records.mode !== 'browser' && isList
   const { pageSize } = records.position
   const start = frame.firstIndex - 1
   const groups = useMemo(() => {
-    if (grouping.length === 0 || range || runs) return undefined
+    if (grouping.length === 0 || range || sortedByServer) return undefined
     return groupsEvery
       ? groupsOnPage(groupRecordsBy(matchingRows, grouping), start, pageSize)
       : groupRecordsBy(rows, grouping)
-  }, [grouping, range, runs, groupsEvery, matchingRows, rows, start, pageSize])
+  }, [
+    grouping,
+    range,
+    sortedByServer,
+    groupsEvery,
+    matchingRows,
+    rows,
+    start,
+    pageSize
+  ])
   // Rows have no checkboxes, so the list selects only through Select mode.
   const selecting = useSelectModeLayout(true)
 

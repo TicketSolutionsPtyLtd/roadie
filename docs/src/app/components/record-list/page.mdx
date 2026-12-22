@@ -131,7 +131,7 @@ Each group is an [Accordion](/components/accordion) item: its title row opens an
 
 With its records in memory, a list groups every record that matches before it pages them. A title's count covers the whole group, and a group that runs onto another page repeats its title there. Past 100 rows on a page, a grouped list renders every title but only the rows near the screen, as an ungrouped one does, so find in page and printing see only those rows. A Shift range in Select mode follows the order on screen, across groups, and skips the rows of a collapsed group.
 
-A list whose records come from a server, by page or by range, can't see a whole group. Its request sorts by the group fields first, then by the view's sort, and a title goes above each record whose value differs from the one before. Titles follow the server's order, so sort a status by its place in the options, not by its text. They have no count and don't collapse, and a `groupHeading` gets the `count` of records loaded so far. A field with `sortable: false` can't group a server list.
+A list whose records come from a server, by page or by range, can't see a whole group. Its request sorts by the group fields first, then by the view's sort, and a title goes above each record whose value differs from the one before. Titles follow the server's order, so sort a status by its place in the options, not by its text. They have no count and don't collapse, and a `groupHeading` gets the `count` of records loaded so far. A field with `sortable: false` can't group a server list, and neither can any level inside it.
 
 ```tsx-live-noinline-expand
 const events = [
