@@ -138,6 +138,11 @@ location, Aa for text, a hash for a number, a dollar sign for money, a calendar
 for a date, and a toggle for a boolean. Give a field that names a kind of
 thing its own, such as a building for a venue.
 
+An option or location field whose values are ids named elsewhere, such as a
+settlement's event, takes `loadOptions` and `resolveLabels` in place of
+`options`. Links, saved views, and requests keep the ids. See
+[Looked-up values](/components/record-table#looked-up-values).
+
 ## Views
 
 A view is a search, filters, sort, and layout, saved under a name. Each filter

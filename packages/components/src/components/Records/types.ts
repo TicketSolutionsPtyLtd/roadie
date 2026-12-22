@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import type {
   RecordField,
+  RecordOption,
   RecordQuery,
   RecordSelection,
   RecordView,
@@ -16,7 +17,28 @@ export type RecordsField = RecordField & {
   icon?: ReactNode
   /** Content under each group's title when a list groups by this field, such as a milestone's dates and links, at any level. */
   groupHeading?: (group: RecordGroupHeading) => ReactNode
+  /**
+   * Finds the options that match typed text, for an option or location field
+   * whose values live elsewhere, such as an event. `Records.Search` calls it
+   * once typing pauses, and with empty text for what to offer first. Give the
+   * field no `options`.
+   */
+  loadOptions?: RecordOptionLoader
+  /** Names ids the list holds, for chips and values, in one call for all those shown. Leave out an id you can't name. */
+  resolveLabels?: RecordLabelResolver
 }
+
+/** Options for typed text. `signal` aborts once a later search replaces it. */
+export type RecordOptionLoader = (
+  text: string,
+  options: { signal: AbortSignal }
+) => readonly RecordOption[] | Promise<readonly RecordOption[]>
+
+/** The options these values name. `signal` aborts once the list unmounts. */
+export type RecordLabelResolver = (
+  values: readonly string[],
+  options: { signal: AbortSignal }
+) => readonly RecordOption[] | Promise<readonly RecordOption[]>
 
 /** The group `RecordsField.groupHeading` draws content for. */
 export type RecordGroupHeading = {

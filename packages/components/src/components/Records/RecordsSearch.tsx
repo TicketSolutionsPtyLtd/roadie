@@ -7,6 +7,7 @@ import { flushSync } from 'react-dom'
 import { plainDateOf } from '@oztix/roadie-core/datetime'
 import {
   type RecordFilter,
+  type RecordOption,
   isRecordOptionField
 } from '@oztix/roadie-core/records'
 import { cn } from '@oztix/roadie-core/utils'
@@ -16,6 +17,12 @@ import { RecordsDateCalendarLazy } from './RecordsDateCalendarLazy'
 import { useRecordsData } from './context'
 import { fieldIcon } from './fieldIcon'
 import { whenIdle } from './idle'
+import { RecordLookupsContext, looksUp, useLookupLabels } from './lookups'
+import {
+  type FoundOptions,
+  createOptionSearch,
+  optionQueries
+} from './optionSearch'
 import { applyQuery } from './query'
 import { SearchFocusContext } from './searchFocus'
 import {
@@ -28,6 +35,8 @@ import {
   heldHint,
   isApplied,
   isEmptiness,
+  lookedUpGroup,
+  lookedUpValues,
   mergeFilter,
   optionOperator,
   pendingLabel,
@@ -41,7 +50,8 @@ import {
   valueOperators,
   valueSuggestions,
   valueText,
-  withAnd
+  withAnd,
+  withoutValuesOf
 } from './searchSuggestions'
 import type { RecordsField } from './types'
 import type { RecordsState } from './useRecords'
@@ -128,7 +138,12 @@ function useListedFields(
   return useMemo(() => {
     if (mode !== 'browser') return fields
     return fields.map((field) => {
-      if (!isRecordOptionField(field) || field.options || field.status)
+      if (
+        !isRecordOptionField(field) ||
+        field.options ||
+        field.status ||
+        looksUp(field)
+      )
         return field
       const values = heldValues(data, field.key)
       if (!values) return field
@@ -184,6 +199,12 @@ export function RecordsSearch({
   const onFocusChange = use(SearchFocusContext)
   useEffect(() => whenIdle(RecordsDateCalendarLazy.preload), [])
 
+  const lookups = use(RecordLookupsContext)
+  const labels = useLookupLabels()
+  const [optionSearch] = useState(createOptionSearch)
+  useEffect(() => () => optionSearch.cancel(), [optionSearch])
+  const [found, setFound] = useState<FoundOptions | null>(null)
+
   const byKey = new Map(fields.map((field) => [field.key, field]))
   // As the records apply it, so a scope they skip, such as a reversed range, shows.
   const skippedScope = useMemo(
@@ -200,7 +221,8 @@ export function RecordsSearch({
   const context: SearchContext = {
     ...options,
     fields,
-    filters: [...records.scope, ...filters]
+    filters: [...records.scope, ...filters],
+    labelOf: labels.labelOf
   }
   const chipIds = filterChipIds(filters)
   const chips = searchChips(
@@ -210,7 +232,15 @@ export function RecordsSearch({
       skipped: records.skippedFilters,
       skippedScope
     },
-    { ...options, fields }
+    {
+      ...options,
+      fields,
+      labelOf: (field, value) =>
+        labels.isLoading(field, value)
+          ? 'Loading'
+          : labels.labelOf(field, value)
+    },
+    labels.isLoading
   )
 
   /** Removes these filters, by index, last first so each index still holds. */
@@ -346,24 +376,64 @@ export function RecordsSearch({
   }
 
   // The edited chip's filter stays out of the context, so its values still list.
+  const stepContext: SearchContext =
+    selectedAt === null
+      ? context
+      : {
+          ...context,
+          filters: [
+            ...records.scope,
+            ...filters.filter((_, index) => index !== selectedAt)
+          ]
+        }
+  const loadsValues =
+    !!pendingField?.loadOptions && !isEmptiness(pendingOperator)
   const stepValues = (text: string) =>
-    pendingField
+    pendingField && !loadsValues
       ? valueSuggestions(
           pendingField,
           text,
-          selectedAt === null
-            ? context
-            : {
-                ...context,
-                filters: [
-                  ...records.scope,
-                  ...filters.filter((_, index) => index !== selectedAt)
-                ]
-              },
+          stepContext,
           pendingOperator,
           selectedFilter
         )
       : []
+  const loadedValues = (field: RecordsField, text: string) => {
+    const show = (options: readonly RecordOption[]) =>
+      lookedUpValues(
+        field,
+        options,
+        text,
+        stepContext,
+        pendingOperator,
+        selectedFilter
+      )
+    const options = optionSearch.options(field, text.trim())
+    if (!('then' in options)) return show(options)
+    return options.then((loaded) => {
+      lookups?.learn(field.key, loaded)
+      return show(loaded)
+    })
+  }
+  /** What the text reads at once, then what each looked-up field finds for it. */
+  const topGroups = (text: string) => {
+    const parsed = topSuggestions(text, context)
+    const searched = fields.filter((field) => field.loadOptions)
+    if (searched.length === 0) return parsed
+    optionSearch.ask(text, optionQueries(text, searched), (next) => {
+      for (const [key, options] of next.options) lookups?.learn(key, options)
+      setFound(next)
+    })
+    const more = searched.flatMap((field) => {
+      const options =
+        found?.text === text ? found.options.get(field.key) : undefined
+      return options?.length ? [lookedUpGroup(field, options, context)] : []
+    })
+    return [
+      ...withoutValuesOf(parsed, new Set(searched.map(({ key }) => key))),
+      ...more
+    ]
+  }
   // Once a render, for the list, its hint, and the calendar's suggested days.
   const typedValues = stepValues(stepText)
 
@@ -478,10 +548,17 @@ export function RecordsSearch({
       }}
       suggest={(text) =>
         pendingField
-          ? text === stepText
-            ? typedValues
-            : stepValues(text)
-          : withFieldIcons(topSuggestions(text, context), byKey)
+          ? loadsValues
+            ? loadedValues(pendingField, text)
+            : text === stepText
+              ? typedValues
+              : stepValues(text)
+          : withFieldIcons(topGroups(text), byKey)
+      }
+      suggestionsKey={
+        found && !pendingField
+          ? `${found.text}\u0000${found.options.size}`
+          : undefined
       }
       onAccept={accept}
     />

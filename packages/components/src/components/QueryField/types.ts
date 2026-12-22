@@ -17,6 +17,8 @@ export type QueryFieldChip = {
   locked?: boolean
   /** More about the condition, such as the dates "This weekend" stands for: in a tooltip, and read after the label. */
   description?: string
+  /** Marks the chip busy while part of its label loads, such as an id's name. It can still be removed. */
+  loading?: boolean
   intent?: QueryFieldIntent
 }
 
