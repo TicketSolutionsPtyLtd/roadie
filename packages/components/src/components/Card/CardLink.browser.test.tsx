@@ -104,6 +104,26 @@ describe('Card.Link', () => {
     expect(hitAt(count)).toBe(count)
   })
 
+  it('keeps a button in a ticket inside the footer clickable', () => {
+    const { container } = render(
+      <Card variant='ticket'>
+        <Card.Content>
+          <Card.Link href='#weekly-pass'>Weekly Pass</Card.Link>
+        </Card.Content>
+        <Card.Footer>
+          <Card variant='ticket'>
+            <Card.Content>
+              <button type='button'>Share</button>
+            </Card.Content>
+          </Card>
+        </Card.Footer>
+      </Card>
+    )
+    const share = container.querySelector('button')!
+
+    expect(hitAt(share)).toBe(share)
+  })
+
   it('leaves other links inside the card clickable above it', () => {
     const { pill } = renderCard()
 

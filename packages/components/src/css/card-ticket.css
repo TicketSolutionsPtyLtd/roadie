@@ -283,10 +283,10 @@
     /* A masked part keeps a Card.Link's overlay below the footer, which paints
        over it. So the footer lets a click through to the overlay, and its own
        controls still take theirs. The card sets the values: no selector after
-       the :has(). */
+       the :has(). A nested ticket keeps the controls' value, as the footer's
+       none still reaches it. */
     [data-slot='card'][data-variant='ticket'] {
       --ticket-footer-events: initial;
-      --ticket-footer-control-events: initial;
 
       &:has(> :not([data-slot='card-footer']) [data-interactive-target]) {
         --ticket-footer-events: none;
