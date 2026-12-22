@@ -16,7 +16,7 @@ import { cn } from '@oztix/roadie-core/utils'
 import { QueryField, type QueryFieldAccepted } from '../QueryField'
 import { RecordsDateCalendarLazy } from './RecordsDateCalendarLazy'
 import { useRecordsData } from './context'
-import { facetKey, withFacets } from './facets'
+import { facetKey, facetsOf, withFacets } from './facets'
 import { fieldIcon } from './fieldIcon'
 import { whenIdle } from './idle'
 import {
@@ -149,7 +149,7 @@ function useListedFields(
   return useMemo(() => {
     if (mode !== 'browser' && !given) return fields
     return fields.map((field) => {
-      const facets = given?.[field.key]
+      const facets = facetsOf(given, field.key)
       if (facets && isRecordOptionField(field))
         return {
           ...field,
@@ -179,7 +179,7 @@ const unnamedFacets = (
   given: RecordsState['facetCounts']['given']
 ) =>
   fields.flatMap((field) => {
-    const facets = field.resolveLabels && given?.[field.key]
+    const facets = field.resolveLabels && facetsOf(given, field.key)
     if (!facets) return []
     const named = new Set(
       recordFieldOptions(field).map(({ value }) => facetKey(value))
@@ -456,7 +456,7 @@ export function RecordsSearch({
       )
     // A server counted with the typed words still in the search.
     if (!pendingField) return undefined
-    return facetCounts.given?.[key]?.find(
+    return facetsOf(facetCounts.given, key)?.find(
       (facet) => facetKey(facet.value) === facetKey(value)
     )?.count
   }
@@ -506,7 +506,7 @@ export function RecordsSearch({
       )
     }
     // The server's own values show at once; typing searches past them.
-    if (!text.trim() && facetCounts.given?.[field.key]) return show([])
+    if (!text.trim() && facetsOf(facetCounts.given, field.key)) return show([])
     const options = optionSearch.options(field, text.trim())
     if (!('then' in options)) return show(options)
     return options.then((loaded) => {

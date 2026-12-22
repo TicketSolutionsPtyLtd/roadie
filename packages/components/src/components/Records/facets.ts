@@ -26,6 +26,10 @@ export type FacetCounts = {
 /** Filters match values in any case, so counts are held under one. */
 export const facetKey = (value: string) => value.toLowerCase()
 
+/** The values a server gave for a field. */
+export const facetsOf = (given: RecordFacets | undefined, key: string) =>
+  given && Object.hasOwn(given, key) ? given[key] : undefined
+
 const MAX_COUNTS = 50
 
 /**

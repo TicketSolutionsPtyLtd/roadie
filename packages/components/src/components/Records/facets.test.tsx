@@ -428,4 +428,19 @@ describe('counts from a server', () => {
       ['c-91']
     ])
   })
+
+  it('takes counts beside a field keyed like an object’s own method', async () => {
+    render(
+      <Shows
+        rowCount={3}
+        facets={given}
+        fields={[
+          ...fields,
+          { key: 'constructor', label: 'Constructor', type: 'option' }
+        ]}
+      />
+    )
+    await pick('City')
+    await waitFor(() => expect(options()).toContain('Perth 1,204'))
+  })
 })
