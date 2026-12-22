@@ -8,7 +8,12 @@ import {
 } from '@oztix/roadie-core/datetime'
 
 import type { DateStyle } from '../../pickers/readDate'
-import { type DateTimeParts, joinValue, splitValue } from '../../pickers/value'
+import {
+  type DateTimeParts,
+  WITH_OFFSET,
+  joinValue,
+  splitValue
+} from '../../pickers/value'
 import { withinLength } from '../Calendar/selection'
 
 /** A choice in the picker's preset list. */
@@ -113,15 +118,29 @@ export function draftFrom(
 
 /**
  * The dates a form submits. A range with no whole dates, such as the last 2
- * hours, submits nothing, as only the app knows when "now" is.
+ * hours, submits nothing, as only the app knows when "now" is. Nor does one
+ * that can't be read, which the button doesn't show.
  */
 export function submittedEnds(
   value: DateRangeValue | null,
+  granularity: 'day' | 'minute',
   context: RangeContext
 ): { start: string; end: string } {
-  if (value && isAbsoluteRange(value)) return value
+  const { zone } = context
   const { start, end } = draftFrom(value, context)
-  return { start: start.date ?? '', end: end.date ?? '' }
+  if (!value || !isAbsoluteRange(value))
+    return { start: start.date ?? '', end: end.date ?? '' }
+  try {
+    resolveDateRange(value, { now: new Date(0), timeZone: zone })
+  } catch {
+    return { start: '', end: '' }
+  }
+  // An instant goes as given, since the fields' minutes would drop its seconds.
+  const submit = (given: string, parts: DateTimeParts) =>
+    granularity === 'minute' && WITH_OFFSET.test(given)
+      ? given
+      : (joinEnd(parts, granularity, zone) ?? '')
+  return { start: submit(value.start, start), end: submit(value.end, end) }
 }
 
 /**

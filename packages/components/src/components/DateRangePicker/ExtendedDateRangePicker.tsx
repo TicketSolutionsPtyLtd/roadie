@@ -329,7 +329,7 @@ export function ExtendedDateRangePicker({
     value === null
       ? null
       : describeRange(value, context, locale, presets, dateStyle)
-  const submitted = submittedEnds(value, context)
+  const submitted = submittedEnds(value, granularity, context)
   const labels = usePickerLabels({
     action: 'Choose dates',
     'aria-label': ariaLabel,

@@ -1648,6 +1648,75 @@ describe('DateRangePicker in a form', () => {
     })
   })
 
+  it.each([
+    [
+      'a wall-clock time as its instant',
+      'minute',
+      { start: '2026-10-06T18:00', end: '2026-10-07T09:30' },
+      { from: '2026-10-06T18:00:00+11:00', to: '2026-10-07T09:30:00+11:00' }
+    ],
+    [
+      'the last second of an instant',
+      'minute',
+      { start: '2026-10-06', end: '2026-10-07T23:59:59+11:00' },
+      { from: '2026-10-06', to: '2026-10-07T23:59:59+11:00' }
+    ],
+    [
+      'only days at day granularity',
+      'day',
+      { start: '2026-10-05T18:00:00Z', end: '2026-10-07T09:30:00+11:00' },
+      { from: '2026-10-06', to: '2026-10-07' }
+    ],
+    [
+      'nothing for dates that end before they start',
+      'day',
+      { start: '2026-10-07', end: '2026-10-01' },
+      { from: '', to: '' }
+    ],
+    [
+      'nothing for text that is no date',
+      'day',
+      { start: 'soon', end: '2026-10-07' },
+      { from: '', to: '' }
+    ]
+  ] as const)('submits %s', (_, granularity, value, dates) => {
+    render(
+      <form>
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          granularity={granularity}
+          timeZone='Australia/Sydney'
+          value={value}
+          startName='from'
+          endName='to'
+        />
+      </form>
+    )
+    expect(submitted()).toEqual(dates)
+  })
+
+  it('keeps submitting the range on the button while typed text names no date', async () => {
+    render(
+      <form>
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          defaultValue={{ start: '2026-10-01', end: '2026-10-02' }}
+          startName='from'
+          endName='to'
+        />
+      </form>
+    )
+    await open()
+    const end = screen.getByRole('combobox', { name: 'End' })
+    await userEvent.clear(end)
+    await userEvent.type(end, 'zzz{Enter}')
+    expect(end).toBeInvalid()
+    expect(trigger()).toHaveTextContent('1 to 2 Oct 2026')
+    expect(submitted()).toEqual({ from: '2026-10-01', to: '2026-10-02' })
+  })
+
   it('submits what is applied, with a form it sits outside', async () => {
     render(
       <>
@@ -1682,6 +1751,15 @@ describe('DateRangePicker in a form', () => {
           endName='to'
           disabled
         />
+        <Field disabled>
+          <Field.Label>C</Field.Label>
+          <DateRangePicker
+            today={TODAY}
+            value='today'
+            startName='from'
+            endName='to'
+          />
+        </Field>
       </form>
     )
     expect(submitted()).toEqual({})
@@ -1706,4 +1784,32 @@ describe('DateRangePicker dateStyle', () => {
       'Mon 28 Sept 2026'
     )
   })
+  it.each([
+    ['long', 'Thu 1 Oct 2026', 'Fri 2 Oct 2026'],
+    ['full', 'Thursday, 1 October 2026', 'Friday, 2 October 2026']
+  ] as const)(
+    'reads back dates typed in the %s style',
+    async (dateStyle, shown, typed) => {
+      const onValueChange = vi.fn()
+      render(
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          dateStyle={dateStyle}
+          defaultValue={{ start: '2026-10-01', end: '2026-10-04' }}
+          onValueChange={onValueChange}
+        />
+      )
+      await open()
+      const start = screen.getByRole('combobox', { name: 'Start' })
+      expect(start).toHaveValue(shown)
+      await userEvent.clear(start)
+      await userEvent.type(start, `${typed}{Enter}`)
+      expect(start).toHaveValue(typed)
+      expect(onValueChange).toHaveBeenLastCalledWith({
+        start: '2026-10-02',
+        end: '2026-10-04'
+      })
+    }
+  )
 })
