@@ -28,6 +28,7 @@ import type {
   QueryFieldSuggestionGroup
 } from '../QueryField'
 import { describeFilter } from './clock'
+import { anyOperator } from './query'
 
 /** What a search suggestion does once taken. */
 export type SearchValue =
@@ -140,7 +141,9 @@ function stepOperators(field: RecordField): ValueOperator[] {
   const allowed: readonly string[] = recordFilterOperators(field)
   const compared: ValueOperator[] =
     field.type === 'boolean'
-      ? ['is']
+      ? allowed.some((operator) => !isEmptiness(operator))
+        ? ['is']
+        : []
       : field.type === 'date'
         ? DATE_STEP.filter((operator) => allowed.includes(operator))
         : allowed.filter(
@@ -477,7 +480,7 @@ function withOperator(
 
 /** A number field's reading of typed text, such as `eq` for a lone number. */
 const readNumber = (field: RecordField, text: string, context: SearchContext) =>
-  parseRecordValue(text, { ...context, field })[0] ?? null
+  parseRecordValue(text, { ...context, field: anyOperator(field) })[0] ?? null
 
 /** Typed text, or a number or range, compared by the step's operator: none for what it can't read. */
 function typedFilters(
@@ -716,7 +719,10 @@ function parsedValues(
 ): SearchSuggestion[] {
   const presets = typedPresets(field, typed, context)
   const words = phraseWords(field, typed, context)
-  const parsed = parseRecordValue(typed, { ...context, field })
+  const parsed = parseRecordValue(typed, {
+    ...context,
+    field: anyOperator(field)
+  })
     .slice(0, 10)
     .map(filterSuggestion)
     .map((item) => {
@@ -799,7 +805,14 @@ function valueItems(
   context: SearchContext,
   edited: RecordFilter | undefined
 ): SearchSuggestion[] {
-  const items = readValues(field, typed, operator, context)
+  // Read by every operator, then held to the field's, as a value read under
+  // `is` may be compared by another.
+  const items = readValues(field, typed, operator, context).filter(
+    ({ value }) =>
+      !field.operators ||
+      value.type !== 'filter' ||
+      recordFilterFits(value.filter, [field])
+  )
   const listed = new Set(items.map(({ id }) => id))
   const held = heldOnly(field, typed, edited).filter(
     ({ id }) => !listed.has(id)
@@ -957,12 +970,12 @@ export function searchChips(
   const describe = (filter: RecordFilter) =>
     describeFilter(filter, context.fields, context)
   const ids = filterChipIds(filters)
+  const pageFields = context.fields.map(anyOperator)
   return [
     ...scope.map((filter, index) => {
       const { label, detail } = describe(filter)
       const unusable =
-        skippedScope.includes(index) ||
-        !recordFilterFits(filter, context.fields)
+        skippedScope.includes(index) || !recordFilterFits(filter, pageFields)
       const description = unusable ? NOT_APPLIED : detail
       return {
         id: scopeChipId(index),

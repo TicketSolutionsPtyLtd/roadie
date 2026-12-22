@@ -461,6 +461,16 @@ describe('useRecords scope', () => {
     expect(result.current.resultCount).toBe(24)
   })
 
+  it('applies its scope by an operator the field leaves out for people', () => {
+    const narrowed = showFields.map((field) =>
+      field.key === 'city' ? { ...field, operators: ['is' as const] } : field
+    )
+    const { result } = setup({ fields: narrowed, scope: [perth] })
+    expect(result.current.resultCount).toBe(24)
+    act(() => result.current.addFilter(perth))
+    expect(result.current.skippedFilters).toEqual([0])
+  })
+
   it('drops picked rows a new scope hides', async () => {
     const { result, rerender } = setup({
       selectable: true,

@@ -1282,3 +1282,67 @@ describe('a location field’s value step', () => {
     })
   })
 })
+
+describe('a field that names its operators', () => {
+  const only = (key: string, operators: RecordFilter['operator'][]) => ({
+    ...byKey(key),
+    operators
+  })
+  const filters = (groups: readonly SearchGroup[]) =>
+    groups.flatMap(({ items }) =>
+      items.flatMap(({ value }) =>
+        value.type === 'filter' ? [value.filter] : []
+      )
+    )
+
+  it('toggles between only those', () => {
+    const operators = (...args: Parameters<typeof only>) =>
+      valueOperators(only(...args)).map(({ value }) => value)
+    expect(operators('city', ['is'])).toEqual(['is'])
+    expect(operators('starts', ['within', 'on'])).toEqual(['within', 'on'])
+    expect(operators('accessible', ['is-set'])).toEqual(['is-set'])
+  })
+
+  it('reads a number for an operator, with is left out', () => {
+    expect(
+      filters(valueSuggestions(only('sold', ['gt']), '50', context()))
+    ).toEqual([{ field: 'sold', operator: 'gt', value: 50 }])
+  })
+
+  it('reads a typed option for is not, with is left out', () => {
+    expect(
+      filters(valueSuggestions(only('city', ['is-not']), 'syd', context()))
+    ).toEqual([{ field: 'city', operator: 'is-not', values: ['sydney'] }])
+  })
+
+  it('offers only Yes where No is left out', () => {
+    expect(
+      labels(valueSuggestions(only('accessible', ['is-true']), '', context()))
+    ).toEqual([['Yes']])
+  })
+
+  it('reads no other date under a relative one', () => {
+    const starts = only('starts', ['within'])
+    const read = ['', 'before 20 oct', '12 oct to 14 oct', 'next week'].map(
+      (text) =>
+        filters(valueSuggestions(starts, text, context(), 'within')).map(
+          ({ operator }) => operator
+        )
+    )
+    expect(new Set(read.flat())).toEqual(new Set(['within']))
+    expect(read[0]!.length).toBeGreaterThan(0)
+    expect(read[1]).toEqual([])
+  })
+
+  it('leaves the page’s own scope alone', () => {
+    const scope: RecordFilter[] = [
+      { field: 'city', operator: 'is-not', values: ['perth'] }
+    ]
+    const [chip] = searchChips(
+      { scope, filters: [], skipped: [] },
+      { ...context(), fields: [only('city', ['is'])] }
+    )
+    expect(chip).toMatchObject({ locked: true, label: 'City is not Perth' })
+    expect(chip).not.toHaveProperty('intent')
+  })
+})

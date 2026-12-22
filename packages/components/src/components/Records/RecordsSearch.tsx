@@ -16,7 +16,7 @@ import { RecordsDateCalendarLazy } from './RecordsDateCalendarLazy'
 import { useRecordsData } from './context'
 import { fieldIcon } from './fieldIcon'
 import { whenIdle } from './idle'
-import { applyQuery } from './query'
+import { anyOperator, applyQuery } from './query'
 import { SearchFocusContext } from './searchFocus'
 import {
   type SearchContext,
@@ -190,7 +190,7 @@ export function RecordsSearch({
     () =>
       applyQuery(
         { search: '', filters: [...records.scope], sort: [] },
-        records.fields,
+        records.fields.map(anyOperator),
         { now: records.now, timeZone: records.timeZone }
       ).skippedFilters,
     [records.scope, records.fields, records.now, records.timeZone]
