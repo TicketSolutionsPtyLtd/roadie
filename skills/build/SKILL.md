@@ -91,7 +91,7 @@ for fields and views.
 
 - **The header is the filter bar.** `Records.Header` holds the search,
   which turns typed text into filter chips ("melb this weekend"), and the
-  Configure button for sort and columns. Its dropdown picks a field, an
+  View button for sort and columns. The search's dropdown picks a field, an
   operator, and a value, with a calendar for dates. Don't build a row of
   `Select`s, date pickers, or a columns menu above the table.
 - **Describe the records once, at module scope.** Build fields with
