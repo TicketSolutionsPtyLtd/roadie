@@ -16,6 +16,7 @@ import { totalsLabel } from '@oztix/roadie-core/dashboard-layout'
 import { type Instantish, viewerTimeZone } from '@oztix/roadie-core/datetime'
 import {
   RECORDS_REQUEST_VERSION,
+  type RecordFacets,
   type RecordFilter,
   type RecordLayout,
   type RecordPosition,
@@ -32,6 +33,7 @@ import {
 } from '@oztix/roadie-core/records'
 
 import { isDev } from '../../utils/isDev'
+import { type FacetCounts, createFacetCounter, facetFields } from './facets'
 import {
   identifyRows,
   loadedRows,
@@ -105,6 +107,15 @@ export type UseRecordsOptions<Row extends object> = {
    * Totals over every record the search and filters match, labelled "Totals for 1,234 records" by default. `true` or `'sum'` adds up the number and money fields in the browser, except shares, indexes and points. A server gives its own as `{ values }`, keyed by field, and `label`; keep passing the last ones while the next page loads. With `loadRange`, a range's result can carry them instead.
    */
   totals?: RecordsTotals
+  /**
+   * Each option and location field's values and how many records hold them,
+   * by field key, shown as people pick a filter. In server mode, answer the
+   * request's `facets` with them; leave them out while the next load runs, and
+   * the list keeps the last. With `loadRange`, a range's result carries them.
+   * Leave them out in the browser, which counts its own records. `false` shows
+   * no counts and asks for none.
+   */
+  facets?: RecordFacets | false
   /** A fetch is under way. With no records the layout shows placeholders; with records it dims them. */
   loading?: boolean
   /** The fetch failed. A string is shown as the message. */
@@ -262,6 +273,8 @@ export type RecordsState<Row extends object = object> = {
   recordName: RecordName
   /** The totals row's label and values, from `totals` or the latest range. */
   totals?: RecordsResolvedTotals
+  /** The fields' values and counts, for picking a filter. */
+  facetCounts: FacetCounts
   loading: boolean
   error: boolean | string
   onRetry?: () => void
@@ -359,6 +372,7 @@ const onServer = () => false
 const NO_SCOPE: readonly RecordFilter[] = []
 
 const NO_DATA: readonly never[] = []
+const NO_FACETS: readonly string[] = []
 
 /** Holds the view, position and selection, and searches, filters, sorts and pages the records. */
 export function useRecords<Row extends object>(
@@ -383,6 +397,7 @@ export function useRecordsState<Row extends object>({
   onPositionChange,
   recordName = RECORD,
   totals: totalsOption,
+  facets: facetsOption,
   loading = false,
   error = false,
   onRetry,
@@ -557,6 +572,14 @@ export function useRecordsState<Row extends object>({
     [appliedQuery, scopedFilters]
   )
 
+  const countsFacets = facetsOption !== false
+  const askedFacets = useEqualValue(
+    useMemo(
+      () =>
+        countsFacets && server ? facetFields(fields, scopedFilters) : NO_FACETS,
+      [countsFacets, server, fields, scopedFilters]
+    )
+  )
   // A new page size starts over, as pages asked for at the old one would block it.
   const requestKey = useMemo(
     () => JSON.stringify([resolvedQuery, shownIds]),
@@ -571,6 +594,7 @@ export function useRecordsState<Row extends object>({
           version: RECORDS_REQUEST_VERSION,
           query: resolvedQuery,
           ...(shownIds && { ids: shownIds }),
+          ...(askedFacets.length > 0 && { facets: askedFacets }),
           ...rows
         })),
     key,
@@ -688,6 +712,38 @@ export function useRecordsState<Row extends object>({
     setOwnPosition({ ...position, page: lastPage })
   // A controlled position belongs to the parent, so the clamp is only reported.
   const clampedPage = outOfRange ? lastPage : undefined
+  // Held by content, as an inline object is new each render, and kept while a load leaves them out.
+  const givenFacets = useEqualValue(facetsOption || undefined)
+  const [lastFacets, setLastFacets] = useState(givenFacets)
+  if (givenFacets && givenFacets !== lastFacets) setLastFacets(givenFacets)
+  const servedFacets = countsFacets
+    ? ((ranged ? range.facets : undefined) ?? givenFacets ?? lastFacets)
+    : undefined
+  const facetCounts = useMemo<FacetCounts>(
+    () => ({
+      given: servedFacets,
+      count:
+        countsFacets && !servedFacets && !server && !awaitingClock && !shownIds
+          ? createFacetCounter({
+              rows: loaded.rows,
+              fields,
+              query: applied.resolved,
+              scope: appliedScope.resolved.filters
+            })
+          : undefined
+    }),
+    [
+      countsFacets,
+      servedFacets,
+      server,
+      awaitingClock,
+      shownIds,
+      loaded,
+      fields,
+      applied,
+      appliedScope
+    ]
+  )
   // By content, as a new `fields` list each render resolves a new query.
   const request = useEqualValue(
     useMemo<RecordsRequest>(
@@ -695,9 +751,19 @@ export function useRecordsState<Row extends object>({
         version: RECORDS_REQUEST_VERSION,
         query: resolvedQuery,
         ...(shownIds && { ids: shownIds }),
+        ...(askedFacets.length > 0 && { facets: askedFacets }),
         ...(server && !ranged && !dateWindow && { page, pageSize })
       }),
-      [resolvedQuery, shownIds, server, ranged, dateWindow, page, pageSize]
+      [
+        resolvedQuery,
+        shownIds,
+        askedFacets,
+        server,
+        ranged,
+        dateWindow,
+        page,
+        pageSize
+      ]
     )
   )
   // Hydration renders the server's UTC and clockless request first.
@@ -1137,6 +1203,7 @@ export function useRecordsState<Row extends object>({
     getRowHref,
     recordName,
     totals,
+    facetCounts,
     loading: busy,
     // Once records have loaded, a failed range shows in place of its rows.
     error:

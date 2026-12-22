@@ -49,7 +49,7 @@ describe('Records.Search by touch', TIMEOUT, () => {
     render(<Shows />)
     await tapOn(input())
     await tapOn(await screen.findByRole('option', { name: /^Status/ }))
-    await tapOn(await screen.findByRole('option', { name: 'Sold out' }))
+    await tapOn(await screen.findByRole('option', { name: /^Sold out/ }))
     await expect.poll(chipLabels).toEqual(['Status is Sold out'])
   })
 
@@ -58,7 +58,7 @@ describe('Records.Search by touch', TIMEOUT, () => {
     render(<Shows />)
     await tapOn(input())
     await tapOn(await screen.findByRole('option', { name: /^Status/ }))
-    const value = await screen.findByRole('option', { name: 'Sold out' })
+    const value = await screen.findByRole('option', { name: /^Sold out/ })
     input().blur()
     expect(document.activeElement).toBe(document.body)
     await tapOn(value)

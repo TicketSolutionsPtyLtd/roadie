@@ -319,6 +319,30 @@ estimates the count.
     </Accordion.Content>
   </Accordion.Item>
   <Accordion.Item>
+    <Accordion.Trigger>Counts beside each filter value</Accordion.Trigger>
+    <Accordion.Content>
+
+A request's `facets` names the fields whose values the list shows with a
+count. Count each against every other filter, so picking one venue doesn't hide
+the rest: pass the field as `except`, which leaves out its own chips, and ask
+Meilisearch for its facet. One multi-search holds them all.
+
+```ts
+const queries = (request.facets ?? []).map((field) => ({
+  indexUid: 'events',
+  ...toMeilisearch(request, eventFields, { except: field }),
+  facets: [field],
+  hitsPerPage: 0
+}))
+// Each result's facetDistribution[field] holds a count per value.
+```
+
+Answer with them as the list's
+[facets](/components/record-table#counts-beside-each-value).
+
+    </Accordion.Content>
+  </Accordion.Item>
+  <Accordion.Item>
     <Accordion.Trigger>Permissions</Accordion.Trigger>
     <Accordion.Content>
 
@@ -367,7 +391,8 @@ has no `size`, so set one for an export.
     <Accordion.Content>
 
 A checkbox list with a count beside each value counts that field against
-every other filter, so ticking one venue doesn't hide the rest. Pass the field
+every other filter, so ticking one venue doesn't hide the rest. A request's
+`facets` names the fields a list wants counted. Pass each
 as `except`, which leaves out its own chips, and add the aggregation:
 
 ```ts

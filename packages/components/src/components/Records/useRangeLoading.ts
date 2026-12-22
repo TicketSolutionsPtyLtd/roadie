@@ -2,6 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import type { RecordFacets } from '@oztix/roadie-core/records'
+
 import { MAX_RANGE_ROWS, type RecordsRange, rangesToLoad } from './ranges'
 import type { RecordsGivenTotals } from './totals'
 
@@ -15,6 +17,8 @@ export type RecordsRangeResult<Row> = {
   rowCountExact?: boolean
   /** Totals over every match, such as the server's sums. The list keeps the latest for the query. */
   totals?: RecordsGivenTotals
+  /** The values of the fields the request's `facets` names, with counts. The list keeps the latest for the query, so later ranges can leave them out. */
+  facets?: RecordFacets
 }
 
 type Book<Row> = {
@@ -31,6 +35,8 @@ type Book<Row> = {
   rowCount?: number
   rowCountExact: boolean
   totals?: RecordsGivenTotals
+  /** Held from the last query until this one's arrive. */
+  facets?: RecordFacets
   /** A range of this query has returned, so its count is this query's. */
   counted: boolean
 }
@@ -46,6 +52,7 @@ const freshBook = <Row>(key: string, last?: Book<Row>): Book<Row> => ({
   rowCount: last?.rowCount,
   rowCountExact: last?.rowCountExact ?? true,
   totals: last?.totals,
+  facets: last?.facets,
   counted: false
 })
 
@@ -209,7 +216,7 @@ export function useRangeLoading<Row>({
           .then(() => load(range))
           .then((result) => readResult(result, range))
           .then(
-            ({ rows, rowCount, rowCountExact = true, totals }) => {
+            ({ rows, rowCount, rowCountExact = true, totals, facets }) => {
               mine.pending.delete(range.start)
               forBook((current) => ({
                 ...current,
@@ -226,7 +233,8 @@ export function useRangeLoading<Row>({
                     }),
                 ...(totals !== undefined
                   ? { totals }
-                  : !current.counted && { totals: undefined })
+                  : !current.counted && { totals: undefined }),
+                ...(facets !== undefined && { facets })
               }))
             },
             () => {
@@ -266,6 +274,7 @@ export function useRangeLoading<Row>({
     rowCount: known,
     rowCountExact: book.rowCountExact,
     totals: book.totals,
+    facets: book.facets,
     capped,
     count,
     total,

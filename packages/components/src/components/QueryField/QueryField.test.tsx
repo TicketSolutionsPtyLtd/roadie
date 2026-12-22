@@ -400,6 +400,46 @@ describe('QueryField', () => {
     ).toHaveAttribute('data-highlighted')
   })
 
+  it('shows a suggestion’s count after its label, and reads it in the name', async () => {
+    render(
+      <QueryField
+        aria-label='Search'
+        suggest={() => [
+          {
+            id: 'values',
+            label: 'Status',
+            items: [
+              {
+                id: 'a',
+                label: 'On sale',
+                kind: 'filter',
+                value: 1,
+                count: 1204
+              },
+              {
+                id: 'b',
+                label: 'Sold out',
+                kind: 'filter',
+                value: 2,
+                count: 0
+              },
+              { id: 'c', label: 'Cancelled', kind: 'filter', value: 3 }
+            ]
+          }
+        ]}
+      />
+    )
+    await userEvent.click(screen.getByRole('combobox'))
+    expect(
+      (await screen.findAllByRole('option')).map(
+        (each) =>
+          each.querySelector('[data-slot=query-field-option-count]')
+            ?.textContent
+      )
+    ).toEqual(['1,204', '0', undefined])
+    expect(screen.getByRole('option', { name: 'On sale 1,204' })).toBeVisible()
+  })
+
   it('marks a chip busy while its label loads, still removable', async () => {
     const onRemoveChip = vi.fn()
     render(
