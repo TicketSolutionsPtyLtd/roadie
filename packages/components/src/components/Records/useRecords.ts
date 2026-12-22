@@ -559,8 +559,9 @@ export function useRecordsState<Row extends object>({
 
   // A new page size starts over, as pages asked for at the old one would block it.
   const requestKey = useMemo(() => {
-    // The viewer's zone replaces UTC after hydration, and only a date filter's
-    // rows depend on it. Leaving it out keeps the cells the server painted.
+    // The viewer's zone replaces UTC before the first range is asked for, so
+    // leaving it out keeps the cells the server painted. A date filter's
+    // resolved range moves with it.
     const zoned =
       timeZone !== undefined ||
       resolvedQuery.filters.some(
