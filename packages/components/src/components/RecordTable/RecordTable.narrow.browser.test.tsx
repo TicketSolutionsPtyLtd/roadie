@@ -31,6 +31,7 @@ import {
   tableLayout
 } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
+import { nudgeFrames } from '../../css/testUtils'
 import { Menu } from '../Menu'
 import { Records } from '../Records'
 import { useNarrow } from '../Records/narrow'
@@ -1061,10 +1062,25 @@ describe('RecordTable narrow range failure in a browser', () => {
       expect(document.querySelector('[data-slot="records-error"]')).toBeNull()
       const error = rangeError()!
       expect(error.tagName).toBe('LI')
-      expect(error).toHaveAttribute('aria-posinset', '11')
+      // It follows the scroll to the first record in view that didn't load.
+      const view = scroller()!
+        .closest('[data-testid="box"]')!
+        .getBoundingClientRect()
+      await expect
+        .poll(async () => {
+          await nudgeFrames()
+          const { top } = error.getBoundingClientRect()
+          return top >= view.top && top < view.bottom
+        })
+        .toBe(true)
+      const place = Number(error.getAttribute('aria-posinset'))
+      expect(place).toBeGreaterThan(10)
+      expect(place).toBeLessThanOrEqual(20)
       expect(error).toHaveAttribute('aria-setsize')
       expect(error.textContent).toContain("Couldn't load more shows")
-      expect(within(listOf()).getByText('Ocean Alley 1')).toBeInTheDocument()
+      expect(
+        itemsOf().map((item) => Number(item.getAttribute('aria-posinset')))
+      ).toContain(10)
       await user.click(within(error).getByRole('button', { name: 'Retry' }))
       expect(document.activeElement).toBe(scroller())
       await expect.poll(rangeError).toBeNull()
