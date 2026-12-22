@@ -652,6 +652,41 @@ describe('Editor email column chrome', () => {
     })
   })
 
+  it('keeps the grip’s thumb target off its section’s toolbar on a phone', async () => {
+    await page.viewport(390, 700)
+    onTestFinished(() => page.viewport(1280, 800))
+    document.body.style.paddingInline = '0'
+    onTestFinished(() => {
+      document.body.style.paddingInline = ''
+    })
+    renderEmail(p('Doors 7pm'), {
+      type: 'section',
+      content: [row('Lineup', 'Tickets')]
+    })
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    const pill = document.querySelector(
+      '[data-slot="editor-section-toolbar"] > *'
+    )!
+
+    await waitFor(() => {
+      const box = grip.getBoundingClientRect()
+      const bar = pill.getBoundingClientRect()
+      // Near enough that the full target would cover the toolbar's edge.
+      expect(bar.left - box.right).toBeGreaterThanOrEqual(0)
+      expect(bar.left - box.right).toBeLessThan(8)
+      expect(bar.bottom).toBeGreaterThan(box.top)
+      const y =
+        (Math.max(bar.top, box.top) + Math.min(bar.bottom, box.bottom)) / 2
+      expect(grip.contains(document.elementFromPoint(box.left - 8, y))).toBe(
+        true
+      )
+      expect(grip.contains(document.elementFromPoint(bar.left + 1, y))).toBe(
+        false
+      )
+    })
+  })
+
   it('drags a stacked column up its row on a phone', async () => {
     await page.viewport(390, 700)
     document.body.style.paddingInline = '0'
