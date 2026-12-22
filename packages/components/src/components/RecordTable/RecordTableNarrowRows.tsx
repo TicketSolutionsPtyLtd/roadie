@@ -457,6 +457,8 @@ type ListProps = {
   padding?: WindowPadding
   /** Holds groups, each with its own section of rows. */
   grouped?: boolean | 'headings'
+  /** The window alone keeps the rows still: the browser's scroll anchoring would correct a late title too. */
+  ownsScroll?: boolean
   children: ReactNode
 }
 
@@ -467,6 +469,7 @@ function NarrowList({
   bodyRef,
   padding,
   grouped = false,
+  ownsScroll = false,
   children
 }: ListProps) {
   return (
@@ -483,6 +486,7 @@ function NarrowList({
           : cards
             ? ['grid', cardGap.gapClass]
             : [listSectionClass, joinSelected],
+        ownsScroll && '[overflow-anchor:none]',
         'text-sm'
       )}
       style={padding}
@@ -516,7 +520,12 @@ function VirtualList({
   useHeldHeight(bodyRef, measureElement !== undefined)
   const { cells, padding } = recordsWindow(view, { rows })
   return (
-    <NarrowList {...listProps} bodyRef={bodyRef} padding={padding}>
+    <NarrowList
+      {...listProps}
+      bodyRef={bodyRef}
+      padding={padding}
+      ownsScroll={shared.runs !== undefined}
+    >
       {cells.map(({ key, index, record }) => (
         <NarrowRow
           key={key}
@@ -564,6 +573,7 @@ function RangeList({
       busy={listProps.busy || range.loading}
       bodyRef={bodyRef}
       padding={padding}
+      ownsScroll={shared.runs !== undefined}
     >
       {cells.map(({ key, index, record, failed }) => {
         const measured = measureElement ? index : undefined
