@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 
+import { cleanup } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 
@@ -417,9 +418,10 @@ describe('RecordTable narrow rows, CPU 4x', () => {
     expect(cost).toBeLessThanOrEqual(100)
   })
 
-  it('hovers narrow rows on a large app page without restyling it', async () => {
+  /** The median style time of moving the pointer from one narrow row to the next. */
+  async function hoverCost(page: (table: ReactElement) => ReactElement) {
     const container = await mount(
-      <AppPage width={560}>
+      page(
         <RecordTable
           caption='Shows'
           data={testShows(50)}
@@ -428,7 +430,7 @@ describe('RecordTable narrow rows, CPU 4x', () => {
           getRowId={(row) => row.id}
           getRowHref={(row) => `/shows/${row.id}`}
         />
-      </AppPage>
+      )
     )
     const rows = [
       ...container.querySelectorAll<HTMLElement>(
@@ -441,8 +443,19 @@ describe('RecordTable narrow rows, CPU 4x', () => {
       costs.push(await styleCost(() => userEvent.hover(row)))
       expect(row.matches(':hover')).toBe(true)
     }
-    const median = costs.sort((a, b) => a - b)[Math.floor(costs.length / 2)]!
-    // About 20ms on CI, half of it Navigator's page-wide :has() (INNO-1531).
-    expect(median).toBeLessThanOrEqual(30)
+    return costs.sort((a, b) => a - b)[Math.floor(costs.length / 2)]!
+  }
+
+  it('hovers narrow rows on a large app page for about what a bare page costs', async () => {
+    const bare = await hoverCost((table) => (
+      <div style={{ width: 560 }}>{table}</div>
+    ))
+    cleanup()
+    const app = await hoverCost((table) => (
+      <AppPage width={560}>{table}</AppPage>
+    ))
+    expect(app).toBeLessThanOrEqual(10)
+    // Under 1ms apart on a laptop. A rule that searches the page adds more, the larger the page.
+    expect(app - bare).toBeLessThanOrEqual(5)
   })
 })
