@@ -208,6 +208,33 @@ export function describeDrawerGeometry(
       expect(Math.max(0, ...drops)).toBeLessThan(10)
     })
 
+    it('keeps publishing the docked height while it closes, not one its shrinking header and footer pass through', async () => {
+      await show()
+      await settlesAt(dockedHeight)
+      const docked = publishedHeight()
+      await userEvent.click(page.getByRole('button', { name: 'Open cart' }))
+      await settlesAt(openAt1280By800)
+      const published: number[] = []
+      const watcher = new MutationObserver(() =>
+        published.push(publishedHeight())
+      )
+      watcher.observe(document.documentElement, { attributeFilter: ['style'] })
+      await userEvent.keyboard('{Escape}')
+      await settlesDocked()
+      watcher.disconnect()
+      expect(published.filter((height) => height !== docked)).toEqual([])
+      expect(publishedHeight()).toBe(docked)
+    })
+
+    it('closes to its docked height when it was first drawn open', async () => {
+      await show({ initialState: 'open' })
+      await settlesAt(openAt1280By800)
+      await userEvent.keyboard('{Escape}')
+      await expect.poll(drawerHeight).toBeLessThan(OPEN_AT_1280_BY_800 / 2)
+      await settlesAt(dockedHeight)
+      await settlesDocked()
+    })
+
     it('hands a still-settling spring over to a drag', async () => {
       await show()
       await settlesAt(dockedHeight)

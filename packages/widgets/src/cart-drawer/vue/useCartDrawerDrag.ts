@@ -63,6 +63,8 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
   // Animate the ref each frame, not a CSS transition, so `progress` ramps with
   // the spring rather than snapping 0↔1 on toggle.
   let heightAnim: AnimationPlaybackControls | null = null
+  const restingHeight = () =>
+    state.value === 'open' ? maxHeight.value : closedHeight.value
   const stopHeightAnim = () => {
     heightAnim?.stop()
     heightAnim = null
@@ -80,6 +82,9 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
       },
       onComplete: () => {
         heightAnim = null
+        // The docked height or the viewport may have changed on the way.
+        const rest = restingHeight()
+        if (rest !== target) animateHeightTo(rest)
       }
     })
   }
@@ -95,13 +100,12 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
   // Toggle (snapTo) and drag own the height otherwise, so skip mid-drag/anim.
   watch([closedHeight, maxHeight], () => {
     if (isDragging.value || heightAnim) return
-    dragHeight.value =
-      state.value === 'open' ? maxHeight.value : closedHeight.value
+    dragHeight.value = restingHeight()
   })
 
   const drag = createDrawerDrag()
 
-  const isClosedEnoughToMeasure = () => progress.value < MEASURE_PROGRESS_MAX
+  const isClosedEnoughToMeasure = () => progress.value <= MEASURE_PROGRESS_MAX
 
   const readBlockSize = (entry: ResizeObserverEntry): number => {
     const bbox = entry.borderBoxSize?.[0]?.blockSize
