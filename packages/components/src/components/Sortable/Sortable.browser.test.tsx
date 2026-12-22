@@ -647,6 +647,90 @@ describe('Sortable Move to another list', () => {
   })
 })
 
+describe('Sortable drop line', () => {
+  const lineOn = async (name: string, edge: string) => {
+    await waitFor(() =>
+      expect(item(name)).toHaveAttribute('data-drop-edge', edge)
+    )
+    return item(name)
+      .querySelector('[data-slot="sortable-drop-indicator"]')!
+      .getBoundingClientRect()
+  }
+
+  it.each<[string, (rows: ReactNode) => ReactNode]>([
+    [
+      'a list with its own gap',
+      (rows) => (
+        <ul className='grid gap-2 [--sortable-gap:--spacing(2)]'>{rows}</ul>
+      )
+    ],
+    ['a subtle List', (rows) => <List emphasis='subtle'>{rows}</List>],
+    ['a List', (rows) => <List>{rows}</List>]
+  ])('is in one place from either side of the gap in %s', async (_, list) => {
+    render(
+      <Sortable items={COLUMNS} onReorder={() => {}}>
+        {list(
+          COLUMNS.map((value) => (
+            <List.Item key={value} value={value} title={value} />
+          ))
+        )}
+      </Sortable>
+    )
+    await startDrag('Date')
+    await hover(item('Price'), 0.5)
+    await hover(item('SKU'), 0.8)
+    const after = await lineOn('SKU', 'bottom')
+    await hover(item('Event'), 0.5)
+    await hover(item('Price'), 0.2)
+    const before = await lineOn('Price', 'top')
+    expect(Math.abs(after.top - before.top)).toBeLessThan(1)
+    const middle =
+      (item('SKU').getBoundingClientRect().bottom +
+        item('Price').getBoundingClientRect().top) /
+      2
+    expect(before.top + 1).toBeCloseTo(middle, 0)
+    await drop()
+  })
+
+  it.each([
+    ['a card', false],
+    ['a grouped card', true]
+  ])('shows whole at either end of %s', async (_, grouped) => {
+    const rows = COLUMNS.map((value) => (
+      <List.Item key={value} value={value} title={value} />
+    ))
+    render(
+      <Sortable items={COLUMNS} onReorder={() => {}}>
+        <List contained emphasis='normal'>
+          {grouped ? <List.Group>{rows}</List.Group> : rows}
+        </List>
+      </Sortable>
+    )
+    // The card clips at the inside of its border.
+    const card = item('Date').parentElement!
+    const { top: cardTop } = card.getBoundingClientRect()
+    const clip = {
+      top: cardTop + card.clientTop,
+      bottom: cardTop + card.clientTop + card.clientHeight
+    }
+    await startDrag('Event')
+    await hover(item('SKU'), 0.5)
+    await hover(item('Price'), 0.8)
+    const last = await lineOn('Price', 'bottom')
+    expect(last.height).toBe(2)
+    expect(last.bottom).toBeLessThanOrEqual(clip.bottom)
+    // In one step, so the pointer enters the row by its top half.
+    const { left, top, height } = item('Date').getBoundingClientRect()
+    await commands.pointer([
+      { type: 'move', x: left + 80, y: top + height * 0.2 }
+    ])
+    const first = await lineOn('Date', 'top')
+    expect(first.height).toBe(2)
+    expect(first.top).toBeGreaterThanOrEqual(clip.top)
+    await drop()
+  })
+})
+
 describe('Sortable List rows', () => {
   const background = (name: string) =>
     getComputedStyle(

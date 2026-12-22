@@ -60,7 +60,7 @@ function Stages() {
   const [order, setOrder] = useState(['Doors', 'Support', 'Headliner', 'Encore'])
   return (
     <Sortable items={order} onReorder={setOrder} orientation='horizontal' label='running order'>
-      <div className='flex flex-wrap gap-2'>
+      <div className='flex flex-wrap gap-2 [--sortable-gap:--spacing(2)]'>
         {order.map((value) => (
           <Sortable.Item
             key={value}
@@ -104,7 +104,7 @@ function Columns() {
       <div className='grid gap-2'>
         <p className='text-sm text-subtle'>One item disabled</p>
         <Sortable items={order} onReorder={setOrder} label='columns'>
-          <ul className='grid gap-2'>
+          <ul className='grid gap-2 [--sortable-gap:--spacing(2)]'>
             {order.map((value) => (
               <Sortable.Item
                 key={value}
@@ -135,7 +135,8 @@ element, such as `<li />` inside your own list, and put a `Sortable.Handle`
 anywhere inside it. Each item sets `data-dragging` while it is dragged and
 `data-drop-edge` (`top`, `bottom`, `left` or `right`) while it is the drop
 target, for your own styling; the dimmed item and the accent drop line are
-built in. Give each item a `label` so the handle and menu can name
+built in. In a list with a gap, set `--sortable-gap` to the same size, so the
+line sits in the middle of it. `List` sets its own. Give each item a `label` so the handle and menu can name
 it: "Reorder Sydney", "Move Sydney up".
 
 ```tsx-live-noinline
@@ -143,7 +144,7 @@ function Cities() {
   const [order, setOrder] = useState(['Brisbane', 'Sydney', 'Melbourne', 'Perth'])
   return (
     <Sortable items={order} onReorder={setOrder} label='tour stops'>
-      <ol className='grid gap-2'>
+      <ol className='grid gap-2 [--sortable-gap:--spacing(2)]'>
         {order.map((value) => (
           <Sortable.Item
             key={value}
@@ -183,7 +184,7 @@ function Stories() {
   const [order, setOrder] = useState(Object.keys(stories))
   return (
     <Sortable items={order} onReorder={setOrder} label='stories'>
-      <ol className='grid gap-2'>
+      <ol className='grid gap-2 [--sortable-gap:--spacing(2)]'>
         {order.map((value) => (
           <Sortable.Item
             key={value}
