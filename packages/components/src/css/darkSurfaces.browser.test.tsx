@@ -237,3 +237,54 @@ describe('surfaces in light mode', () => {
     )
   })
 })
+
+// The Theming page tells apps to write a panel that stays dark this way.
+describe('a panel kept dark on a light page', () => {
+  const Content = () => (
+    <>
+      <h3 className='text-strong'>Gates open</h3>
+      <p className='text-subtle'>Bring photo ID</p>
+      <p>Inherits its colour</p>
+      <button className='emphasis-raised'>Get tickets</button>
+      <p className='bg-subtle text-subtle intent-danger'>Sold out</p>
+    </>
+  )
+  const looks = (testId: string) => {
+    const panel = screen.getByTestId(testId)
+    return [panel, ...panel.children].map((element) => {
+      const { color, backgroundColor, borderTopColor } =
+        getComputedStyle(element)
+      return { color, backgroundColor, borderTopColor }
+    })
+  }
+
+  it('looks as it does on a dark page', () => {
+    render(
+      <>
+        <div data-testid='kept' className='dark emphasis-normal intent-neutral'>
+          <Content />
+        </div>
+        <div data-testid='page' className='emphasis-normal intent-neutral'>
+          <Content />
+        </div>
+      </>
+    )
+    const kept = looks('kept')
+    expect(kept).not.toEqual(looks('page'))
+    document.documentElement.classList.add('dark')
+    expect(kept).toEqual(looks('page'))
+  })
+
+  it('opens its popups in the mode of the page', async () => {
+    render(
+      <div className='dark emphasis-normal intent-neutral'>
+        <Popover defaultOpen>
+          <Popover.Trigger>Open</Popover.Trigger>
+          <Popover.Content data-testid='popup'>Details</Popover.Content>
+        </Popover>
+      </div>
+    )
+    const popup = await screen.findByTestId('popup')
+    expect(popup.closest('.dark')).toBeNull()
+  })
+})
