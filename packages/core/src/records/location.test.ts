@@ -699,3 +699,88 @@ describe('near a place', () => {
     expect(recordFilterKey(renamed)).not.toBe(recordFilterKey(filter(501)))
   })
 })
+
+describe('distances as typed', () => {
+  const places = field.location('location', {
+    label: 'Location',
+    coordinatesKey: 'point',
+    options: [
+      {
+        value: 'au-qld-brisbane',
+        label: 'Brisbane',
+        lat: -27.4698,
+        lng: 153.0251
+      },
+      {
+        value: 'au-nsw-broken-hill',
+        label: 'Broken Hill',
+        lat: -31.9505,
+        lng: 141.4532
+      },
+      { value: 'au-wa-perth', label: 'Perth' }
+    ]
+  })
+  const typed = [
+    field.text('name', { label: 'Name' }),
+    places,
+    recordFields<{ starts: string }>().date('starts', { label: 'Starts' })
+  ]
+  const read = (text: string, among: RecordField[] = typed) =>
+    parseRecordQuery(text, { ...options, fields: among, limit: 50 }).map(
+      ({ label, remainder }) => (remainder ? `${label} | ${remainder}` : label)
+    )
+
+  it.each([
+    ['near bris', '25 km of Brisbane'],
+    ['Near Brisbane', '25 km of Brisbane'],
+    ['close to brisbane', '25 km of Brisbane'],
+    ['near bris 10km', '10 km of Brisbane'],
+    ['near broken hill 5 km', '5 km of Broken Hill'],
+    ['within 10 km of bris', '10 km of Brisbane'],
+    ['within 1.5km of broken hill', '1.5 km of Broken Hill'],
+    ['500 m from brisbane', '500 m of Brisbane'],
+    ['12 kilometres from bris', '12 km of Brisbane'],
+    ['location near bris', '25 km of Brisbane'],
+    ['location is within 10 km of bris', '10 km of Brisbane'],
+    ['location: near bris', '25 km of Brisbane']
+  ])('reads "%s"', (text, circle) => {
+    expect(read(text)[0]).toBe(`Location is within ${circle}`)
+  })
+
+  it('leaves the rest of the text to other filters', () => {
+    expect(read('near bris this weekend')).toEqual(
+      expect.arrayContaining([
+        'Location is within 25 km of Brisbane | this weekend',
+        'Starts is this weekend | near bris'
+      ])
+    )
+  })
+
+  it.each([
+    ['near perth'],
+    ['near nowhere'],
+    ['within 0 km of brisbane'],
+    ['not near brisbane'],
+    ['not within 10 km of brisbane']
+  ])('reads no distance in "%s"', (text) => {
+    expect(
+      read(text).filter((l) => l.startsWith('Location is within'))
+    ).toEqual([])
+  })
+
+  it.each([['not near brisbane'], ['not within 10 km of brisbane']])(
+    'never offers the place itself for "%s"',
+    (text) => {
+      expect(read(text).filter((l) => l.startsWith('Location is in'))).toEqual(
+        []
+      )
+    }
+  )
+
+  it('needs coordinates on the records', () => {
+    const plain = { ...places, coordinatesKey: undefined }
+    expect(read('near brisbane', [plain])).toEqual([
+      'Location is in Brisbane | near'
+    ])
+  })
+})

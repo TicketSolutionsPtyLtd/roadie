@@ -28,6 +28,7 @@ import {
   heldHint,
   isApplied,
   isEmptiness,
+  isOptionOperator,
   mergeFilter,
   optionOperator,
   pendingLabel,
@@ -316,7 +317,11 @@ export function RecordsSearch({
     // An option's values tick on and off; anything else holds one value,
     // so taking it ends the edit.
     const selectedField = byKey.get(selectedFilter.field)
-    if (selectedField && isRecordOptionField(selectedField)) {
+    if (
+      selectedField &&
+      isRecordOptionField(selectedField) &&
+      filter.operator !== 'near'
+    ) {
       writeSelected(toggleValue(selectedFilter, filter))
       return
     }
@@ -397,7 +402,8 @@ export function RecordsSearch({
               label:
                 (isRecordOptionField(pendingField) &&
                   selectedFilter &&
-                  !isEmptiness(pendingOperator) &&
+                  'values' in selectedFilter &&
+                  isOptionOperator(pendingOperator) &&
                   chips.find((chip) => chip.id === chipId)?.label) ||
                 pendingLabel(pendingField, pendingOperator),
               operators: valueOperators(pendingField),
@@ -435,13 +441,13 @@ export function RecordsSearch({
         } else if (held) {
           if (!stepText) setStepText(held.text)
           setHeld(null)
-        }
+        } else if (pendingOperator === 'near') setStepText('')
         // An option chip keeps its values under the new condition. Typed
         // text, numbers, and emptiness wait for Enter, so a Tab passing
         // through is empty never drops the values.
         if (
           isRecordOptionField(pendingField) &&
-          !isEmptiness(operator) &&
+          isOptionOperator(operator) &&
           selectedFilter &&
           'values' in selectedFilter
         )

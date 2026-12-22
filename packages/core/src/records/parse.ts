@@ -11,7 +11,8 @@ import {
   isFilterable,
   isRecordOptionField,
   momentOf,
-  recordFieldOptions
+  recordFieldOptions,
+  recordFilterOperators
 } from './fields'
 import { recordFilterKey } from './filterKey'
 import { recordOperatorSpec } from './operators'
@@ -311,6 +312,54 @@ function optionReadings(field: RecordField, text: string): Reading[] {
   })
 }
 
+const DISTANCE =
+  '(\\d+(?:\\.\\d+)?)\\s*(km|kms|kilomet(?:re|er)s?|m|met(?:re|er)s?)'
+const NEAR_PLACE = new RegExp(
+  `^(?:near|close to)\\s+(.+?)(?:\\s+${DISTANCE})?$`
+)
+const DISTANCE_OF_PLACE = new RegExp(
+  `^(?:within\\s+)?${DISTANCE}\\s+(?:of|from)\\s+(.+)$`
+)
+/** How far "near Brisbane" reaches when it doesn't say. */
+const NEAR_METERS = 25_000
+
+function nearPlace(text: string): { place: string; meters: number } | null {
+  const near = NEAR_PLACE.exec(text)
+  const [place, distance, unit] = near
+    ? [near[1], near[2], near[3]]
+    : ((of) => [of?.[3], of?.[1], of?.[2]])(DISTANCE_OF_PLACE.exec(text))
+  if (place === undefined) return null
+  if (distance === undefined) return { place, meters: NEAR_METERS }
+  const meters = Math.round(
+    Number(distance) * (unit!.startsWith('k') ? 1000 : 1)
+  )
+  return Number.isSafeInteger(meters) && meters > 0 ? { place, meters } : null
+}
+
+/** "near bris", "within 10 km of bris", or "10 km from bris", for places with coordinates. */
+function nearReadings(field: RecordField, text: string): Reading[] {
+  if (!recordFilterOperators(field).includes('near')) return []
+  const read = nearPlace(text)
+  if (!read) return []
+  return recordFieldOptions(field).flatMap((option) => {
+    const { lat, lng, label } = option
+    const q = placeQuality(option, read.place)
+    if (q === 0 || lat === undefined || lng === undefined) return []
+    return [
+      {
+        filter: {
+          field: field.key,
+          operator: 'near',
+          value: { lat, lng, meters: read.meters, label }
+        },
+        label: `${field.label} is near ${label}`,
+        quality: q,
+        partial: q < 1
+      }
+    ]
+  })
+}
+
 function booleanReadings(field: RecordField, text: string): Reading[] {
   const q = quality(field.label, text)
   return q > 0
@@ -396,8 +445,9 @@ function typedValueReadings(
   const text = value.toLowerCase()
   switch (field.type) {
     case 'option':
-    case 'location':
       return optionReadings(field, text)
+    case 'location':
+      return [...nearReadings(field, text), ...optionReadings(field, text)]
     case 'text':
       return [
         ...identifierReadings([field], value),
@@ -443,12 +493,14 @@ function negate(readings: readonly Reading[]): Reading[] {
   })
 }
 
-/** Option values and booleans by name, the readings a bare negation can flip. */
+/** Option values and booleans by name, the readings a bare negation can flip, and distances, which it drops. */
 function valueReadings(
   fields: readonly RecordField[],
   text: string
 ): Reading[] {
   return fields.flatMap((field) => {
+    if (field.type === 'location')
+      return [...nearReadings(field, text), ...optionReadings(field, text)]
     if (isRecordOptionField(field)) return optionReadings(field, text)
     if (field.type === 'boolean') return booleanReadings(field, text)
     return []
@@ -507,6 +559,24 @@ const spanWeight = (start: number, end: number, length: number) =>
 const remainderOf = (words: readonly string[], start: number, end: number) =>
   [...words.slice(0, start), ...words.slice(end)].join(' ')
 
+const BEFORE_PLACE = new RegExp(
+  `^(?:near|close to|within|(?:within\\s+)?${DISTANCE}\\s+(?:of|from))$`
+)
+
+/** Whether a word is negated, straight before it or before its distance, as in "not within 10 km of bris". */
+function isRuledOut(words: readonly string[], start: number): boolean {
+  if (start > 0 && NEGATIONS.has(plain(words[start - 1]!))) return true
+  // "within 10 km of" is the longest, at four words.
+  for (let from = start - 1; from > 0 && from >= start - 4; from--) {
+    if (
+      NEGATIONS.has(plain(words[from - 1]!)) &&
+      BEFORE_PLACE.test(plain(words.slice(from, start).join(' ')))
+    )
+      return true
+  }
+  return false
+}
+
 function spanCandidates(
   words: readonly string[],
   fields: readonly RecordField[],
@@ -520,7 +590,7 @@ function spanCandidates(
   const ranges: [number, number][] = []
   for (let start = 0; start < words.length; start++) {
     // "not melb" and "-melb" never offer Melbourne itself.
-    const ruledOut = start > 0 && NEGATIONS.has(plain(words[start - 1]!))
+    const ruledOut = isRuledOut(words, start)
     // "after today" never offers Today: the longer reading keeps "after".
     const compared = start > 0 && DATE_COMPARISONS.has(plain(words[start - 1]!))
     for (
@@ -1027,7 +1097,9 @@ function valueCandidates(
  * `field:!=value` or `field:-value`; a date or a comparison has no
  * opposite, so reads nothing. Option values joined by `or`, as
  * `melb or syd`, read as one filter holding each; joined by `and`, they
- * stay a filter each.
+ * stay a filter each. On a location with a `coordinatesKey`, `near bris`,
+ * `near bris 10 km`, `within 10 km of bris` and `10 km from bris` read as a
+ * distance, 25 km when it doesn't say.
  * Filter labels read as `describeRecordFilter` writes chips. Empty text lists
  * the filterable fields. Free text is left to the caller, as a search.
  */
