@@ -39,7 +39,7 @@ const ROWS = Array.from({ length: 200 }, (_, index) => ({
 }))
 const SHOWS = testShows(100)
 
-type Content = 'empty' | 'rows' | 'table'
+type Content = 'empty' | 'rows' | 'contained' | 'table'
 
 // Memoised, so a push re-renders the panes' state, not what they hold.
 const Body = memo(function Body({
@@ -62,7 +62,7 @@ const Body = memo(function Body({
       />
     )
   return (
-    <List>
+    <List contained={content === 'contained'}>
       {ROWS.slice(0, rows).map((row) => (
         <List.Item
           key={row.title}
@@ -160,6 +160,15 @@ const PUSHES: {
     // Missed in 1 of 17 CI jobs on the same commit (p95 33.3ms, with 123ms of
     // style against 75 to 115ms in the rest): the pop restyles each pane's
     // whole subtree, as the push does.
+    popMiss: 'INNO-1706'
+  },
+  {
+    name: '100 contained list rows',
+    content: 'contained',
+    onPush: false,
+    // As plain rows, whose style time these match since INNO-1792.
+    styleCap: CONTENT_STYLE_CAP,
+    pushMiss: 'INNO-1706',
     popMiss: 'INNO-1706'
   },
   {

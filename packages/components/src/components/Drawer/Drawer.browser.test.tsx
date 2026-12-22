@@ -6,6 +6,7 @@ import { useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 
 import { Drawer } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
+import { List } from '../List'
 
 let removeStylesheet = () => {}
 beforeAll(() => {
@@ -438,4 +439,28 @@ describe('the page behind a drawer', () => {
     expect(style.backdropFilter).toBe('none')
     expect(alpha(style.backgroundColor)).toBeCloseTo(0.55, 2)
   })
+})
+
+it('lands a List in the body on the same edge as the title', async () => {
+  await page.viewport(390, 844)
+  render(
+    <Drawer defaultOpen>
+      <Drawer.Content>
+        <Drawer.Header>
+          <Drawer.Title>Filters</Drawer.Title>
+        </Drawer.Header>
+        <Drawer.Body>
+          <List>
+            <List.Item title='Music' />
+          </List>
+        </Drawer.Body>
+      </Drawer.Content>
+    </Drawer>
+  )
+  await screen.findByRole('dialog')
+
+  // The row's 1px border is all that sets its text off the title's edge.
+  const left = (text: string) =>
+    screen.getByText(text).getBoundingClientRect().left
+  expect(left('Music') - left('Filters')).toBeCloseTo(1, 0)
 })
