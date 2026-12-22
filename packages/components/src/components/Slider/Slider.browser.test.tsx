@@ -176,7 +176,7 @@ for (const width of [1280, 390]) {
 }
 
 describe('Slider under forced colours', () => {
-  it('leaves the track and the thumb an edge to colour', async (context) => {
+  it('gives the track and the thumb one edge each', async (context) => {
     render(<Slider defaultValue={40} aria-label='Price' />)
     await commands.forcedColors(true)
     onTestFinished(() => commands.forcedColors(false))
@@ -189,5 +189,6 @@ describe('Slider under forced colours', () => {
       expect(style.borderTopWidth).toBe('1px')
       expect(style.borderTopStyle).toBe('solid')
     }
+    expect(getComputedStyle(slot('slider-track')).outlineStyle).toBe('none')
   })
 })

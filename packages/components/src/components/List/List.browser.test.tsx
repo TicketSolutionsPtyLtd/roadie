@@ -329,6 +329,14 @@ describe('List row box', () => {
       <List contained>
         <List.Group>{rows}</List.Group>
       </List>
+    ],
+    [
+      'a list inside a card',
+      <List contained>
+        <li>
+          <List>{rows}</List>
+        </li>
+      </List>
     ]
   ])('fills %s edge to edge, square and with no border', (_, list) => {
     render(list)
