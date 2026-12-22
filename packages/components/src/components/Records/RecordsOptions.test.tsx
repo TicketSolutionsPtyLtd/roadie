@@ -27,19 +27,7 @@ const deprecation = (warn: { mock: { calls: unknown[][] } }) =>
 
 afterEach(() => vi.restoreAllMocks())
 
-// The warning is once per page, so the header's case runs first.
 describe('Records.Options', () => {
-  it('leaves the standard header’s Configure unwarned', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    render(
-      <Shows>
-        <Records.Header />
-      </Shows>
-    )
-    expect(screen.getByRole('button', { name: 'Configure table' })).toBeTruthy()
-    expect(deprecation(warn)).toHaveLength(0)
-  })
-
   it('still renders, and warns once to use Records.View', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { rerender } = render(

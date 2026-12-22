@@ -11,8 +11,9 @@ import {
 } from '@oztix/roadie-browser-testing/stylesheet'
 import type { RecordView } from '@oztix/roadie-core/records'
 
+import { Records, useRecords } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
-import { RecordTable, tableColumns } from '../RecordTable'
+import { tableColumns, tableLayout } from '../RecordTable'
 import { showFields, testShows } from './testUtils'
 
 const TIMEOUT = { timeout: 20_000 }
@@ -34,6 +35,7 @@ const columns = [
   column.field('city'),
   column.field('sold')
 ]
+const layouts = [tableLayout(columns)]
 const upcoming: RecordView = {
   id: 'upcoming',
   name: 'Upcoming shows in every city',
@@ -47,30 +49,36 @@ function Shows({ selectable = false }: { selectable?: boolean }) {
     ...upcoming,
     query: { ...upcoming.query, search: 'Perth' }
   })
+  const records = useRecords({
+    data: testShows(20),
+    fields: showFields,
+    view,
+    onViewChange: setView,
+    baseline,
+    selectable
+  })
   return (
     <div style={{ width: '100%', maxWidth: 900 }}>
-      <RecordTable
-        caption='Shows'
-        data={testShows(20)}
-        fields={showFields}
-        columns={columns}
-        view={view}
-        onViewChange={setView}
-        baseline={baseline}
-        bulkActions={
-          selectable ? [{ label: 'Export', onAction: () => {} }] : undefined
-        }
-        viewActions={{
-          onSave: setBaseline,
-          onSaveAs: (saved) => {
-            const next = { ...saved, id: 'perth' }
-            setBaseline(next)
-            setView(next)
-          },
-          onRename: setBaseline,
-          onDelete: () => setBaseline({ ...upcoming, id: 'all', name: 'All' })
-        }}
-      />
+      <Records records={records} layouts={layouts} caption='Shows'>
+        <Records.Header>
+          <Records.Search className='min-w-40 grow basis-0' />
+          <Records.Select />
+          <Records.ViewActions
+            onSave={setBaseline}
+            onSaveAs={(saved) => {
+              const next = { ...saved, id: 'perth' }
+              setBaseline(next)
+              setView(next)
+            }}
+            onRename={setBaseline}
+            onDelete={() =>
+              setBaseline({ ...upcoming, id: 'all', name: 'All' })
+            }
+          />
+          <Records.View />
+        </Records.Header>
+        <Records.Content />
+      </Records>
     </div>
   )
 }
@@ -89,9 +97,8 @@ describe('Records.ViewActions in a browser', TIMEOUT, () => {
     const text = button.querySelector('.truncate')!
     expect(text.scrollWidth).toBeGreaterThan(text.clientWidth)
     expect(button.getBoundingClientRect().height).toBe(
-      screen
-        .getByRole('button', { name: 'Configure table' })
-        .getBoundingClientRect().height
+      screen.getByRole('button', { name: 'View' }).getBoundingClientRect()
+        .height
     )
   })
 

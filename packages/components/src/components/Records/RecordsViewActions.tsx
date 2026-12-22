@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import {
   ArrowCounterClockwiseIcon,
@@ -11,9 +11,9 @@ import {
   TrashIcon
 } from '@phosphor-icons/react'
 
-import type { RecordView } from '@oztix/roadie-core/records'
 import { cn } from '@oztix/roadie-core/utils'
 
+import { isDev } from '../../utils/isDev'
 import { Button } from '../Button'
 import { Menu } from '../Menu'
 import { Tooltip } from '../Tooltip'
@@ -24,27 +24,23 @@ import {
   type ViewDialog
 } from './RecordsViewDialogs'
 import { useRecordsData } from './context'
+import { type RecordsViewHandlers, asNewView, viewName } from './viewHandlers'
 
-/** Writes to the views the app keeps. Return a promise to hold the control busy, and reject to say it failed. */
-export type RecordsViewHandler = (view: RecordView) => void | Promise<unknown>
-
-export type RecordsViewActionsProps = {
-  /** Saves the changes over the `baseline`: gets the view with the baseline's id and name. Leave it out for a view people can't change, such as a preset. */
-  onSave?: RecordsViewHandler
-  /** Saves the view as a new one: gets it with the name given and no id, for the app to assign. */
-  onSaveAs?: RecordsViewHandler
-  /** Gets the `baseline` with its new name, leaving any changes unsaved. */
-  onRename?: RecordsViewHandler
-  /** Gets the `baseline` once people confirm. Open another view once it resolves. */
-  onDelete?: RecordsViewHandler
+export type RecordsViewActionsProps = Pick<
+  RecordsViewHandlers,
+  'onSave' | 'onSaveAs' | 'onRename' | 'onDelete'
+> & {
   className?: string
 }
+
+let warned = false
 
 /**
  * The open view's name, marked when it has changed, with a menu to save,
  * save as, rename, reset or delete it. The app keeps the views: each action
  * calls its handler, and Reset goes back to the records' `baseline`. Renders
  * nothing with no baseline and no `onSaveAs`.
+ * @deprecated Use `Records.ViewChanges` to save or reset, and `Records.View` to manage the view.
  */
 export function RecordsViewActions({
   onSave,
@@ -53,6 +49,13 @@ export function RecordsViewActions({
   onDelete,
   className
 }: RecordsViewActionsProps) {
+  useEffect(() => {
+    if (warned || !isDev()) return
+    warned = true
+    console.warn(
+      'Records.ViewActions is deprecated and will be removed in a major release. Use Records.ViewChanges to save or reset a view, and the handlers on Records.View to manage it.'
+    )
+  }, [])
   const records = useRecordsData()
   const triggerRef = useRef<HTMLButtonElement>(null)
   const [dialog, setDialog] = useState<ViewDialog | null>(null)
@@ -67,7 +70,7 @@ export function RecordsViewActions({
   // Kept while there's nothing to offer, so Reset or a save doesn't drop focus.
   const offers = Boolean(save || reset || onSaveAs || rename || remove)
 
-  const name = baseline ? (baseline.name ?? 'Untitled view') : 'Unsaved view'
+  const name = baseline ? viewName(baseline) : 'Unsaved view'
   const runSave = async () => {
     if (!onSave || !baseline) return
     setSaving(true)
@@ -75,11 +78,6 @@ export function RecordsViewActions({
       () => onSave({ ...view, id: baseline.id, name: baseline.name }),
       { done: () => setSaving(false) }
     )
-  }
-  const asNew = (name: string) => {
-    const copy: RecordView = { ...view, name }
-    delete copy.id
-    return copy
   }
 
   return (
@@ -180,7 +178,7 @@ export function RecordsViewActions({
           initialName=''
           finalFocus={triggerRef}
           onClose={() => setDialog(null)}
-          onSubmit={(name) => onSaveAs(asNew(name))}
+          onSubmit={(name) => onSaveAs(asNewView(view, name))}
         />
       )}
       {dialog === 'rename' && onRename && baseline && (

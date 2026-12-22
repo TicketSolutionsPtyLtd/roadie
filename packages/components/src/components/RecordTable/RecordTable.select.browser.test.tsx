@@ -13,7 +13,12 @@ import { RecordTable, tableLayout } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { Menu } from '../Menu'
 import { Records, useRecords } from '../Records'
-import { showFields, testShows } from '../Records/testUtils'
+import {
+  actionsMenu,
+  showFields,
+  startSelecting,
+  testShows
+} from '../Records/testUtils'
 import {
   ALL,
   WIDE_BOX,
@@ -227,7 +232,7 @@ describe('RecordTable Select mode on re-flowed rows in a browser', () => {
     expect(screen.queryByRole('listitem')).toBeNull()
     expect(tableRows(container)).toHaveLength(8)
     expect(shownCheckboxes()).toEqual([])
-    expect(screen.getByRole('button', { name: 'Select' })).toBeVisible()
+    expect(actionsMenu()).toBeVisible()
   })
 
   it('follows a row’s link on a tap until Select mode', async () => {
@@ -247,7 +252,7 @@ describe('RecordTable Select mode on re-flowed rows in a browser', () => {
       <NarrowShows onExport={(selection) => actions.push(selection)} />
     )
     await frame()
-    await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(userEvent)
     const first = tableRows(container)[0]!
     const checkbox = within(first).getByRole('checkbox', {
       name: 'Select Ocean Alley 1'
@@ -266,9 +271,7 @@ describe('RecordTable Select mode on re-flowed rows in a browser', () => {
     expect(rect(bar).bottom).toBeLessThanOrEqual(rect(first).top + 1)
     await userEvent.click(within(bar).getByRole('button', { name: 'Export' }))
     expect(actions).toEqual([{ ids: ['show-0', 'show-1', 'show-2'] }])
-    await expect
-      .poll(() => screen.queryByRole('button', { name: 'Select' }))
-      .not.toBeNull()
+    await expect.poll(actionsMenu).not.toBeNull()
     expect(shownCheckboxes()).toEqual([])
   })
 
@@ -279,7 +282,7 @@ describe('RecordTable Select mode on re-flowed rows in a browser', () => {
       rect(within(tableRows(container)[0]!).getByText('Ocean Alley 1')).left
     const before = title()
     expect(before - rect(tableRows(container)[0]!).left).toBeLessThan(20)
-    await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(userEvent)
     await frame()
     expect(title()).toBeGreaterThan(before + 20)
   })
@@ -295,7 +298,7 @@ describe('RecordTable Select mode on re-flowed rows in a browser', () => {
 
   it('tints the row, not the checkbox, while the row is hovered', async () => {
     const { container } = render(<NarrowShows rows={3} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(userEvent)
     const first = tableRows(container)[0]!
     const cell = within(first).getAllByRole('cell')[1]!
     const rest = background(cell)
@@ -313,14 +316,14 @@ describe('RecordTable Select mode on re-flowed rows in a browser', () => {
     render(<NarrowShows />)
     await frame()
     const height = rect(searchField()).height
-    for (const name of ['Select', 'Configure table'])
+    for (const name of ['More actions', 'View'])
       expect(rect(screen.getByRole('button', { name })).height).toBe(height)
   })
 
   it('shows the checkboxes, and no Select, above 40rem', async () => {
     render(<NarrowShows width={WIDE_BOX} selection={['show-0']} />)
     await frame()
-    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+    expect(actionsMenu()).toBeNull()
     expect(
       screen.getByRole('checkbox', { name: 'Select Ball Park Music 1' })
     ).toBeVisible()
@@ -378,15 +381,13 @@ describe('RecordTable bulk bar focus in a browser', () => {
   it('leaves Select mode with Escape from the bar under 40rem', async () => {
     render(<NarrowShows />)
     await frame()
-    await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(userEvent)
     await userEvent.click(
       screen.getByRole('checkbox', { name: 'Select Ocean Alley 1' })
     )
     within(bulkBar()!).getAllByRole('button')[0]!.focus()
     await userEvent.keyboard('{Escape}')
-    await expect
-      .poll(() => screen.queryByRole('button', { name: 'Select' }))
-      .not.toBeNull()
+    await expect.poll(actionsMenu).not.toBeNull()
     expect(shownCheckboxes()).toEqual([])
   })
 })

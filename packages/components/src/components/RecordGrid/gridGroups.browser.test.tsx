@@ -22,6 +22,7 @@ import {
   type TestShow,
   groupedShowFields,
   showFields,
+  startSelecting,
   testShows
 } from '../Records/testUtils'
 
@@ -251,7 +252,7 @@ describe('RecordGrid grouped in a browser', { timeout: 30_000 }, () => {
         defaultView={grouped}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(user)
     await user.click(disclosure('Sold out 2'))
     const box = (name: string) => screen.getByRole('checkbox', { name })
     await user.click(box('Select Ocean Alley 1'))
@@ -312,8 +313,8 @@ describe('RecordGrid grouped in a browser', { timeout: 30_000 }, () => {
         onViewChange={onViewChange}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Configure grid' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure grid' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const panel = await screen.findByRole('dialog', { name: 'View' })
     await pickOption(user, {
       from: await within(panel).findByRole(
         'combobox',

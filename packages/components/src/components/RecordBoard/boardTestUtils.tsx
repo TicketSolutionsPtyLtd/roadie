@@ -46,7 +46,7 @@ export function Shows({
   loading?: boolean
   getRowHref?: (show: TestShow) => string
   rowActions?: (show: TestShow) => ReactNode
-  /** Show `Records.Header`, for its Configure button. */
+  /** Show `Records.Header`, for its View button. */
   header?: boolean
   /** The status the app stores once a move resolves, or undefined to leave its data as it was. Other changed fields are stored as given. */
   save?: (show: TestShow, status: string | null) => string | undefined

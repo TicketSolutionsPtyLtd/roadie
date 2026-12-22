@@ -24,11 +24,14 @@ const showColumns = [
 ]
 
 const headers = () =>
-  screen.getAllByRole('columnheader').map((header) => header.textContent)
+  screen
+    // A modal drawer hides the page from assistive tech, not from sight.
+    .getAllByRole('columnheader', { hidden: true })
+    .map((header) => header.textContent)
 
 async function openOptions(user = userEvent.setup()) {
-  await user.click(screen.getByRole('button', { name: 'Configure table' }))
-  const panel = await screen.findByRole('dialog', { name: 'Configure table' })
+  await user.click(screen.getByRole('button', { name: 'View' }))
+  const panel = await screen.findByRole('dialog', { name: 'View' })
   // The table's columns load on first open.
   await within(panel).findByRole(
     'region',
@@ -42,8 +45,8 @@ async function openOptions(user = userEvent.setup()) {
 beforeAll(() => import('./RecordTableSettings'))
 
 // Each case opens the panel and clicks through it, slow on a busy runner.
-describe('Records.Options', { timeout: 15_000 }, () => {
-  it('is a normal icon button at the field size, named for the layout', () => {
+describe('RecordTable’s View drawer', { timeout: 15_000 }, () => {
+  it('is a normal icon button at the field size', () => {
     render(
       <RecordTable
         data={testShows(5)}
@@ -51,7 +54,7 @@ describe('Records.Options', { timeout: 15_000 }, () => {
         columns={showColumns}
       />
     )
-    const button = screen.getByRole('button', { name: 'Configure table' })
+    const button = screen.getByRole('button', { name: 'View' })
     expect(button).toHaveClass('btn-icon-md', 'emphasis-normal')
   })
 
@@ -209,7 +212,7 @@ describe('Records.Options', { timeout: 15_000 }, () => {
         within(sort).getByRole('combobox', { name: 'Show order' })
       ).toHaveTextContent('A to Z')
       expect(
-        screen.getByRole('columnheader', { name: /Show/ })
+        screen.getByRole('columnheader', { name: /Show/, hidden: true })
       ).toHaveAttribute('aria-sort', 'ascending')
     })
 
@@ -229,7 +232,7 @@ describe('Records.Options', { timeout: 15_000 }, () => {
         within(panel).getByRole('combobox', { name: 'Gross order' })
       ).toHaveTextContent('High to low')
       expect(
-        screen.getByRole('columnheader', { name: /Gross/ })
+        screen.getByRole('columnheader', { name: /Gross/, hidden: true })
       ).toHaveAttribute('aria-sort', 'descending')
     })
 
@@ -395,13 +398,9 @@ describe('Records.Options', { timeout: 15_000 }, () => {
       const { user } = await openOptions()
       await user.keyboard('{Escape}')
       await waitFor(() =>
-        expect(
-          screen.queryByRole('dialog', { name: 'Configure table' })
-        ).toBeNull()
+        expect(screen.queryByRole('dialog', { name: 'View' })).toBeNull()
       )
-      expect(
-        screen.getByRole('button', { name: 'Configure table' })
-      ).toHaveFocus()
+      expect(screen.getByRole('button', { name: 'View' })).toHaveFocus()
     })
   })
 
@@ -562,9 +561,7 @@ describe('Records.Options', { timeout: 15_000 }, () => {
     // A new render with an equal layout doesn't put the preload off again.
     rerender(<Preloading />)
     await waitFor(() => expect(preload).toHaveBeenCalledTimes(1))
-    await userEvent.hover(
-      screen.getByRole('button', { name: 'Configure table' })
-    )
+    await userEvent.hover(screen.getByRole('button', { name: 'View' }))
     expect(preload).toHaveBeenCalledTimes(2)
   })
 
@@ -617,7 +614,7 @@ describe('Records.Options', { timeout: 15_000 }, () => {
         columns={[tableColumns<TestShow>(fields).field('city')]}
       />
     )
-    expect(screen.queryByRole('button', { name: 'Configure table' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'View' })).toBeNull()
   })
 
   it('renders nothing with nothing to set', () => {
@@ -630,7 +627,7 @@ describe('Records.Options', { timeout: 15_000 }, () => {
         columns={[tableColumns<TestShow>(fields).field('show', { pin: true })]}
       />
     )
-    expect(screen.queryByRole('button', { name: 'Configure table' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'View' })).toBeNull()
   })
 
   it('sits after the search and before the actions, so More is last', () => {
@@ -652,7 +649,7 @@ describe('Records.Options', { timeout: 15_000 }, () => {
         .map(
           (button) => button.getAttribute('aria-label') ?? button.textContent
         )
-    ).toEqual(['Configure table', 'Export CSV', 'More actions'])
+    ).toEqual(['View', 'Export CSV', 'More actions'])
   })
 
   it('takes a label, and composes in a custom toolbar', async () => {

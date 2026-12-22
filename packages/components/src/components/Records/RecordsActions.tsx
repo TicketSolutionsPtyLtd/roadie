@@ -1,8 +1,8 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { type RefObject, useRef, useState } from 'react'
 
-import { DotsThreeIcon } from '@phosphor-icons/react'
+import { CheckSquareIcon, DotsThreeIcon } from '@phosphor-icons/react'
 
 import { cn } from '@oztix/roadie-core/utils'
 
@@ -10,8 +10,9 @@ import { Button, IconButton } from '../Button'
 import { Menu } from '../Menu'
 import { Tooltip } from '../Tooltip'
 import { RecordsConfirm, attempt, needsConfirm } from './RecordsConfirm'
-import { useRecordsData, useRecordsStable } from './context'
+import { isSelecting, useRecordsData, useRecordsStable } from './context'
 import type { RecordsAction } from './types'
+import { useSurvivor } from './useBulkActions'
 
 const MORE = 'More actions'
 // Under 40rem of the nearest container, such as the toolbar, every action is in the menu.
@@ -29,15 +30,36 @@ export type RecordsActionsProps<Row extends object = object> = {
 }
 
 /** Actions on every matching record, with nothing selected, such as an export. */
-export function RecordsActions<Row extends object>({
+export function RecordsActions<Row extends object>(
+  props: RecordsActionsProps<Row>
+) {
+  return <RecordsActionsMenu {...props} />
+}
+RecordsActions.displayName = 'Records.Actions'
+
+/** `Records.Actions`, with Select in its menu in the standard header. */
+export function RecordsActionsMenu<Row extends object>({
   actions,
+  select,
   className
-}: RecordsActionsProps<Row>) {
+}: RecordsActionsProps<Row> & {
+  select?: {
+    /** Select mode applies only under 40rem, so its item does too. */
+    narrow: boolean
+    /** Where focus goes once Select mode starts, in place of the menu's button. */
+    focusRef: RefObject<HTMLElement | null>
+  }
+}) {
   const records = useRecordsData()
   const { latestRecords } = useRecordsStable()
   const inlineRef = useRef<HTMLButtonElement>(null)
+  const survivor = useSurvivor('selection')
   // Whether the menu holds the first action too, read as it opens, since CSS hides the button.
   const [folded, setFolded] = useState(false)
+  // Select was picked, so the closing menu hands focus on rather than back to its button.
+  const [picked, setPicked] = useState(false)
+  // Whether Select mode is on as the menu opens, read then so a tick renders nothing here.
+  const [selecting, setSelecting] = useState(false)
   // An index, as a new actions array each render holds new objects.
   const [running, setRunning] = useState<Started | null>(null)
   const [confirming, setConfirming] = useState<Started | null>(null)
@@ -74,12 +96,15 @@ export function RecordsActions<Row extends object>({
   const inline = actions[0]
   const first = folded ? 0 : 1
   const menu = actions.slice(first)
+  // A narrow-only Select leaves with the fold, or with this menu's button.
+  const offersSelect =
+    select && !selecting && (!select.narrow || folded || !inline)
   const confirmed = confirming === null ? undefined : actions[confirming.index]
   // Focusable while busy, so focus stays on the control that started it.
   const busy = { disabled: running !== null, focusableWhenDisabled: true }
 
   return (
-    actions.length > 0 && (
+    (actions.length > 0 || select) && (
       <div
         data-slot='records-actions'
         className={cn('flex shrink-0 items-center gap-2', className)}
@@ -101,6 +126,10 @@ export function RecordsActions<Row extends object>({
         <Menu
           onOpenChange={(open) => {
             const button = inlineRef.current
+            if (open) {
+              setPicked(false)
+              setSelecting(isSelecting(latestRecords.current, true))
+            }
             if (open && button)
               setFolded(getComputedStyle(button).display === 'none')
           }}
@@ -112,11 +141,16 @@ export function RecordsActions<Row extends object>({
                   render={
                     <IconButton
                       {...busy}
+                      {...(select && survivor)}
                       aria-label={MORE}
                       emphasis='subtler'
                       aria-busy={running?.menu || undefined}
                       // A lone action needs the menu only once its button folds.
-                      className={actions.length === 1 ? NARROW_ONLY : undefined}
+                      className={
+                        actions.length <= 1 && (!select || select.narrow)
+                          ? NARROW_ONLY
+                          : undefined
+                      }
                     >
                       <DotsThreeIcon
                         weight='bold'
@@ -130,7 +164,21 @@ export function RecordsActions<Row extends object>({
             />
             <Tooltip.Content>{MORE}</Tooltip.Content>
           </Tooltip>
-          <Menu.Content>
+          <Menu.Content finalFocus={picked ? select?.focusRef : undefined}>
+            {offersSelect && (
+              <>
+                <Menu.Item
+                  icon={<CheckSquareIcon weight='bold' />}
+                  onClick={() => {
+                    setPicked(true)
+                    latestRecords.current.setSelecting(true)
+                  }}
+                >
+                  Select
+                </Menu.Item>
+                {menu.length > 0 && <Menu.Separator />}
+              </>
+            )}
             {menu.map((action, offset) => (
               <Menu.Item
                 key={`${action.label}-${first + offset}`}
@@ -160,4 +208,4 @@ export function RecordsActions<Row extends object>({
     )
   )
 }
-RecordsActions.displayName = 'Records.Actions'
+RecordsActionsMenu.displayName = 'RecordsActionsMenu'

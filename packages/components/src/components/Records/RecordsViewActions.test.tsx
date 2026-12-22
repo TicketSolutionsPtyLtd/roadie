@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { RecordView } from '@oztix/roadie-core/records'
 
 import { Records, useRecords } from '.'
-import { RecordTable, tableColumns, tableLayout } from '../RecordTable'
+import { tableColumns, tableLayout } from '../RecordTable'
 import type { RecordsViewActionsProps } from './RecordsViewActions'
 import { type TestShow, showFields, testShows } from './testUtils'
 
@@ -434,39 +434,28 @@ describe('Records.ViewActions', { timeout: 15_000 }, () => {
   })
 })
 
-describe('Records.Header and RecordTable viewActions', () => {
-  it('puts the view actions between the search and Configure', () => {
-    render(
-      <RecordTable
-        data={shows}
-        fields={showFields}
-        columns={columns}
-        baseline={upcoming}
-        defaultView={upcoming}
-        viewActions={handlers()}
-      />
+describe('Records.ViewActions, deprecated', () => {
+  it('warns once to use Records.ViewChanges and Records.View', async () => {
+    vi.resetModules()
+    const fresh = await import('./RecordsViewActions')
+    const { RecordsProvider } = await import('./RecordsRoot')
+    const { useRecords: useFreshRecords } = await import('./useRecords')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    function Two() {
+      const records = useFreshRecords({ data: shows, fields: showFields })
+      return (
+        <RecordsProvider records={records} layouts={[]}>
+          <fresh.RecordsViewActions onSaveAs={vi.fn()} />
+          <fresh.RecordsViewActions onSaveAs={vi.fn()} />
+        </RecordsProvider>
+      )
+    }
+    render(<Two />)
+    const warnings = warn.mock.calls.filter(([message]) =>
+      String(message).includes('Records.ViewActions is deprecated')
     )
-    const toolbar = screen
-      .getByRole('combobox', { name: 'Search and filter' })
-      .closest('[data-slot="records-header"]') as HTMLElement
-    const names = within(toolbar)
-      .getAllByRole('button')
-      .map((button) => button.getAttribute('aria-label') ?? button.textContent)
-    const view = names.findIndex((name) => name?.includes('Upcoming'))
-    expect(view).toBeGreaterThan(-1)
-    expect(view).toBeLessThan(names.indexOf('Configure table'))
-  })
-
-  it('leaves them out without viewActions', () => {
-    render(
-      <RecordTable
-        data={shows}
-        fields={showFields}
-        columns={columns}
-        baseline={upcoming}
-        defaultView={upcoming}
-      />
-    )
-    expect(screen.queryByRole('button', { name: /^View/ })).toBeNull()
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]![0]).toContain('Records.ViewChanges')
+    warn.mockRestore()
   })
 })

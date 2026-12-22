@@ -16,10 +16,11 @@ import {
   useStylesheet
 } from '@oztix/roadie-browser-testing/stylesheet'
 
-import { RecordTable } from '.'
+import { RecordTable, tableLayout } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { releaseDragPointer } from '../../css/testUtils'
-import { showFields, testShows } from '../Records/testUtils'
+import { Records } from '../Records'
+import { ShowRecords, showFields, testShows } from '../Records/testUtils'
 import { tableColumns } from './columns'
 import { frame, rect } from './testUtils'
 
@@ -85,7 +86,7 @@ function headers() {
     .getAllByRole('columnheader', { hidden: true })
     .map((header) => header.textContent)
 }
-const configure = () => screen.getByRole('button', { name: 'Configure table' })
+const configure = () => screen.getByRole('button', { name: 'View' })
 const handle = (name: string) =>
   screen.getByRole('button', { name: `Reorder ${name}` })
 const centre = (element: Element) => {
@@ -95,7 +96,7 @@ const centre = (element: Element) => {
 
 async function open() {
   await userEvent.click(configure())
-  const panel = await screen.findByRole('dialog', { name: 'Configure table' })
+  const panel = await screen.findByRole('dialog', { name: 'View' })
   await within(panel).findByRole(
     'region',
     { name: 'Columns' },
@@ -132,7 +133,7 @@ const searchField = () =>
     .getByRole('combobox', { name: 'Search and filter' })
     .closest<HTMLElement>('[data-slot="query-field"]')!
 
-describe('Records.Options', TIMEOUT, () => {
+describe('RecordTable’s View drawer', TIMEOUT, () => {
   it('matches the search height beside the actions, with More last', async () => {
     render(<Shows />)
     await frame()
@@ -146,21 +147,33 @@ describe('Records.Options', TIMEOUT, () => {
       buttons.map(
         (button) => button.getAttribute('aria-label') ?? button.textContent
       )
-    ).toEqual(['Configure table', 'Export CSV', 'More actions'])
+    ).toEqual(['View', 'Export CSV', 'More actions'])
     for (const button of buttons) expect(rect(button).height).toBe(height)
   })
 
-  it('opens a popover lined up with the button end', async () => {
-    render(<Shows />)
-    const panel = await open()
-    expect(
-      Math.abs(rect(panel).right - rect(configure()).right)
-    ).toBeLessThanOrEqual(1)
-    expect(rect(panel).top).toBeGreaterThan(rect(configure()).bottom)
+  // The deprecated part keeps its popover until it goes.
+  it('opens Records.Options in a popover lined up with the button end', async () => {
+    render(
+      <ShowRecords
+        data={testShows(5)}
+        layouts={[tableLayout([column.field('show'), column.field('city')])]}
+      >
+        <div style={{ width: 900, display: 'flex', justifyContent: 'end' }}>
+          <Records.Options />
+        </div>
+      </ShowRecords>
+    )
+    const button = screen.getByRole('button', { name: 'Configure table' })
+    await userEvent.click(button)
+    const panel = await screen.findByRole('dialog', { name: 'Configure table' })
+    await expect
+      .poll(() => Math.abs(rect(panel).right - rect(button).right))
+      .toBeLessThanOrEqual(1)
+    expect(rect(panel).top).toBeGreaterThan(rect(button).bottom)
     expect(document.activeElement).toBe(panel)
   })
 
-  it('reorders the table by dragging a column in the popover', async () => {
+  it('reorders the table by dragging a column in the drawer', async () => {
     render(<Shows />)
     await open()
     await drag('Starts', 'City', 'top')
@@ -183,7 +196,7 @@ describe('Records.Options', TIMEOUT, () => {
     ])
   })
 
-  it('moves a column by keyboard inside the popover, keeping focus on its handle', async () => {
+  it('moves a column by keyboard inside the drawer, keeping focus on its handle', async () => {
     render(<Shows />)
     const panel = await open()
     handle('Gross').focus()
@@ -209,7 +222,7 @@ describe('Records.Options', TIMEOUT, () => {
       'Starts'
     ])
     await expect.poll(() => document.activeElement).toBe(handle('Gross'))
-    expect(screen.getByRole('dialog', { name: 'Configure table' })).toBe(panel)
+    expect(screen.getByRole('dialog', { name: 'View' })).toBe(panel)
   })
 
   it('dims a hidden column but keeps its toggle clear', async () => {
@@ -231,8 +244,11 @@ describe('Records.Options', TIMEOUT, () => {
     await page.viewport(900, 420)
     render(<Shows />)
     const panel = await open()
-    expect(rect(panel).bottom).toBeLessThanOrEqual(window.innerHeight)
-    expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight)
+    const body = panel.querySelector('[data-slot="drawer-body"]')!
+    await expect
+      .poll(() => rect(panel).bottom)
+      .toBeLessThanOrEqual(window.innerHeight)
+    expect(body.scrollHeight).toBeGreaterThan(body.clientHeight)
   })
 
   it('opens a bottom drawer on a phone, where a drag still reorders', async () => {
@@ -240,11 +256,9 @@ describe('Records.Options', TIMEOUT, () => {
     render(<Shows width='100%' />)
     await userEvent.click(configure())
     const drawer = await screen.findByRole('dialog', {
-      name: 'Configure table'
+      name: 'View'
     })
-    expect(
-      within(drawer).getByRole('heading', { name: 'Configure table' })
-    ).toBeVisible()
+    expect(within(drawer).getByRole('heading', { name: 'View' })).toBeVisible()
     await within(drawer).findByRole(
       'region',
       { name: 'Columns' },
@@ -262,12 +276,10 @@ describe('Records.Options', TIMEOUT, () => {
       'Status',
       'Starts'
     ])
-    expect(
-      screen.getByRole('dialog', { name: 'Configure table' })
-    ).toBeVisible()
+    expect(screen.getByRole('dialog', { name: 'View' })).toBeVisible()
     await userEvent.keyboard('{Escape}')
     await expect
-      .poll(() => screen.queryByRole('dialog', { name: 'Configure table' }))
+      .poll(() => screen.queryByRole('dialog', { name: 'View' }))
       .toBeNull()
     expect(document.activeElement).toBe(configure())
   })

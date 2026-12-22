@@ -143,7 +143,7 @@ thing its own, such as a building for a venue.
 A view is a search, filters, sort, and layout, saved under a name. Each filter
 is a chip. Chips are ANDed, and the values inside one chip are ORed. Query and
 layout are independent, so the same search reads as a table or a grid of
-cards, and Configure or the View drawer switches between the layouts a screen
+cards, and the View drawer switches between the layouts a screen
 offers. A view can
 also hold a list, board, calendar, or map layout, for a screen that draws its
 own. Page, scroll row, and selection are session state, never part of a view.
@@ -791,8 +791,9 @@ spacing in the search, the order of chips and their values, and how a
 relative range is written. Sort and column order still count.
 
 Pass that saved view to `useRecords` as `baseline` and it gives `modified` and
-`resetView`. `Records.ViewActions` shows the name and the mark, with a menu to
-save, save as, rename, reset, or delete the view. Your app keeps the presets
+`resetView`. While it's modified, `Records.ViewChanges` offers to save, save as
+new, or reset, and `Records.View` renames, duplicates, sets as default, or
+deletes the view. Your app keeps the presets
 and the views people save, and lists them, as
 [RecordTable](/components/record-table#saved-views) shows.
 

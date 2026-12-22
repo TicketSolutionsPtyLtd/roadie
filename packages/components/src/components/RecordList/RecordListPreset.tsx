@@ -8,7 +8,7 @@ import {
   Records,
   type RecordsAction,
   type RecordsBulkAction,
-  type RecordsViewActionsProps
+  type RecordsHeaderProps
 } from '../Records'
 import { type UseRecordsOptions, useRecords } from '../Records/useRecords'
 import { listLayout } from './listLayout'
@@ -31,8 +31,8 @@ export type RecordListProps<Row extends object> = UseRecordsOptions<Row> & {
   bulkActions?: readonly RecordsBulkAction[]
   /** Act on everything the search and filters match, with nothing selected, such as an export. Shown at the end of the toolbar. */
   actions?: readonly RecordsAction<Row>[]
-  /** Shows the open view's name, marked once it differs from `baseline`, with a menu to save, save as, rename, reset or delete it. The app keeps the views. */
-  viewActions?: RecordsViewActionsProps
+  /** Handlers for saved views: a strip saves or resets changes to the `baseline`, and the View drawer renames, duplicates, sets as default or deletes it. The app keeps the views. */
+  viewActions?: RecordsHeaderProps['viewActions']
   /** Scrolls the rows in their own box this tall, any CSS length. */
   maxHeight?: string
   /** Fills its parent's height and scrolls inside, like `maxHeight`. The parent needs a definite height, such as `Pane.Body`. */

@@ -14,6 +14,7 @@ import { RecordsSelect } from './RecordsSelect'
 import { RecordsStatus } from './RecordsStatus'
 import { RecordsView } from './RecordsView'
 import { RecordsViewActions } from './RecordsViewActions'
+import { RecordsViewChanges } from './RecordsViewChanges'
 
 const Records = RecordsRoot as typeof RecordsRoot & {
   Root: typeof RecordsRoot
@@ -29,6 +30,8 @@ const Records = RecordsRoot as typeof RecordsRoot & {
   Options: typeof RecordsOptions
   View: typeof RecordsView
   BulkActions: typeof RecordsBulkActions
+  ViewChanges: typeof RecordsViewChanges
+  /** @deprecated Use `Records.ViewChanges` and `Records.View`. */
   ViewActions: typeof RecordsViewActions
 }
 
@@ -44,6 +47,7 @@ Records.Actions = RecordsActions
 Records.Options = RecordsOptions
 Records.View = RecordsView
 Records.BulkActions = RecordsBulkActions
+Records.ViewChanges = RecordsViewChanges
 Records.ViewActions = RecordsViewActions
 
 export { Records, RecordValue }
@@ -83,8 +87,7 @@ export type { RecordsProviderProps, RecordsRootProps } from './RecordsRoot'
 export type { RecordsSearchProps } from './RecordsSearch'
 export type { RecordsSelectProps } from './RecordsSelect'
 export type { RecordsHeaderProps } from './RecordsHeader'
-export type {
-  RecordsViewActionsProps,
-  RecordsViewHandler
-} from './RecordsViewActions'
+export type { RecordsViewActionsProps } from './RecordsViewActions'
+export type { RecordsViewChangesProps } from './RecordsViewChanges'
+export type { RecordsViewHandler, RecordsViewHandlers } from './viewHandlers'
 export type { RecordsRootProps as RecordsProps } from './RecordsRoot'

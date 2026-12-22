@@ -6,7 +6,12 @@ import { useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
 
 import { RecordTable } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
-import { type TestShow, showFields, testShows } from '../Records/testUtils'
+import {
+  type TestShow,
+  showFields,
+  startSelecting,
+  testShows
+} from '../Records/testUtils'
 import { tableColumns } from './columns'
 
 const TIMEOUT = { timeout: 20_000 }
@@ -79,8 +84,7 @@ describe.each([
     location.hash = ''
     render(<Shows cards={cards} />)
     await expect.poll(() => records().length).toBeGreaterThan(0)
-    await tapOn(screen.getByRole('button', { name: 'Select' }))
-    await screen.findByRole('button', { name: 'Done' })
+    await startSelecting(tapOn)
     await tapOn(within(records()[0]!).getByText('Brisbane'))
     await expect.poll(() => barOf(cards)).not.toBeNull()
     const bar = barOf(cards)!
@@ -99,8 +103,7 @@ describe.each([
       if (!navigator.userAgent.includes('Chrome')) skip()
       render(<Shows cards={cards} />)
       await expect.poll(() => records().length).toBeGreaterThan(0)
-      await tapOn(screen.getByRole('button', { name: 'Select' }))
-      await screen.findByRole('button', { name: 'Done' })
+      await startSelecting(tapOn)
       const box = screen.getByTestId('box')
       const from = centre(records()[2]!)
       // The swipe returns once the browser has handled its lift.

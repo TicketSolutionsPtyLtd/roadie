@@ -30,10 +30,10 @@ const inSentence = (label: string) =>
 const focusPanel = (popup: HTMLElement) => popup
 
 /**
- * The header's Configure button: the view's settings in a popover, or a
+ * The Configure button: the view's settings in a popover, or a
  * bottom drawer on a phone. Renders nothing when there is nothing to set.
  */
-export function RecordsConfigure({ label, className }: RecordsOptionsProps) {
+function RecordsConfigure({ label, className }: RecordsOptionsProps) {
   const { layout, preloadNow, settings } = useViewSettings()
   const [open, setOpen] = useState(false)
   const surface = usePickerSurface(open)
