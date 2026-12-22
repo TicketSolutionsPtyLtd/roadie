@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { formatDateTime } from '../datetime/format'
 import type { RelativeRange } from '../datetime/ranges'
 import { describeRecordFilter, recordOperatorLabel } from './describe'
 import { eventFields } from './testFields'
@@ -331,6 +332,29 @@ describe('describeRecordFilter', () => {
         value: 'next blue moon'
       }).label
     ).toBe('Starts is on next blue moon')
+  })
+})
+
+describe('a month in a filter', () => {
+  it.each([
+    ['en-AU', '20 Sept'],
+    ['en-US', '20 Sep']
+  ])('reads as the date formatter writes it, in %s', (locale, day) => {
+    const described = describeRecordFilter(
+      { field: 'birthday', operator: 'before', value: '2026-09-20' },
+      [{ key: 'birthday', label: 'Birthday', type: 'date', moment: 'date' }],
+      { ...options, locale }
+    )
+    const formatted = formatDateTime(new Date('2026-09-20T00:00:00Z'), {
+      now: options.now,
+      timeZone: 'UTC',
+      dateStyle: 'medium',
+      context: 'standalone',
+      locale
+    })
+
+    expect(formatted).toBe(day)
+    expect(described.value).toBe(`Before ${formatted}`)
   })
 })
 

@@ -139,6 +139,15 @@ describe('collectLiveExamples', () => {
     )
   })
 
+  it.each(['-expand', 'egaer', 'layout'])(
+    'rejects %s, a word that sets nothing',
+    (word) => {
+      expect(() => ids(`\`\`\`tsx-live ${word}\n<A />\n\`\`\``)).toThrow(
+        `Unknown live example option "${word}"`
+      )
+    }
+  )
+
   it('rejects caption comments the preview would not lay out', () => {
     const caption = '{/* Normal */}\n<A />'
     expect(() =>
