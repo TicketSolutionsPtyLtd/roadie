@@ -62,6 +62,13 @@ const hitAt = (element: HTMLElement) => {
   return document.elementFromPoint(left + width / 2, top + height / 2)
 }
 
+/** The middle of an element, from its card's corner. */
+const footerPoint = (card: HTMLElement, element: HTMLElement) => {
+  const from = card.getBoundingClientRect()
+  const { left, top, width, height } = element.getBoundingClientRect()
+  return { x: left - from.left + width / 2, y: top - from.top + height / 2 }
+}
+
 const lift = (card: HTMLElement) =>
   new DOMMatrix(getComputedStyle(card).transform).f
 
@@ -73,17 +80,29 @@ describe('Card.Link', () => {
     expect(hitAt(count)).toBe(link)
   })
 
-  // Without corner-shape, a ticket masks each part for its notches, and a
-  // masked part keeps the link's overlay inside it, so the footer's text
-  // doesn't follow the link there. Its own links still work.
-  it.runIf(CSS.supports('corner-shape', 'scoop'))(
-    "takes a click on a ticket's footer too",
-    () => {
-      const { link, count } = renderCard()
+  it.each(['vertical', 'horizontal', 'auto'] as const)(
+    "takes a click on a %s ticket's body and footer",
+    (direction) => {
+      const { link, body, count } = renderCard({ direction })
 
+      expect(hitAt(body)).toBe(link)
       expect(hitAt(count)).toBe(link)
     }
   )
+
+  it("leaves a footer's text alone on a ticket with no main link", () => {
+    const { container } = render(
+      <Card variant='ticket'>
+        <Card.Content>Weekly Pass</Card.Content>
+        <Card.Footer>
+          <p>638 tickets</p>
+        </Card.Footer>
+      </Card>
+    )
+    const count = container.querySelector('p')!
+
+    expect(hitAt(count)).toBe(count)
+  })
 
   it('leaves other links inside the card clickable above it', () => {
     const { pill } = renderCard()
@@ -92,11 +111,15 @@ describe('Card.Link', () => {
   })
 
   it('lifts the card while the main link is hovered, not another link', async () => {
-    const { card, link, pill } = renderCard()
+    const { card, link, count, pill } = renderCard()
     await frame()
     expect(lift(card)).toBeCloseTo(0)
 
     await userEvent.hover(link)
+    await frame()
+    expect(lift(card)).toBeCloseTo(-1)
+
+    await userEvent.hover(card, { position: footerPoint(card, count) })
     await frame()
     expect(lift(card)).toBeCloseTo(-1)
 

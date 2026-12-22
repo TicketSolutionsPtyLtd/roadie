@@ -259,6 +259,8 @@
   }
 
   @supports not (corner-shape: scoop) {
+    /* no-clip, as Firefox and Chrome clip hits to the mask's box, and a
+       Card.Link's overlay reaches past its part. */
     [data-slot='card'][data-variant='ticket'] > * {
       --ticket-cut-a: 0px;
       --ticket-cut-b: 0px;
@@ -269,13 +271,44 @@
             #0000 var(--ticket-notch-a-hole),
             #000 calc(var(--ticket-notch-a-hole) + 0.5px)
           )
-          var(--ticket-notch-a-layer) no-repeat,
+          var(--ticket-notch-a-layer) no-repeat no-clip,
         radial-gradient(
             circle at var(--ticket-notch-b),
             #0000 var(--ticket-notch-b-hole),
             #000 calc(var(--ticket-notch-b-hole) + 0.5px)
           )
-          var(--ticket-notch-b-layer) no-repeat;
+          var(--ticket-notch-b-layer) no-repeat no-clip;
+    }
+
+    /* A masked part keeps a Card.Link's overlay below the footer, which paints
+       over it. So the footer lets a click through to the overlay, and its own
+       controls still take theirs. The card sets the values: no selector after
+       the :has(). */
+    [data-slot='card'][data-variant='ticket'] {
+      --ticket-footer-events: initial;
+      --ticket-footer-control-events: initial;
+
+      &:has(> :not([data-slot='card-footer']) [data-interactive-target]) {
+        --ticket-footer-events: none;
+        --ticket-footer-control-events: auto;
+      }
+
+      & > [data-slot='card-footer'] {
+        pointer-events: var(--ticket-footer-events, revert-layer);
+
+        &
+          :where(
+            a[href],
+            button,
+            input,
+            select,
+            textarea,
+            summary,
+            [tabindex]
+          ) {
+          pointer-events: var(--ticket-footer-control-events, revert-layer);
+        }
+      }
     }
   }
 
