@@ -129,7 +129,7 @@ A view's `layout.groupBy` groups the rows by up to three fields with options, su
 
 Each group is an [Accordion](/components/accordion) item: its title row opens and closes it, and a collapsed group keeps its title and count. That's for the session: it isn't saved in the view or the URL. Give a field `groupHeading` for content under its groups' titles, such as a venue's suburb or a milestone's dates and links, at any level the field groups. It gets the group's `value`, `label` and `count`, which is the title's count.
 
-With its records in memory, a list groups every record that matches before it pages them. A title's count covers the whole group, and a group that runs onto another page repeats its title there. A list that pages on a server groups only the page it holds. Past 100 rows on a page, a grouped list renders every title but only the rows near the screen, as an ungrouped one does. A list that loads by range stays ungrouped. A Shift range in Select mode follows the order on screen, across groups, and skips the rows of a collapsed group.
+With its records in memory, a list groups every record that matches before it pages them. A title's count covers the whole group, and a group that runs onto another page repeats its title there. A list that pages on a server groups only the page it holds. Past 100 rows on a page, a grouped list renders every title but only the rows near the screen, as an ungrouped one does, so find in page and printing see only those rows. A list that loads by range stays ungrouped. A Shift range in Select mode follows the order on screen, across groups, and skips the rows of a collapsed group.
 
 ```tsx-live-noinline-expand
 const events = [
