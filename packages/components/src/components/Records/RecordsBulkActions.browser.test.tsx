@@ -8,7 +8,7 @@ import {
   it,
   vi
 } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import {
   loadBrandFont,
@@ -98,6 +98,32 @@ const settle = async () => {
 }
 
 describe('Records floating bulk actions in a browser', () => {
+  it('shows why an action can’t take the selection', async () => {
+    const onAction = vi.fn()
+    render(
+      <Shows
+        width={360}
+        actions={[
+          {
+            label: 'Compare',
+            disabled: () => 'Pick at least 2 shows',
+            onAction
+          }
+        ]}
+      />
+    )
+    const button = await screen.findByRole('button', { name: 'Compare' })
+    expect(button).toHaveAccessibleDescription('Pick at least 2 shows')
+
+    await userEvent.hover(button.parentElement!)
+    await expect
+      .element(page.getByText('Pick at least 2 shows').last())
+      .toBeVisible()
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
   it('keeps the first action out and runs the rest, in order, from More actions last', async () => {
     const actions = bulkActions([
       'Export orders',

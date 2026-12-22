@@ -167,8 +167,15 @@ export function useBulkActions({
       { next: settle, done: () => setRunning(null) }
     )
   }
-  const start = (index: number) =>
-    needsConfirm(actions[index]!) ? setConfirming(index) : void run(index)
+  /** Why the action can't take this selection, or undefined when it can. */
+  const reasonFor = (action: RecordsBulkAction) =>
+    action.disabled?.(records.selection, selected) || undefined
+  const start = (index: number) => {
+    const action = actions[index]
+    if (!action || reasonFor(action) !== undefined) return
+    if (needsConfirm(action)) setConfirming(index)
+    else void run(index)
+  }
   const confirmed = confirming === null ? undefined : actions[confirming]
   const confirm = confirming !== null && confirmed && (
     <RecordsConfirm
@@ -189,6 +196,7 @@ export function useBulkActions({
     records,
     running,
     start,
+    reasonFor,
     confirm,
     clearSelection,
     offerAll,

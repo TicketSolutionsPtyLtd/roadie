@@ -60,6 +60,12 @@ export type RecordsBulkAction = {
   icon?: ReactNode
   intent?: 'danger'
   confirm?: RecordsActionConfirm
+  /**
+   * Turns the action off for a selection it can't take, such as "Compare up to
+   * 4 events". A string disables it and shows as the reason. `count` is how
+   * many records are selected, every match included.
+   */
+  disabled?: (selection: RecordSelection, count: number) => string | false
   /** Gets the selection, narrowed to records the search and filters still match, with the query and request it was taken against. */
   onAction: (
     context: RecordsActionContext & { selection: RecordSelection }
