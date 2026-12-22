@@ -146,6 +146,7 @@ within 10 km of Brisbane". The label is only for people, so two filters on the
 same circle are the same filter.
 
 - A record with several points matches when any of them is inside.
+- A link holds the point to four decimal places, about 11 metres.
 - A record with no point never matches.
 - `near` has no opposite, and records don't sort by distance.
 
@@ -465,7 +466,7 @@ so the places travel with the record instead.
 | ------------- | --------------------------------------------------------- | -------------------------------------------------------------- |
 | Meilisearch   | `_geoRadius(-27.4698, 153.0251, 10000)`, from `toMeilisearch` | The point in `_geo`, listed in `filterableAttributes`      |
 | Algolia       | `aroundLatLng` and `aroundRadius`                         | The point in `_geoloc`                                         |
-| Elasticsearch | `geo_distance`, from `toElasticsearch`                    | The `coordinatesKey` field mapped as a `geo_point`             |
+| Elasticsearch | `geo_distance`, from `toElasticsearch`                    | The `coordinatesKey` field mapped as a `geo_point`, holding `{ lat, lon }` |
 
 Meilisearch reads one place for each document, always from `_geo`, so an index
 can filter by distance on one location field. Each backend measures the earth

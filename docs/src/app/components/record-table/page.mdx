@@ -438,9 +438,9 @@ Every field you can filter by ends its toggle with **is empty** and **is not emp
 - Text or a number you type shows as one row worded as its chip, such as "Sold is more than 1,500", and Enter takes it.
 - Between reads 20 and 50, 20-50, 20 to 50, or 20..50, in either order. A space after the first number adds the "and", and one Backspace takes it away.
 - Money takes a `$` and thousands commas, such as $1,500.
-- Under **is near**, the list shows each place at 10, 50, and 100 km. Type a place to narrow it, or a distance with it, such as 30 km of Brisbane. A distance on its own offers it for each place.
+- Under **is near**, the list shows up to ten places that have coordinates, each at 10, 50, and 100 km. Type a place to find another, or a distance with it, such as 30 km of Brisbane. A distance on its own offers it for each place listed.
 - Until the value reads, the list says what to type, such as "Type a number." or "Between 20 and what? Type the second number."
-- Under **is empty** or **is not empty**, the list shows one row, such as "Location is empty", and Enter takes it. What you'd typed is set aside, and comes back if you move to another operator, or press Backspace in the empty field, which also returns to the operator you typed it under. Typing switches back to the field's first operator, such as **is**, so what you type applies.
+- Under **is empty** or **is not empty**, the list shows one row, such as "Location is empty", and Enter takes it. What you'd typed is set aside, and comes back if you move to another operator, or press Backspace in the empty field, which also returns to the operator you typed it under. A distance comes back only under **is near**. Typing switches back to the field's first operator, such as **is**, so what you type applies.
 
 Another option value taken under **is** joins that field's is chip, which matches any one of its values. An **is empty** chip takes the place of the field's other chips, and any other chip on the field takes the place of its **is empty** chip, as together they match nothing. A date chip takes the place of the field's earlier date chip, as two dates rarely overlap.
 
@@ -450,7 +450,7 @@ Click a chip, or press Enter on it, to edit it in the list. It turns back into a
 
 - **An option or location chip.** Its values stay in the dashed chip, and the field is empty. Take values to tick and untick them, and the list stays open for more. Unticking the last value removes the chip. Enter on typed text only ticks. Press **is**, **is not**, or **has all of** (**is in** or **is not in** on a location) to change the condition and keep the values. A chip changed to **is** joins the field's is chip.
 - **A text or number chip.** Its value is in the field and its condition in the toggle, such as 20 and 50 under **between**. Change either, and Enter replaces the chip once the value reads and ends the edit.
-- **A distance chip.** Its circle is in the field, such as 10 km of Brisbane under **is near**. Type another distance on its own to keep the place, or type or take another of either, to replace it and end the edit.
+- **A distance chip.** Its circle is in the field, such as 10 km of Brisbane under **is near**. Type another distance on its own to keep the place, or a place to change both. Take a row to replace the chip and end the edit.
 - **A date chip.** Its dates are in the field, such as 12 Nov to 15 Dec under **is between**, or This week under **is relative**. Type others, or take a quick date or a day from the calendar, to replace them and end the edit.
 - **A boolean chip.** The field is empty. Yes or No replaces what the chip holds and ends the edit.
 - **Is empty or is not empty.** The row under either replaces what the chip holds, and ends the edit of any chip but an option chip. A chip that already reads is empty or is not empty opens with that row ticked.
