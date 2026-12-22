@@ -5,6 +5,7 @@ import { type RefObject, useLayoutEffect, useRef } from 'react'
 import { RecordsConfirm, attempt, needsConfirm } from './RecordsConfirm'
 import { useRecordsContext, useRecordsStable } from './context'
 import { formatCount, selectionExact } from './count'
+import { matchingRequest } from './query'
 import { deselect, pageState, withinMatching } from './selection'
 import { hiddenByStyle } from './tableFocus'
 import type { RecordName, RecordsBulkAction } from './types'
@@ -160,7 +161,7 @@ export function useBulkActions({
         action.onAction({
           selection: submitted,
           query,
-          request: { version: request.version, query: request.query },
+          request: matchingRequest(request),
           timeZone,
           now
         }),
