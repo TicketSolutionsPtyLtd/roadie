@@ -709,17 +709,18 @@ describe('Sortable drop line', () => {
       render(<Row direction={direction} />)
       const rtl = direction === 'rtl'
       const [before, after] = rtl ? ['C', 'B'] : ['B', 'C']
-      const middle =
+      // Read with each line, as the row can move once a drag starts.
+      const middle = () =>
         (item(before).getBoundingClientRect().right +
           item(after).getBoundingClientRect().left) /
         2
       await startDrag(rtl ? 'A' : 'D')
       await hoverAcross(item(before), 0.8)
       const right = await lineOn(before, 'right')
-      expect(right.left + 1).toBeCloseTo(middle, 0)
+      expect(right.left + 1).toBeCloseTo(middle(), 0)
       await hoverAcross(item(after), 0.2)
       const left = await lineOn(after, 'left')
-      expect(left.left + 1).toBeCloseTo(middle, 0)
+      expect(left.left + 1).toBeCloseTo(middle(), 0)
       await drop()
     }
   )
