@@ -254,6 +254,22 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
       expect(counts.reduce((sum, count) => sum + count, 0)).toBe(3)
       expect(places()).toEqual([])
     })
+
+    it("shows the page's own records when the view names another layout, as a table's saved view does", () => {
+      render(
+        <ShowRecords
+          {...paged}
+          defaultView={{
+            ...paged.defaultView,
+            layout: { type: 'table', groupBy: ['status'] }
+          }}
+        />
+      )
+      expect(groupsShown()).toEqual([
+        ['On sale 1', ['angie McMahon 1']],
+        ['Sold out 2', ['Alex Lahey 1', 'Ball Park Music 1']]
+      ])
+    })
   })
 
   it('nests groups by each level, as headings h2 to h4, leaving out empty ones', () => {
@@ -477,6 +493,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
         data={testShows(6)}
         fields={fields}
         defaultView={{ layout: { type: 'list', groupBy: ['city'] } }}
+        // One of the two shows is on the next page, and still counts.
+        defaultPosition={{ pageSize: 1 }}
       />
     )
     expect(screen.getByText('Brisbane venues, 2 shows')).toBeVisible()

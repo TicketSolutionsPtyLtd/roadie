@@ -90,7 +90,7 @@ export function groupRecordsBy<Row>(
   }))
 }
 
-/** Every record in the order its groups show it, so a page of them holds whole groups wherever they fit. */
+/** Every record in the order its groups show it, so a group's records sit together. */
 export const groupedRows = <Row>(
   groups: readonly RecordGroup<Row>[]
 ): RecordsRow<Row>[] =>
