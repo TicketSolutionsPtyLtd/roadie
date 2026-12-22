@@ -64,6 +64,7 @@ export type {
   RecordsRequestOptions,
   RecordsRequestPaging
 } from './request'
+export type { RecordsResponse } from './response'
 export { compileRecordQuery, matchesRecordQuery, recordDates } from './match'
 export { parseRecordQuery, parseRecordValue } from './parse'
 export {

@@ -511,18 +511,24 @@ logical names, never index paths: the server's adapter maps each one, such as
 `location` to `venue.city`, so an index can change without changing a saved
 view, a link, or a request.
 
-Answer with the page's rows and the count, `rowCount`. An index that stops
-counting, such as one that counts to 10,000, also answers whether the count
-is exact, for `rowCountExact`. Counts then read "10,000+", and paging stops at
-the last page the index can return.
+Answer with a `RecordsResponse`. `loadRange` resolves with one as it is, and a
+paged list takes its `rows` as `data` and the rest as props of the same name.
 
-`@oztix/roadie-core/records/records-request.schema.json` and
-`@oztix/roadie-core/records/record-view.schema.json` are JSON Schemas, draft
-07, for a request and a stored view. They're generated from the schemas
-`validateRecordView` uses, so they always agree with it. Generate a server's
+| Key             | Holds                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rows`          | The page's or range's records, in order.                                                                                                      |
+| `rowCount`      | How many records match, not just these. A list loaded by range can leave it out.                                                              |
+| `rowCountExact` | `false` when the index stops counting, such as at 10,000. Counts then read "10,000+", and paging stops at the last page the index can return. |
+| `totals`        | Totals over every match, as `values` by field key, for the totals row.                                                                        |
+
+Three JSON Schemas, draft 07, ship as files under `@oztix/roadie-core/records`:
+`records-request.schema.json`, `records-response.schema.json`, and
+`record-view.schema.json` for a stored view. The view's is generated from the
+schema `validateRecordView` uses, so they always agree. Generate a server's
 models from them, or check what arrives against them.
 `@oztix/roadie-core/records/json-schema` returns the same schemas in
-JavaScript, from `recordsRequestJsonSchema()` and `recordViewJsonSchema()`.
+JavaScript, from `recordsRequestJsonSchema()`, `recordsResponseJsonSchema()`,
+and `recordViewJsonSchema()`.
 
 Ignore keys you don't know. A later release can add one at the top of a
 request or in its `query` and still send version 1, and the request schema

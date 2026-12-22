@@ -2,8 +2,13 @@ import Ajv from 'ajv'
 import { describe, expect, it } from 'vitest'
 
 import { toRecordsRequest } from '../request'
+import type { RecordsResponse } from '../response'
 import { eventFields } from '../testFields'
-import { recordViewJsonSchema, recordsRequestJsonSchema } from './index'
+import {
+  recordViewJsonSchema,
+  recordsRequestJsonSchema,
+  recordsResponseJsonSchema
+} from './index'
 
 // A draft-07 validator, as a server would run, so the tests check what the
 // schema itself accepts.
@@ -121,5 +126,32 @@ describe('recordsRequestJsonSchema', () => {
     expect(
       accepts(recordsRequestJsonSchema(), JSON.parse(JSON.stringify(value)))
     ).toBe(false)
+  })
+})
+
+describe('recordsResponseJsonSchema', () => {
+  const response: RecordsResponse<{ id: string }> = {
+    rows: [{ id: 'ev-1' }],
+    rowCount: 10_000,
+    rowCountExact: false,
+    totals: { label: 'Totals', values: { sold: 412, gross: null } }
+  }
+
+  it.each([
+    ['every key', response],
+    ['rows alone', { rows: [] }],
+    ['a key a later release adds', { ...response, facets: {} }]
+  ])('accepts %s', (_, value) => {
+    expect(accepts(recordsResponseJsonSchema(), value)).toBe(true)
+  })
+
+  it.each([
+    ['no rows', { rowCount: 3 }],
+    ['a row that is not an object', { rows: ['ev-1'] }],
+    ['a count below 0', { rows: [], rowCount: -1 }],
+    ['part of a record as its count', { rows: [], rowCount: 1.5 }],
+    ['totals to add up in the browser', { rows: [], totals: 'sum' }]
+  ])('rejects %s', (_, value) => {
+    expect(accepts(recordsResponseJsonSchema(), value)).toBe(false)
   })
 })
