@@ -114,7 +114,7 @@ render(<Presale />)
 
 #### With Field
 
-Wrap it in [Field](/components/field). The label names the button, the helper text describes it, then the error text while it's invalid, and `required` adds “Required” to its description. Typed start and end dates explain their own errors inside the popup. The value is an object, so the picker holds it as state and submits nothing with a form; send it from your own handler.
+Wrap it in [Field](/components/field). The label names the button, the helper text describes it, then the error text while it's invalid, and `required` adds “Required” to its description. Typed start and end dates explain their own errors inside the popup.
 
 ```tsx-live
 <Field className='max-w-80'>
@@ -122,6 +122,34 @@ Wrap it in [Field](/components/field). The label names the button, the helper te
   <DateRangePicker />
   <Field.HelperText>Orders placed in this period</Field.HelperText>
 </Field>
+```
+
+#### In a form
+
+`startName` and `endName` submit the first and last day with a form, as ISO dates, or as date-times at `minute` granularity. A relative range submits the dates it stands for today, so save the value from `onValueChange` instead when it should keep moving. A range with no whole dates, such as `upcoming` or the last 2 hours, submits empty values, as does no range. `form` takes the id of a form the picker sits outside.
+
+```tsx-live-noinline
+function Report() {
+  const [sent, setSent] = useState(null)
+  return (
+    <form
+      className='grid max-w-80 gap-4'
+      onSubmit={(event) => {
+        event.preventDefault()
+        setSent(Object.fromEntries(new FormData(event.currentTarget)))
+      }}
+    >
+      <Field>
+        <Field.Label>Sales period</Field.Label>
+        <DateRangePicker startName='from' endName='to' defaultValue='last-week' dateStyle='long' />
+      </Field>
+      <Button type='submit'>Run report</Button>
+      {sent && <p className='text-subtle'>Sent {sent.from} to {sent.to}</p>}
+    </form>
+  )
+}
+
+render(<Report />)
 ```
 
 #### With a comparison
@@ -150,6 +178,14 @@ function Toolbar() {
 }
 
 render(<Toolbar />)
+```
+
+### Date style
+
+`dateStyle` sets how the range's dates read on the button and in the Start and End fields. `long` adds the weekday, and `full` spells it out. It takes the styles in [Date and time](/foundations/date-and-time).
+
+```tsx-live
+<DateRangePicker aria-label='Sales period' dateStyle='long' defaultValue={{ start: '2026-10-01', end: '2026-10-04' }} />
 ```
 
 ### With presets

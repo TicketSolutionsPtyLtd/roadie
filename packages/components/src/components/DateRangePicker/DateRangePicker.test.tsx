@@ -1593,3 +1593,117 @@ describe('DateRangePicker across the phone breakpoint', () => {
     expect(button).toHaveAttribute('data-popup-open')
   })
 })
+
+describe('DateRangePicker in a form', () => {
+  const submitted = () =>
+    Object.fromEntries(new FormData(document.querySelector('form')!))
+
+  it.each([
+    [
+      { start: '2026-09-01', end: '2026-09-30' },
+      { from: '2026-09-01', to: '2026-09-30' }
+    ],
+    // Mon 28 Sept to Sun 4 Oct, the week before today's.
+    ['last-week', { from: '2026-09-28', to: '2026-10-04' }],
+    [
+      { direction: 'past', amount: 2, unit: 'hour' },
+      { from: '', to: '' }
+    ],
+    [null, { from: '', to: '' }]
+  ] as [DateRangeValue | null, object][])(
+    'submits the dates %j stands for',
+    (value, dates) => {
+      render(
+        <form>
+          <DateRangePicker
+            aria-label='Period'
+            today={TODAY}
+            value={value}
+            startName='from'
+            endName='to'
+          />
+        </form>
+      )
+      expect(submitted()).toEqual(dates)
+    }
+  )
+
+  it('submits a time with its offset', () => {
+    render(
+      <form>
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          granularity='minute'
+          timeZone='Australia/Sydney'
+          value={{ start: '2026-10-06T18:00+11:00', end: '2026-10-07' }}
+          startName='from'
+          endName='to'
+        />
+      </form>
+    )
+    expect(submitted()).toEqual({
+      from: '2026-10-06T18:00+11:00',
+      to: '2026-10-07'
+    })
+  })
+
+  it('submits what is applied, with a form it sits outside', async () => {
+    render(
+      <>
+        <form id='report' />
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          commit='apply'
+          defaultValue={{ start: '2026-10-01', end: '2026-10-02' }}
+          startName='from'
+          endName='to'
+          form='report'
+        />
+      </>
+    )
+    await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Yesterday' }))
+    expect(submitted()).toEqual({ from: '2026-10-01', to: '2026-10-02' })
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(submitted()).toEqual({ from: '2026-10-06', to: '2026-10-06' })
+  })
+
+  it('submits nothing while disabled, or without a name', () => {
+    render(
+      <form>
+        <DateRangePicker aria-label='A' today={TODAY} value='today' />
+        <DateRangePicker
+          aria-label='B'
+          today={TODAY}
+          value='today'
+          startName='from'
+          endName='to'
+          disabled
+        />
+      </form>
+    )
+    expect(submitted()).toEqual({})
+  })
+})
+
+describe('DateRangePicker dateStyle', () => {
+  it('writes the button and the fields in it', async () => {
+    render(
+      <DateRangePicker
+        aria-label='Period'
+        today={TODAY}
+        dateStyle='long'
+        value='last-week'
+      />
+    )
+    expect(trigger()).toHaveTextContent(
+      'Last week Mon 28 Sept to Sun 4 Oct 2026'
+    )
+    await open()
+    expect(screen.getByRole('combobox', { name: 'Start' })).toHaveValue(
+      'Mon 28 Sept 2026'
+    )
+  })
+})

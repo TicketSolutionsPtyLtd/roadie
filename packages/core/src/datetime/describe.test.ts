@@ -138,6 +138,19 @@ describe('describeDateRange', () => {
     expect(describeDateRange(value, SYDNEY)).toEqual({ label, detail })
   })
 
+  it.each([
+    [{ start: '2026-10-01', end: '2026-10-03' }, 'Thu 1 to Sat 3 Oct 2026'],
+    ['yesterday' as const, /^\w{3} \d+ \w+ 2026$/],
+    [
+      { start: '2026-10-01', end: '2026-10-03T18:00:00' },
+      'Thu 1 Oct 2026 to Sat 3 Oct 2026, 6:00pm'
+    ]
+  ])('writes the dates of %j in the style given', (value, detail) => {
+    expect(
+      describeDateRange(value, { ...SYDNEY, dateStyle: 'long' }).detail
+    ).toEqual(detail instanceof RegExp ? expect.stringMatching(detail) : detail)
+  })
+
   it('never shifts a plain date into another zone', () => {
     for (const timeZone of [
       'Pacific/Auckland',

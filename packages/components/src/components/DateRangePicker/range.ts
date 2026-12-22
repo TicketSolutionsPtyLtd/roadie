@@ -7,6 +7,7 @@ import {
   resolveDateRange
 } from '@oztix/roadie-core/datetime'
 
+import type { DateStyle } from '../../pickers/readDate'
 import { type DateTimeParts, joinValue, splitValue } from '../../pickers/value'
 import { withinLength } from '../Calendar/selection'
 
@@ -111,6 +112,19 @@ export function draftFrom(
 }
 
 /**
+ * The dates a form submits. A range with no whole dates, such as the last 2
+ * hours, submits nothing, as only the app knows when "now" is.
+ */
+export function submittedEnds(
+  value: DateRangeValue | null,
+  context: RangeContext
+): { start: string; end: string } {
+  if (value && isAbsoluteRange(value)) return value
+  const { start, end } = draftFrom(value, context)
+  return { start: start.date ?? '', end: end.date ?? '' }
+}
+
+/**
  * An end as its value reads back, so a time a daylight saving jump skips
  * shows where it lands.
  */
@@ -195,9 +209,10 @@ export function describeRange(
   value: DateRangeValue,
   context: RangeContext,
   locale: string | undefined,
-  presets: readonly DateRangePreset[] = []
+  presets: readonly DateRangePreset[] = [],
+  dateStyle?: DateStyle
 ): { label: string; detail: string | null } | null {
-  const described = describeValue(value, context, locale)
+  const described = describeValue(value, context, locale, dateStyle)
   const preset = presets.find((choice) => sameRange(choice.value, value))
   // Unlabelled, fixed dates are their own label.
   if (!described || !preset || (isAbsoluteRange(value) && !preset.label))
@@ -211,14 +226,16 @@ export function describeRange(
 function describeValue(
   value: DateRangeValue,
   { options, zone }: RangeContext,
-  locale: string | undefined
+  locale: string | undefined,
+  dateStyle: DateStyle | undefined
 ): { label: string; detail: string | null } | null {
   try {
     if (isAbsoluteRange(value)) {
       const { detail } = describeDateRange(value, {
         ...LABEL_OPTIONS,
         timeZone: zone,
-        locale
+        locale,
+        dateStyle
       })
       return { label: detail, detail: null }
     }
@@ -228,7 +245,11 @@ function describeValue(
         detail: null
       }
     }
-    const { label, detail } = describeDateRange(value, { ...options, locale })
+    const { label, detail } = describeDateRange(value, {
+      ...options,
+      locale,
+      dateStyle
+    })
     // Moments are read against today's noon, so only whole dates are shown.
     const datesOnly = resolveDateRange(value, options).kind === 'dates'
     return { label, detail: datesOnly && detail !== label ? detail : null }

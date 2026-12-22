@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react'
 import type { DateRangeValue } from '@oztix/roadie-core/datetime'
 
 import type { CalendarMatchers } from '../../pickers/matchers'
+import type { DateStyle } from '../../pickers/readDate'
 import type { HourCycle } from '../../pickers/readTime'
 import { ExtendedDateRangePicker } from './ExtendedDateRangePicker'
 import type { DateRangePreset } from './range'
@@ -86,10 +87,27 @@ export type DateRangePickerProps = Omit<
    * Inherits from `Field` when omitted.
    */
   required?: boolean
+  /**
+   * Submits the first day with a form under this name, as an ISO date, or a
+   * date-time at `minute` granularity. A relative range submits the dates it
+   * stands for today. One with no whole dates, such as `'upcoming'` or the
+   * last 2 hours, submits an empty value.
+   */
+  startName?: string
+  /** Submits the last day under this name, as `startName` does the first. */
+  endName?: string
+  /** The id of a form outside the picker to submit the dates with. */
+  form?: string
   /** @default 'md' */
   size?: 'sm' | 'md' | 'lg'
   /** @default 'normal' */
   emphasis?: 'normal' | 'subtle' | 'subtler'
+  /**
+   * How the range's dates read, on the button and in the Start and End fields.
+   *
+   * @default 'medium'
+   */
+  dateStyle?: DateStyle
   /** Shown while no range is chosen. @default 'Choose dates' */
   placeholder?: string
   /**

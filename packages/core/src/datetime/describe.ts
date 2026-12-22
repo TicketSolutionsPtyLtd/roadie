@@ -1,4 +1,4 @@
-import { formatDateRange, formatDateTime } from './format'
+import { type DateStyle, formatDateRange, formatDateTime } from './format'
 import { isPlainDate, plainDateParts } from './plainDate'
 import {
   type AbsoluteRange,
@@ -15,7 +15,11 @@ import {
   resolveDateRange
 } from './ranges'
 
-export type DescribeOptions = DateRangeOptions & { locale?: string }
+export type DescribeOptions = DateRangeOptions & {
+  locale?: string
+  /** How the dates read. @default 'medium' */
+  dateStyle?: DateStyle
+}
 
 export type DateRangeDescription = {
   /** The words a person would use: "This weekend", "Month to date". */
@@ -97,21 +101,22 @@ export function plainDateInstant(date: string): Date {
 export function formatResolved(
   range: ResolvedDateRange,
   timeZone: string,
-  locale: string | undefined
+  locale: string | undefined,
+  dateStyle: DateStyle = 'medium'
 ): string {
   if (range.kind === 'dates') {
     return (
       formatDateRange(
         plainDateInstant(range.start),
         plainDateInstant(range.end),
-        { timeZone: 'UTC', dateStyle: 'medium', locale }
+        { timeZone: 'UTC', dateStyle, locale }
       ) ?? ''
     )
   }
   const opts = {
     timeZone,
     locale,
-    dateStyle: 'medium',
+    dateStyle,
     timeStyle: 'medium'
   } as const
   const { start, end } = range
@@ -129,7 +134,7 @@ export function formatResolved(
 function mixedDetail(
   value: { start: string; end: string },
   range: ResolvedDateRange,
-  { timeZone, locale }: DescribeOptions
+  { timeZone, locale, dateStyle = 'medium' }: DescribeOptions
 ): string | null {
   const startPlain = isPlainDate(value.start)
   // One day keeps its times, as "4 Oct 2026, 6:00pm to 11:59pm".
@@ -144,12 +149,13 @@ function mixedDetail(
       ? formatResolved(
           { kind: 'dates', start: text, end: text },
           timeZone,
-          locale
+          locale,
+          dateStyle
         )
       : formatDateTime(new Date(instant!), {
           timeZone,
           locale,
-          dateStyle: 'medium',
+          dateStyle,
           timeStyle: 'medium'
         })
   return `${end(value.start, range.start, startPlain)} to ${end(value.end, range.end, !startPlain)}`
@@ -166,7 +172,12 @@ export function describeDateRange(
   const resolved = resolveDateRange(value, options)
   const detail =
     (isAbsoluteRange(value) && mixedDetail(value, resolved, options)) ||
-    formatResolved(resolved, options.timeZone, options.locale)
+    formatResolved(
+      resolved,
+      options.timeZone,
+      options.locale,
+      options.dateStyle
+    )
   return { label: relativeLabel(value) ?? detail, detail }
 }
 
