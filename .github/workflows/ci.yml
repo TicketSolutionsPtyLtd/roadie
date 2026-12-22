@@ -165,15 +165,16 @@ jobs:
       # only these root files would run nothing, or miss core, which tests the
       # lint config. Any change or git error runs every package, and the cache
       # replays the tasks that don't read them.
-      # scripts/turbo-inputs.test.mjs holds the list to turbo's inputs.
+      # scripts/turbo-inputs.test.mjs holds the list to turbo's inputs. A manual
+      # run leaves the flag unset, since main compared with itself has none.
       - name: Choose packages
+        if: github.event_name != 'workflow_dispatch'
         shell: bash
         env:
           ROOT_INPUTS: oxlint.config.ts eslint tsconfig.base.json tsconfig.react.json
-          BASE: ${{ github.event_name == 'workflow_dispatch' && 'origin/main' || 'HEAD^1' }}
         run: |
           flag=
-          if git diff --quiet "$BASE" HEAD -- $ROOT_INPUTS; then flag=--affected; fi
+          if git diff --quiet HEAD^1 HEAD -- $ROOT_INPUTS; then flag=--affected; fi
           echo "Turbo runs ${flag:-every package}."
           echo "AFFECTED_FLAG=$flag" >> "$GITHUB_ENV"
 
