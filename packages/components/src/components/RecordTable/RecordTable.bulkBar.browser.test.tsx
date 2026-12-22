@@ -132,6 +132,7 @@ describe('RecordTable selection bar', () => {
             new PointerEvent(type, { bubbles: true, pointerType: 'touch' })
           )
       await expect.element(page.getByText(reason).last()).toBeVisible()
+      if (pointer === 'mouse') await userEvent.click(wrapper)
       // Long enough for a tooltip that a tap also closes to have gone.
       await frame()
       await frame()

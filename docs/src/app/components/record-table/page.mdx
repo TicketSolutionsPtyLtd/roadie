@@ -939,7 +939,7 @@ render(
 
 `bulkActions` turns on a checkbox for each record and shows the bulk actions once something is selected. An action gets the selection and the query and request it was taken against: the selected ids, or every matching record but some. Selection is session state, like the page, and works controlled with `selection` and `onSelectionChange` or uncontrolled with `defaultSelection`. A search or filter change keeps the selected records it hides: the bar says "2 hidden by search" beside the count, View selected in the count's menu shows only the selected records, and an action acts on every selected record, with its confirm saying how many are hidden. A search or filter change drops a "select all", which named the search it was taken on, and a new `scope` drops the selected records it hides, as people can't bring them back. To choose records as the screen's output instead, such as events to feature, see [Choosing records](/components/record-list#choosing-records), with a limit and every checkbox showing from the start.
 
-An action that needs a certain number of records takes `disabled`, a function of the selection and its count. Return the reason to turn the action off, or `false`. The reason shows as a tooltip on the button, and under the label in the More menu. Select all passes the count of every match, so a limit turns it down too.
+An action that needs a certain number of records takes `disabled`, a function of the selection and its count. Return the reason to turn the action off, or `false`. The reason shows as a tooltip on the button, and under the label in the More menu. Select all counts every match, so a maximum turns the action off there too.
 
 ```tsx
 bulkActions={[

@@ -69,7 +69,8 @@ export function RecordsMenuActionLabel({
     <span className='grid'>
       {/* The space keeps them apart in the item's name. */}
       <span>{label} </span>
-      <span className='text-xs'>{reason}</span>
+      {/* Wraps, as the menu is as wide as its longest line. */}
+      <span className='max-w-64 text-xs whitespace-normal'>{reason}</span>
     </span>
   )
 }
