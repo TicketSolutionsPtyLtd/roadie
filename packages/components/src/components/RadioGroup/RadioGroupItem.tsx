@@ -111,12 +111,7 @@ export function RadioGroupItem({
       data-slot='radio-group-item'
       data-invalid={invalid || undefined}
       className={cn(
-        radioGroupItemVariants({
-          emphasis,
-          size,
-          invalid: !!invalid,
-          className: rowClassName
-        }),
+        radioGroupItemVariants({ emphasis, size, className: rowClassName }),
         direction === 'horizontal' && emphasis === 'normal' && 'flex-1'
       )}
     >

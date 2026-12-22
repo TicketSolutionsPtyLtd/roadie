@@ -204,19 +204,6 @@ describe('Checkbox invalid card', () => {
       expect(valid.backgroundColor).not.toBe(danger.backgroundColor)
     }
   )
-
-  it('rings an invalid card in danger, as an invalid field does', async () => {
-    render(
-      <>
-        <input className='is-interactive-field' aria-invalid='true' />
-        <Checkbox emphasis='normal' label='Agree' invalid defaultChecked />
-      </>
-    )
-    screen.getByRole('checkbox', { name: 'Agree' }).focus()
-    expect(getComputedStyle(card('Agree')).outlineColor).toBe(
-      getComputedStyle(screen.getByRole('textbox')).outlineColor
-    )
-  })
 })
 
 describe('Checkbox trailing', () => {

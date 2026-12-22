@@ -150,12 +150,7 @@ export function Checkbox({
       data-slot='checkbox'
       data-invalid={invalid || undefined}
       className={cn(
-        checkboxVariants({
-          emphasis,
-          size,
-          invalid: !!invalid,
-          className: rowClassName
-        }),
+        checkboxVariants({ emphasis, size, className: rowClassName }),
         group?.direction === 'horizontal' && emphasis === 'normal' && 'flex-1'
       )}
     >
