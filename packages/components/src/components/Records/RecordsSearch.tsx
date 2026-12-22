@@ -467,10 +467,12 @@ export function RecordsSearch({
           records.setSearch(text)
           return
         }
-        // Emptiness takes no value, so typing asks for one.
+        // Emptiness takes no value, so typing asks for one, where the field
+        // takes any.
+        const first = stepOperator(pendingField, '')
         const operator =
-          isEmptiness(pendingOperator) && text.trim()
-            ? stepOperator(pendingField, '')
+          isEmptiness(pendingOperator) && !isEmptiness(first) && text.trim()
+            ? first
             : pendingOperator
         setPendingOperator(operator)
         setHeld(null)

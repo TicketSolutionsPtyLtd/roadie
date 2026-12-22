@@ -29,8 +29,8 @@ export type AppliedQuery = {
 }
 
 /**
- * The field, or fields, with every operator their type takes, to read what
- * the page filters by: `operators` narrows only what people may use.
+ * The field with every operator its type takes, to read what the page
+ * filters by: `operators` narrows only what people may use.
  */
 export const anyOperator = ({
   operators: _operators,
