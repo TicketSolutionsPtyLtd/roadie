@@ -93,8 +93,11 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
   // mark, and be dropped, with no other to follow.
   const settle = () => {
     if (isDragging.value || heightAnim) return
-    headerTracker.measure()
-    footerTracker.measure()
+    // Checked once: a shorter header would leave the drawer over its new mark.
+    if (isClosedEnoughToMeasure()) {
+      headerTracker.measure()
+      footerTracker.measure()
+    }
     const rest = restingHeight()
     if (rest !== dragHeight.value) animateHeightTo(rest)
   }
@@ -108,10 +111,11 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
 
   // Reconcile the rested height to measurement/viewport changes while idle.
   // Toggle (snapTo) and drag own the height otherwise, so skip mid-drag/anim.
-  watch([closedHeight, maxHeight], () => {
+  const reconcile = () => {
     if (isDragging.value || heightAnim) return
     dragHeight.value = restingHeight()
-  })
+  }
+  watch([closedHeight, maxHeight], reconcile)
 
   const drag = createDrawerDrag()
 
@@ -163,7 +167,7 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
     }
 
     const measure = () => {
-      if (!observed || !isClosedEnoughToMeasure()) return
+      if (!observed) return
       const h = observed.getBoundingClientRect().height
       if (h > 0) target.value = h
     }
@@ -178,7 +182,11 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
       observed = el
       if (typeof ResizeObserver === 'undefined') return
       // Seed synchronously so the first paint has a real measurement.
-      measure()
+      if (isClosedEnoughToMeasure()) {
+        measure()
+        // Now, not in the watcher, so the next element's seed sees it docked.
+        reconcile()
+      }
       observer = new ResizeObserver((entries) => {
         if (!isClosedEnoughToMeasure()) return
         const nextHeight = latestBlockSize(entries)

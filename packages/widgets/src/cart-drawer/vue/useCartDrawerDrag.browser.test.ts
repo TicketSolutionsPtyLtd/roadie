@@ -108,6 +108,15 @@ describe('useCartDrawerDrag height tracking', () => {
     expect(writes).toEqual([])
   })
 
+  it('measures the header and the footer as each is set, before any report', () => {
+    const drag = mountDrag()
+    drag.setHeaderElement(box(40))
+    drag.setFooterElement(box(50))
+    expect(drag.headerHeight.value).toBe(40)
+    expect(drag.footerHeight.value).toBe(50)
+    expect(drag.dragHeight.value).toBe(90)
+  })
+
   it('measures again once it has closed, with no report to come', async () => {
     const drag = mountDrag()
     const header = box(40)
@@ -125,6 +134,28 @@ describe('useCartDrawerDrag height tracking', () => {
     await expect
       .poll(() => drag.dragHeight.value)
       .toBe(80 + drag.footerHeight.value)
+  })
+
+  it('takes a header and footer that both shrank while open in one step', async () => {
+    const drag = mountDrag()
+    const header = box(40)
+    const footer = box(50)
+    drag.setHeaderElement(header)
+    drag.setFooterElement(footer)
+    await firstReports(footer)
+    await nextFrame()
+    drag.setState('open')
+    header.style.height = '30px'
+    footer.style.height = '35px'
+    await firstReports(footer)
+    await nextFrame()
+    const docked: number[] = []
+    onTestFinished(watch(drag.closedHeight, (height) => docked.push(height)))
+
+    drag.snapTo('closed')
+
+    await expect.poll(() => drag.dragHeight.value, { timeout: 3000 }).toBe(65)
+    expect(docked).toEqual([65])
   })
 
   it('drops a pending header write when a new header element is set', async () => {
