@@ -1,6 +1,5 @@
 import type { ReactElement, ReactNode } from 'react'
 
-import { cleanup } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 
@@ -450,7 +449,6 @@ describe('RecordTable narrow rows, CPU 4x', () => {
     const bare = await hoverCost((table) => (
       <div style={{ width: 560 }}>{table}</div>
     ))
-    cleanup()
     const app = await hoverCost((table) => (
       <AppPage width={560}>{table}</AppPage>
     ))
