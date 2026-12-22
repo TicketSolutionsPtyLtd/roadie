@@ -128,6 +128,32 @@ describe('RecordGrid in a browser', { timeout: 30_000 }, () => {
     }
   )
 
+  it('keeps the banner’s ratio on the card of a range that didn’t load', async () => {
+    const { container } = render(
+      <div style={{ width: 320 }}>
+        <RecordGrid
+          caption='Shows'
+          maxHeight='600px'
+          fields={showFields}
+          getRowId={(row: TestShow) => row.id}
+          defaultPosition={{ row: 150 }}
+          loadRange={async ({ start, end }) => {
+            if (start > 0) throw new Error('Offline')
+            return { rows: testShows(end), rowCount: 400 }
+          }}
+          card={{ title: 'show', image: { key: 'city', ratio: 'square' } }}
+        />
+      </div>
+    )
+    const banner = () =>
+      container.querySelector(
+        '[data-slot="record-table-range-error"] [data-slot="record-table-placeholder-media"]'
+      )
+    await framed(banner).not.toBeNull()
+    const { width, height } = rect(banner()!)
+    expect(width / height).toBeCloseTo(1, 1)
+  })
+
   it.each([
     [390, 1],
     [700, 2],
