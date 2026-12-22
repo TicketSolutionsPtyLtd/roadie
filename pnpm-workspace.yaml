@@ -63,3 +63,9 @@ overrides:
   # Minimatch#regexp, matchOne), and 11 keeps their named imports. Minimatch 3
   # is outside the range and stays.
   minimatch@>=9 <11.0.8: ^11.0.10
+  # GHSA-wp8c-jm64-5g84 has no backport to parse5 7, which mjml's two cheerio
+  # copies (its own and juice's) still ask for. Only parse5 moves: the
+  # current adapter 8 needs domhandler 6, and cheerio 1 is on 5. Editor
+  # consumers resolve their own copy, so theirs clears when cheerio, juice, and
+  # mjml move.
+  parse5@7: ^8.1.1
