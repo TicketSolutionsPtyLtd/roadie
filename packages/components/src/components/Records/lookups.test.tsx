@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { flushSync } from 'react-dom'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,6 +14,9 @@ import {
 } from '@oztix/roadie-core/records'
 
 import { Records, type RecordsField, useRecords } from '.'
+import { boardLayout } from '../RecordBoard'
+import { RecordCalendar } from '../RecordCalendar'
+import { gridLayout } from '../RecordGrid'
 import { tableColumns, tableLayout } from '../RecordTable'
 
 type Settlement = { id: string; ref: string; event: string | null }
@@ -42,10 +46,12 @@ function setup(
   loaders: Partial<RecordsField>,
   {
     filters = [],
+    scope,
     strict = false,
     data = settlements
   }: {
     filters?: RecordFilter[]
+    scope?: RecordFilter[]
     strict?: boolean
     data?: Settlement[]
   } = {}
@@ -59,6 +65,7 @@ function setup(
       data,
       fields,
       getRowId: (row) => row.id,
+      scope,
       defaultView: { query: { filters } },
       // The events found needn't be in these few rows.
       facets: false,
@@ -90,7 +97,11 @@ const optionNames = () =>
   [...document.querySelectorAll('[data-slot=query-field-option-label]')].map(
     (each) => each.textContent
   )
-const isOchre: RecordFilter = { field: 'event', operator: 'is', values: ['e1'] }
+const isOchre: RecordFilter = {
+  field: 'event',
+  operator: 'is',
+  values: ['e1']
+}
 
 afterEach(() => vi.useRealTimers())
 
@@ -122,6 +133,33 @@ describe('Records looked-up labels', () => {
     expect(resolveLabels).toHaveBeenCalledTimes(1)
     expect(resolveLabels.mock.calls[0]![0]).toEqual(['e1', 'e2'])
     expect(screen.getByRole('cell', { name: 'Not available' })).toBeVisible()
+  })
+
+  it('names the ids of chips and the empty state when no row holds them', async () => {
+    const resolveLabels = vi.fn(async (ids: readonly string[]) => named(ids))
+    const scope: RecordFilter[] = [
+      { field: 'event', operator: 'is-not', values: ['e2'] }
+    ]
+    const isTeapot: RecordFilter = {
+      field: 'event',
+      operator: 'is',
+      values: ['e3']
+    }
+    render(setup({ resolveLabels }, { filters: [isTeapot], scope }).ui)
+    await waitFor(() =>
+      expect(
+        [...document.querySelectorAll('[data-slot=combobox-chip]')].map(
+          (each) => each.textContent
+        )
+      ).toEqual([
+        expect.stringContaining('Event is not Lampshade Disco'),
+        expect.stringContaining('Event is Ochre Teapot Night')
+      ])
+    )
+    expect(
+      screen.getByText(/^Nothing matches Event is Ochre Teapot Night/)
+    ).toBeVisible()
+    expect(resolveLabels).toHaveBeenCalledTimes(1)
   })
 
   it.each([
@@ -158,6 +196,115 @@ describe('Records looked-up labels', () => {
     render(setup({ resolveLabels }, { filters: [isOchre] }).ui)
     expect(chip()).toHaveTextContent('Event is Ochre Kite Weekender')
     expect(resolveLabels).toHaveBeenCalledTimes(1)
+  })
+
+  it('takes a name another list finds as this one asks for it', async () => {
+    let answer = () => {}
+    const resolveLabels = vi.fn(
+      (ids: readonly string[]) =>
+        new Promise<RecordOption[]>((resolve) => {
+          answer = () => resolve(named(ids))
+        })
+    )
+    render(setup({ resolveLabels }).ui)
+    await waitFor(() => expect(resolveLabels).toHaveBeenCalledTimes(1))
+    const second = document.body.appendChild(document.createElement('div'))
+    await act(async () => {
+      flushSync(() =>
+        render(setup({ resolveLabels }, { filters: [isOchre] }).ui, {
+          container: second
+        })
+      )
+      answer()
+    })
+    await waitFor(() =>
+      expect(within(second).queryByText('Loading')).toBeNull()
+    )
+    expect(chip()).toHaveTextContent('Event is Ochre Kite Weekender')
+  })
+
+  it.each(['table', 'grid'] as const)(
+    'names a %s’s records by their looked-up title',
+    async (type) => {
+      const fields = lookup({ resolveLabels: async (ids) => named(ids) })
+      const column = tableColumns<Settlement>(fields)
+      const layouts = [
+        type === 'table'
+          ? tableLayout([
+              column.field('event', { narrow: 'title' }),
+              column.field('ref')
+            ])
+          : gridLayout({ title: 'event' })
+      ]
+      function Settlements() {
+        const records = useRecords({
+          data: settlements.slice(0, 2),
+          fields,
+          getRowId: (row) => row.id,
+          selectable: 'always'
+        })
+        return (
+          <Records.Root records={records} layouts={layouts}>
+            <Records.Content />
+          </Records.Root>
+        )
+      }
+      render(<Settlements />)
+      expect(
+        await screen.findByRole('checkbox', { name: 'Select Lampshade Disco' })
+      ).toBeInTheDocument()
+    }
+  )
+
+  it('names a board card’s handle by its looked-up title', async () => {
+    const fields = [
+      ...lookup({ resolveLabels: async (ids) => named(ids) }),
+      field.option('id', {
+        label: 'Stage',
+        options: [{ value: '2', label: 'Draft' }]
+      })
+    ]
+    const layouts = [
+      boardLayout({ groupBy: 'id', title: 'event', onMove: () => {} })
+    ]
+    function Settlements() {
+      const records = useRecords({
+        data: [settlements[1]!],
+        fields,
+        getRowId: (row) => row.id
+      })
+      return (
+        <Records.Root records={records} layouts={layouts}>
+          <Records.Content />
+        </Records.Root>
+      )
+    }
+    render(<Settlements />)
+    expect(
+      await screen.findByRole('button', { name: /Lampshade Disco/ })
+    ).toBeInTheDocument()
+  })
+
+  it('names a calendar’s records', async () => {
+    const fields = [
+      field.date('starts' as 'ref', { label: 'Starts', moment: 'date' }),
+      ...lookup({ resolveLabels: async (ids) => named(ids) })
+    ]
+    render(
+      <RecordCalendar
+        caption='Settlements'
+        data={[{ ...settlements[1]!, starts: '2026-02-03' }]}
+        fields={fields}
+        getRowId={(row) => row.id}
+        now={new Date('2026-02-10T00:00:00Z')}
+        calendar={{ dateField: 'starts', title: 'event' }}
+      />
+    )
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-slot=record-calendar-chip]')
+      ).toHaveTextContent('Lampshade Disco')
+    )
   })
 
   it('aborts its calls as the list goes', async () => {
@@ -262,6 +409,32 @@ describe('Records.Search looked-up options', () => {
       expect(optionNames()).not.toContain(`Event is ${asked}`)
     }
   )
+
+  it('aborts a search as the list goes', async () => {
+    const signals: AbortSignal[] = []
+    const { ui, user } = setup({
+      loadOptions: (_, { signal }) => {
+        signals.push(signal)
+        return new Promise(() => {})
+      }
+    })
+    const { unmount } = render(ui)
+    await user.click(input())
+    await user.keyboard('och')
+    await waitFor(() => expect(signals).toHaveLength(1))
+    unmount()
+    expect(signals[0]!.aborted).toBe(true)
+  })
+
+  it('searches a place by the words its chip reads', async () => {
+    const loadOptions = vi.fn(async (text: string) => matching(text))
+    const { ui, user } = setup({ type: 'location', loadOptions })
+    render(ui)
+    await user.click(input())
+    await user.keyboard('Event is in och')
+    await option('Event is in Ochre Teapot Night')
+    expect(loadOptions.mock.lastCall?.[0]).toBe('och')
+  })
 
   it('offers values in the field’s step, ticks those held, and says when none load', async () => {
     let down = false

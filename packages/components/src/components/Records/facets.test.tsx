@@ -294,4 +294,26 @@ describe('counts from a server', () => {
       expect(options()).toEqual(['Perth 1,204', 'Perisher 2'])
     )
   })
+
+  it('looks up the names of values given with no label', async () => {
+    const resolveLabels = vi.fn(async (values: readonly string[]) =>
+      values.map((value) => ({ value, label: `City ${value}` }))
+    )
+    const searched = fields.map((each) =>
+      each.key === 'city'
+        ? { ...each, options: undefined, resolveLabels }
+        : each
+    )
+    render(
+      <Shows
+        data={[]}
+        rowCount={0}
+        fields={searched}
+        facets={{ city: [{ value: 'c-91', count: 12 }] }}
+      />
+    )
+    await pick('City')
+    await waitFor(() => expect(options()).toEqual(['City c-91 12']))
+    expect(resolveLabels).toHaveBeenCalledOnce()
+  })
 })

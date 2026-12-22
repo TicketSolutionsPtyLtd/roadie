@@ -9,7 +9,7 @@ import {
   useSyncExternalStore
 } from 'react'
 
-import type { RecordOption } from '@oztix/roadie-core/records'
+import type { RecordFilter, RecordOption } from '@oztix/roadie-core/records'
 
 import type { RecordsField } from './types'
 
@@ -19,7 +19,7 @@ export const looksUp = (field: RecordsField) =>
 
 /** What the lookups know: a new object each time they learn more. */
 export type LookupLabels = {
-  /** The value's label, or undefined while it isn't known. */
+  /** The value's label, "Loading" while it's on its way, or undefined when there's none to find. */
   labelOf: (field: string, value: string) => string | undefined
   /** Whether the value's label is on its way. False once it can't be found. */
   isLoading: (field: string, value: string) => boolean
@@ -70,7 +70,9 @@ const newLookup = (field: RecordsField): FieldLookup => ({
   loading: new Set()
 })
 
-export const NO_LABELS: LookupLabels = {
+const LOADING = 'Loading'
+
+const NO_LABELS: LookupLabels = {
   labelOf: () => undefined,
   isLoading: () => false
 }
@@ -83,20 +85,31 @@ export function createLookups(
   let calls = new AbortController()
   let flushing = false
 
+  const isLoading = (field: string, value: string) => {
+    const lookup = lookups.get(field)
+    return (
+      !!lookup?.field.resolveLabels &&
+      !lookup.labels.has(value) &&
+      !lookup.missing.has(value)
+    )
+  }
   const read = (): LookupLabels => ({
-    labelOf: (field, value) => lookups.get(field)?.labels.get(value),
-    isLoading: (field, value) => {
-      const lookup = lookups.get(field)
-      return (
-        !!lookup?.field.resolveLabels &&
-        !lookup.labels.has(value) &&
-        !lookup.missing.has(value)
-      )
-    }
+    labelOf: (field, value) =>
+      lookups.get(field)?.labels.get(value) ??
+      (isLoading(field, value) ? LOADING : undefined),
+    isLoading
   })
   let known = read()
+  // Counted, as another list's lookups can fill the labels they share.
+  const countLabels = () => {
+    let count = 0
+    for (const { labels } of lookups.values()) count += labels.size
+    return count
+  }
+  let counted = 0
   const changed = () => {
     known = read()
+    counted = countLabels()
     for (const listener of listeners) listener()
   }
 
@@ -134,11 +147,13 @@ export function createLookups(
       lookup.waiting.clear()
       if (values.length > 0) void resolve(lookup, values)
     }
+    if (countLabels() !== counted) changed()
   }
 
+  const resolves = (field: string) => !!lookups.get(field)?.field.resolveLabels
   const unnamed: LookupLabels = {
-    labelOf: () => undefined,
-    isLoading: (field) => !!lookups.get(field)?.field.resolveLabels
+    labelOf: (field) => (resolves(field) ? LOADING : undefined),
+    isLoading: resolves
   }
 
   /** Whether a field new to the lookups came with them. */
@@ -157,6 +172,7 @@ export function createLookups(
     return more
   }
   addFields(initialFields)
+  counted = countLabels()
 
   return {
     subscribe(onChange) {
@@ -236,11 +252,84 @@ export function useLookupLabels(): LookupLabels {
   )
 }
 
+type Asked = readonly (readonly [field: string, values: readonly string[]])[]
+
 /** Asks for these values' labels, once shown. */
-export function useRequestLabels(field: string, values: readonly string[]) {
+function useRequestLabels(asked: Asked) {
   const lookups = use(RecordLookupsContext)
-  const asked = JSON.stringify(values)
+  const key = JSON.stringify(asked)
   useEffect(() => {
-    lookups?.request(field, JSON.parse(asked) as string[])
-  }, [lookups, field, asked])
+    for (const [field, values] of JSON.parse(key) as Asked)
+      lookups?.request(field, values)
+  }, [lookups, key])
+}
+
+/** What's known of the fields' labels, asking for those these filters hold. */
+export function useFilterLabels(
+  filters: readonly RecordFilter[]
+): LookupLabels {
+  useRequestLabels(
+    filters.flatMap((filter) =>
+      'values' in filter ? [[filter.field, filter.values] as const] : []
+    )
+  )
+  return useLookupLabels()
+}
+
+/** The ids a looked-up field holds. */
+const idsOf = (raw: unknown) => (Array.isArray(raw) ? raw : [raw]).map(String)
+
+/** Ids by the names they're looked up by, or as they are when none is found. Null while one loads. */
+function namesOf(
+  { labelOf, isLoading }: LookupLabels,
+  field: string,
+  ids: readonly string[]
+): string | null {
+  return ids.some((id) => isLoading(field, id))
+    ? null
+    : ids.map((id) => labelOf(field, id) ?? id).join(', ')
+}
+
+/** The names a row's looked-up field shows, or null while they load or for any other field. */
+export function rowNames(
+  labels: LookupLabels,
+  field: RecordsField | undefined,
+  row: object
+): string | null {
+  const raw = field && (row as Record<string, unknown>)[field.key]
+  if (
+    !field ||
+    field.status ||
+    !looksUp(field) ||
+    raw == null ||
+    raw === '' ||
+    (Array.isArray(raw) && raw.length === 0)
+  )
+    return null
+  return namesOf(labels, field.key, idsOf(raw))
+}
+
+// Text, not the labels, so only what a label changes renders again.
+function useLookupText(read: (labels: LookupLabels) => string | null) {
+  const lookups = use(RecordLookupsContext)
+  return useSyncExternalStore(
+    lookups?.subscribe ?? noSubscription,
+    () => read(lookups?.snapshot() ?? NO_LABELS),
+    () => read(lookups?.serverSnapshot() ?? NO_LABELS)
+  )
+}
+
+/** A looked-up value's names, asked for once shown. Null while one loads. */
+export function useValueNames(field: string, raw: unknown): string | null {
+  const ids = idsOf(raw)
+  useRequestLabels([[field, ids]])
+  return useLookupText((labels) => namesOf(labels, field, ids))
+}
+
+/** `rowNames`, as they're found. The value itself asks for them. */
+export function useRowNames(
+  field: RecordsField | undefined,
+  row: object
+): string | null {
+  return useLookupText((labels) => rowNames(labels, field, row))
 }

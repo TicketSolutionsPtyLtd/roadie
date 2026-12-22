@@ -22,7 +22,7 @@ import {
   type LookupLabels,
   RecordLookupsContext,
   looksUp,
-  useLookupLabels
+  useFilterLabels
 } from './lookups'
 import {
   type FoundOptions,
@@ -172,6 +172,18 @@ function useListedFields(
   }, [data, fields, mode, given, labelOf])
 }
 
+/** The values a server counted without a label, whose names the field looks up. */
+const unnamedFacets = ({
+  fields,
+  facetCounts
+}: Pick<RecordsState, 'fields' | 'facetCounts'>) =>
+  fields.flatMap((field): RecordFilter[] => {
+    const facets = field.resolveLabels && facetCounts.given?.[field.key]
+    if (!facets) return []
+    const values = facets.flatMap(({ value, label }) => (label ? [] : [value]))
+    return [{ field: field.key, operator: 'is', values }]
+  })
+
 function withFieldIcons(
   groups: readonly SearchGroup[],
   byKey: ReadonlyMap<string, RecordsField>
@@ -203,9 +215,13 @@ export function RecordsSearch({
   className
 }: RecordsSearchProps) {
   const records = useRecordsData()
-  const labels = useLookupLabels()
-  const fields = useListedFields(records, labels.labelOf)
   const filters = records.view.query.filters
+  const labels = useFilterLabels([
+    ...records.scope,
+    ...filters,
+    ...unnamedFacets(records)
+  ])
+  const fields = useListedFields(records, labels.labelOf)
   const [pending, setPending] = useState<string | null>(null)
   const [pendingOperator, setPendingOperator] = useState<ValueOperator>('is')
   const [stepText, setStepText] = useState('')
@@ -251,14 +267,7 @@ export function RecordsSearch({
       skipped: records.skippedFilters,
       skippedScope
     },
-    {
-      ...options,
-      fields,
-      labelOf: (field, value) =>
-        labels.isLoading(field, value)
-          ? 'Loading'
-          : labels.labelOf(field, value)
-    },
+    context,
     labels.isLoading
   )
 

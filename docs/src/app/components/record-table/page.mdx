@@ -462,47 +462,49 @@ Some fields hold ids named elsewhere, such as a settlement's event, with too man
 - `loadOptions(text, { signal })` finds the options for typed text. Picking the field calls it with empty text, for what to offer first. Typing calls it once you pause for 250ms, and aborts the call before.
 - `resolveLabels(ids, { signal })` names the ids that chips and rows show, in one call for all of them. Leave out an id you can't name, and it reads as the id.
 
-```tsx-live
-function RecordTableLookup() {
-  const events = [
-    { value: 'e1', label: 'Ochre Kite Weekender' },
-    { value: 'e2', label: 'Lampshade Disco' },
-    { value: 'e3', label: 'Ochre Teapot Night' }
-  ]
-  // Stands in for your server.
-  const answer = (options) => new Promise((resolve) => setTimeout(() => resolve(options), 600))
+```tsx-live-noinline
+const events = [
+  { value: 'e1', label: 'Ochre Kite Weekender' },
+  { value: 'e2', label: 'Lampshade Disco' },
+  { value: 'e3', label: 'Ochre Teapot Night' }
+]
+// Stands in for your server.
+const answer = (options) => new Promise((resolve) => setTimeout(() => resolve(options), 600))
 
-  const fields = [
-    { key: 'reference', label: 'Reference', type: 'text' },
-    {
-      key: 'event',
-      label: 'Event',
-      type: 'option',
-      loadOptions: (text) => answer(events.filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))),
-      resolveLabels: (ids) => answer(events.filter(({ value }) => ids.includes(value)))
-    }
-  ]
+const fields = [
+  { key: 'reference', label: 'Reference', type: 'text' },
+  {
+    key: 'event',
+    label: 'Event',
+    type: 'option',
+    loadOptions: (text) => answer(events.filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))),
+    resolveLabels: (ids) => answer(events.filter(({ value }) => ids.includes(value)))
+  }
+]
+const column = tableColumns(fields)
+const columns = [column.field('reference'), column.field('event', { narrow: 'description' })]
+const settlements = [
+  { id: 's1', reference: 'S-1041', event: 'e1' },
+  { id: 's2', reference: 'S-1042', event: 'e2' },
+  { id: 's3', reference: 'S-1043', event: 'e3' }
+]
 
-  return (
-    <RecordTable
-      caption='Settlements'
-      data={[
-        { id: 's1', reference: 'S-1041', event: 'e1' },
-        { id: 's2', reference: 'S-1042', event: 'e2' },
-        { id: 's3', reference: 'S-1043', event: 'e3' }
-      ]}
-      fields={fields}
-      columns={[{ key: 'reference' }, { key: 'event' }]}
-      getRowId={(row) => row.id}
-      defaultView={{ query: { filters: [{ field: 'event', operator: 'is', values: ['e1', 'e2'] }] } }}
-    />
-  )
-}
+render(
+  <RecordTable
+    caption='Settlements'
+    data={settlements}
+    fields={fields}
+    columns={columns}
+    getRowId={(row) => row.id}
+    defaultView={{ query: { filters: [{ field: 'event', operator: 'is', values: ['e1', 'e2'] }] } }}
+  />
+)
 ```
 
 - Filters the text reads at once show first, then a group for each looked-up field that finds something. Three characters search every looked-up field. `event:och` or `event och` searches that field alone or for the rest, from one character.
 - A chip reads Loading until its name arrives, and can be removed meanwhile. If the call fails, it reads as the id.
 - Names last until the page reloads when the function keeps its identity, so write it outside the component. An inline function's last while the list is mounted.
+- A looked-up column starts wide enough for a short name, as its ids don't say how long the names are. Set the column's `width` for longer ones.
 - In the browser, search and sort read the ids, not the names. Have your server search and sort by name.
 
 #### Counts beside each value

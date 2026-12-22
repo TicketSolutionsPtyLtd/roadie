@@ -488,13 +488,13 @@ export function lookedUpGroup(
   options: readonly RecordOption[],
   context: SearchContext
 ): SearchGroup {
+  const named = [{ ...field, options: [...options] }]
   const items = options.map(({ value }) => {
     const filter = {
       field: field.key,
       operator: 'is' as const,
       values: [value]
     }
-    const named = [{ ...field, options: [...options] }]
     const { label, detail } = describeRecordFilter(filter, named, context)
     return {
       ...filterSuggestion(filter),

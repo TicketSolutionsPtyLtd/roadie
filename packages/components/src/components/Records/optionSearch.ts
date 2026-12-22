@@ -28,10 +28,12 @@ export function optionQueries(
   const named = fields.flatMap((field) => {
     if (!field.loadOptions || field.filterable === false) return []
     const names = [field.label, field.key].map(escape).join('|')
+    const is = field.type === 'location' ? 'is(?:\\s+in)?' : 'is'
     const [, joint, rest] =
-      new RegExp(`^(?:${names})(\\s*:\\s*|\\s+(?:is\\s+)?)(\\S.*)$`, 'i').exec(
-        typed
-      ) ?? []
+      new RegExp(
+        `^(?:${names})(\\s*:\\s*|\\s+(?:${is}\\s+)?)(\\S.*)$`,
+        'i'
+      ).exec(typed) ?? []
     return [{ field, rest, only: !!joint?.includes(':') }]
   })
   const only = named.find((each) => each.only)
