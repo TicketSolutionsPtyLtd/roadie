@@ -96,6 +96,8 @@ export function RecordsActionsMenu<Row extends object>({
   const inline = actions[0]
   const first = folded ? 0 : 1
   const menu = actions.slice(first)
+  // A lone action needs the menu only once its button folds, or for a Select that applies at any width.
+  const menuFolds = actions.length <= 1 && (!select || select.narrow)
   // A narrow-only Select leaves with the fold, or with this menu's button.
   const offersSelect =
     select && !selecting && (!select.narrow || folded || !inline)
@@ -141,16 +143,13 @@ export function RecordsActionsMenu<Row extends object>({
                   render={
                     <IconButton
                       {...busy}
-                      {...(select && survivor)}
+                      // A wide table's focus goes to its own Select page instead.
+                      {...(select && !select.narrow && survivor)}
                       aria-label={MORE}
                       emphasis='subtler'
                       aria-busy={running?.menu || undefined}
-                      // A lone action needs the menu only once its button folds.
-                      className={
-                        actions.length <= 1 && (!select || select.narrow)
-                          ? NARROW_ONLY
-                          : undefined
-                      }
+                      data-slot='records-actions-menu'
+                      className={menuFolds ? NARROW_ONLY : undefined}
                     >
                       <DotsThreeIcon
                         weight='bold'

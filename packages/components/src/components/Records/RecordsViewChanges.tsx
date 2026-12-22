@@ -1,13 +1,13 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { type RefObject, useRef, useState } from 'react'
 
 import { cn } from '@oztix/roadie-core/utils'
 
 import { Button } from '../Button'
 import { RecordsViewName, useRun } from './RecordsViewDialogs'
-import { useRecordsData } from './context'
-import { useKeepFocusOnLeave } from './useBulkActions'
+import { useRecordsData, useRecordsStable } from './context'
+import { firstSurvivor, useKeepFocusOnLeave } from './useBulkActions'
 import { type RecordsViewHandlers, asNewView } from './viewHandlers'
 
 export type RecordsViewChangesProps = Pick<
@@ -25,16 +25,50 @@ const VIEW_FIRST = ['view', 'selection', 'rows'] as const
  * handler, and Reset goes back to the `baseline`.
  */
 export function RecordsViewChanges(props: RecordsViewChangesProps) {
-  const { modified } = useRecordsData()
-  return modified && <Strip {...props} />
+  const { modified, view } = useRecordsData()
+  const { scope } = useRecordsStable()
+  const saveAsRef = useRef<HTMLButtonElement>(null)
+  const [naming, setNaming] = useState(false)
+  const { onSaveAs } = props
+  return (
+    <>
+      {modified && (
+        <Strip
+          {...props}
+          saveAsRef={saveAsRef}
+          onName={() => setNaming(true)}
+        />
+      )}
+      {/* Out here, as the strip goes once the app opens the new view. */}
+      {naming && onSaveAs && (
+        <RecordsViewName
+          kind='save-as'
+          initialName=''
+          finalFocus={() =>
+            saveAsRef.current ?? firstSurvivor(scope, VIEW_FIRST) ?? null
+          }
+          onClose={() => setNaming(false)}
+          onSubmit={(name) => onSaveAs(asNewView(view, name))}
+        />
+      )}
+    </>
+  )
 }
 RecordsViewChanges.displayName = 'Records.ViewChanges'
 
-function Strip({ onSave, onSaveAs, className }: RecordsViewChangesProps) {
+function Strip({
+  onSave,
+  onSaveAs,
+  className,
+  saveAsRef,
+  onName
+}: RecordsViewChangesProps & {
+  saveAsRef: RefObject<HTMLButtonElement | null>
+  /** Save as new was pressed, so ask for a name. */
+  onName: () => void
+}) {
   const { baseline, view, resetView } = useRecordsData()
   const ref = useRef<HTMLDivElement>(null)
-  const saveAsRef = useRef<HTMLButtonElement>(null)
-  const [naming, setNaming] = useState(false)
   const { pending, error, setError, run } = useRun(
     'The view wasn’t saved. Try again.'
   )
@@ -80,7 +114,7 @@ function Strip({ onSave, onSaveAs, className }: RecordsViewChangesProps) {
             disabled={pending}
             onClick={() => {
               setError(null)
-              setNaming(true)
+              onName()
             }}
           >
             Save as new
@@ -101,15 +135,6 @@ function Strip({ onSave, onSaveAs, className }: RecordsViewChangesProps) {
           </Button>
         )}
       </div>
-      {naming && onSaveAs && (
-        <RecordsViewName
-          kind='save-as'
-          initialName=''
-          finalFocus={saveAsRef}
-          onClose={() => setNaming(false)}
-          onSubmit={(name) => onSaveAs(asNewView(view, name))}
-        />
-      )}
     </div>
   )
 }

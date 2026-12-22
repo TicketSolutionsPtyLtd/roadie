@@ -133,7 +133,13 @@ function StandardControls<Row extends object>({
           // With only Select in it, the menu has nothing to offer until Select mode ends.
           actions.length === 0
             ? 'peer-data-[slot=records-select]/select:hidden'
-            : GIVES_WAY
+            : GIVES_WAY,
+          actions.length === 1 &&
+            'peer-data-[slot=records-select]/select:*:data-[slot=records-actions-menu]:hidden',
+          // Empty above the fold, it would still take a gap.
+          actions.length === 0 &&
+            mode === 'narrow' &&
+            '@min-[40rem]/records-header:hidden'
         )}
       />
       <RecordsViewChanges
@@ -161,7 +167,8 @@ function Selecting({
   useLayoutEffect(() => {
     if (was.current === selecting) return
     was.current = selecting
-    if (selecting) return
+    // A wide table's checkboxes stay, so there's no focus to rescue.
+    if (selecting || narrow) return
     const active = document.activeElement
     if (active === null || active === document.body || hiddenByStyle(active))
       findSurvivor(scope, 'selection')?.focus()

@@ -20,6 +20,7 @@ import {
 import type { RecordView } from '@oztix/roadie-core/records'
 
 import roadieCss from '../../../vitest.browser.css?inline'
+import { RecordGrid } from '../RecordGrid'
 import { RecordTable, tableColumns } from '../RecordTable'
 import {
   type TestShow,
@@ -105,6 +106,21 @@ function Shows({
     />
   )
 }
+
+/** A table whose app decides which saved view is open. */
+const Opened = ({
+  baseline,
+  ...viewActions
+}: RecordsViewHandlers & { baseline?: RecordView }) => (
+  <RecordTable
+    caption='Shows'
+    data={testShows(20)}
+    fields={showFields}
+    columns={columns}
+    baseline={baseline}
+    viewActions={viewActions}
+  />
+)
 
 const strip = () => screen.queryByRole('group', { name: 'Unsaved changes' })
 const inStrip = (name: string) => within(strip()!).getByRole('button', { name })
@@ -197,6 +213,68 @@ describe('Select in the standard header’s menu', TIMEOUT, () => {
     await screen.findByRole('menuitem', { name: 'Print door list' })
     expect(screen.queryByRole('menuitem', { name: 'Select' })).toBeNull()
   })
+
+  it('keeps no empty menu in Select mode beside a wide grid’s one action', async () => {
+    render(
+      <RecordGrid
+        caption='Shows'
+        data={testShows(20)}
+        fields={showFields}
+        card={{ title: 'show' }}
+        bulkActions={[{ label: 'Export', onAction: () => {} }]}
+        actions={[{ label: 'Export CSV', onAction: () => {} }]}
+      />
+    )
+    await startSelecting(userEvent)
+    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeVisible()
+    expect(actionsMenu()).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await expect.poll(() => document.activeElement).toBe(actionsMenu())
+  })
+
+  it('returns focus to Select page as a wide table’s selection clears', async () => {
+    render(<Shows view={upcoming} />)
+    const all = screen.getByRole('checkbox', { name: 'Select page' })
+    await userEvent.click(all)
+    await screen.findByRole('toolbar', { name: 'Bulk actions' })
+    screen.getByRole('button', { name: 'Export' }).focus()
+    await userEvent.keyboard('{Escape}')
+    await expect
+      .poll(() => screen.queryByRole('toolbar', { name: 'Bulk actions' }))
+      .toBeNull()
+    expect(document.activeElement).toBe(
+      screen.getByRole('checkbox', { name: 'Select page' })
+    )
+  })
+
+  it('moves no focus as a wide table’s last pick clears without it', async () => {
+    render(<Shows view={upcoming} />)
+    const [, first] = screen.getAllByRole('checkbox')
+    await userEvent.click(first!)
+    await screen.findByRole('toolbar', { name: 'Bulk actions' })
+    first!.blur()
+    // A click that takes no focus, as Safari's on a button.
+    first!.click()
+    await expect
+      .poll(() => screen.queryByRole('toolbar', { name: 'Bulk actions' }))
+      .toBeNull()
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  it('ends a wide table’s row at View with no actions to show', async () => {
+    render(
+      <RecordTable
+        caption='Shows'
+        data={testShows(20)}
+        fields={showFields}
+        columns={columns}
+        bulkActions={[{ label: 'Export', onAction: () => {} }]}
+      />
+    )
+    await expect
+      .poll(() => rect(header()).right - rect(viewButton()).right)
+      .toBeLessThan(1)
+  })
 })
 
 describe('Records.ViewChanges', TIMEOUT, () => {
@@ -257,6 +335,16 @@ describe('Records.ViewChanges', TIMEOUT, () => {
       ])
     await expect.poll(() => screen.queryByRole('dialog')).toBeNull()
     await expect.poll(() => document.activeElement).toBe(inStrip('Save as new'))
+  })
+
+  it('hands focus to View once the app opens the new view', async () => {
+    render(<Shows />)
+    await userEvent.click(inStrip('Save as new'))
+    await userEvent.fill(await nameField('Save as new view'), 'Perth shows')
+    await userEvent.keyboard('{Enter}')
+    await expect.poll(() => screen.queryByRole('dialog')).toBeNull()
+    expect(strip()).toBeNull()
+    await expect.poll(() => document.activeElement).toBe(viewButton())
   })
 
   it('leaves out Save for a view people can’t change', async () => {
@@ -340,6 +428,71 @@ describe('Records.View’s Manage section', TIMEOUT, () => {
     await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull()
     await expect.poll(() => screen.queryByRole('dialog')).toBeNull()
     expect(onDelete.mock.calls).toEqual([[upcoming], [upcoming]])
+    await expect.poll(() => document.activeElement).toBe(viewButton())
+  })
+
+  it.each(['Rename', 'Delete'])(
+    '%s acts on the view it opened for, though the app opens another',
+    async (action) => {
+      const handler = vi.fn()
+      const props = { onRename: handler, onDelete: handler }
+      const { rerender } = render(<Opened baseline={upcoming} {...props} />)
+      await manage(action)
+      const dialog = await screen.findByRole(
+        action === 'Rename' ? 'dialog' : 'alertdialog',
+        { name: action === 'Rename' ? 'Rename view' : 'Delete Upcoming?' }
+      )
+      const past = { ...upcoming, id: 'past', name: 'Past' }
+      rerender(<Opened baseline={past} {...props} />)
+      await userEvent.click(
+        within(dialog).getByRole('button', {
+          name: action === 'Rename' ? 'Rename' : 'Delete view'
+        })
+      )
+      await expect.poll(() => handler.mock.calls).toEqual([[upcoming]])
+    }
+  )
+
+  it.each([
+    ['Rename', 'onRename', () => Promise.reject(new Error('Name taken'))],
+    [
+      'Duplicate',
+      'onDuplicate',
+      () => {
+        throw new Error('Name taken')
+      }
+    ]
+  ] as const)(
+    '%s keeps its dialog open with the message when it fails',
+    async (action, handler, fail) => {
+      render(<Shows {...{ [handler]: fail }} />)
+      await manage(action)
+      const name = await nameField(`${action} view`)
+      await userEvent.fill(name, 'Past')
+      await userEvent.keyboard('{Enter}')
+      await expect.poll(() => name.getAttribute('aria-invalid')).toBe('true')
+      expect(screen.getByText('Name taken')).toBeVisible()
+      expect(name).toHaveValue('Past')
+    }
+  )
+
+  it('closes after deleting the last saved view', async () => {
+    function LastView() {
+      const [baseline, setBaseline] = useState<RecordView | undefined>(upcoming)
+      return (
+        <Opened
+          baseline={baseline}
+          onDelete={async () => setBaseline(undefined)}
+        />
+      )
+    }
+    render(<LastView />)
+    await manage('Delete')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Delete view' })
+    )
+    await expect.poll(() => screen.queryByRole('alertdialog')).toBeNull()
+    await expect.poll(() => screen.queryByRole('dialog')).toBeNull()
     await expect.poll(() => document.activeElement).toBe(viewButton())
   })
 

@@ -143,7 +143,6 @@ describe('Layout switcher', { timeout: 15_000 }, () => {
       within(panel)
         .getAllByRole('heading')
         .map((heading) => heading.textContent)
-
         // After the drawer's own title.
         .slice(1, 3)
     ).toEqual(['Layout', 'Sort'])

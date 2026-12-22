@@ -18,6 +18,9 @@ import { Drawer } from '../Drawer'
 import { Field } from '../Field'
 import { attempt } from './RecordsConfirm'
 
+/** Where focus goes as a dialog closes: a ref, or a function read then. */
+type FinalFocus = RefObject<HTMLElement | null> | (() => HTMLElement | null)
+
 export type ViewDialog = 'save-as' | 'rename' | 'duplicate' | 'delete'
 
 const COPY = {
@@ -85,7 +88,7 @@ type SurfaceProps = {
   body?: ReactNode
   actions: ReactNode
   initialFocus?: () => HTMLElement | null
-  finalFocus: RefObject<HTMLElement | null>
+  finalFocus: FinalFocus
   onClose: () => void
 }
 
@@ -166,7 +169,7 @@ function ViewSurface({
 export type RecordsViewNameProps = {
   kind: Exclude<ViewDialog, 'delete'>
   initialName: string
-  finalFocus: RefObject<HTMLElement | null>
+  finalFocus: FinalFocus
   onClose: () => void
   onSubmit: (name: string) => void | Promise<unknown>
 }
@@ -245,7 +248,7 @@ export function RecordsViewName({
 
 export type RecordsViewDeleteProps = {
   name: string
-  finalFocus: RefObject<HTMLElement | null>
+  finalFocus: FinalFocus
   onClose: () => void
   onConfirm: () => void | Promise<unknown>
 }

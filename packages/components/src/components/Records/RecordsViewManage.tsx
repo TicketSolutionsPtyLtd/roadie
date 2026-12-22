@@ -10,6 +10,8 @@ import {
   TrashIcon
 } from '@phosphor-icons/react'
 
+import type { RecordView } from '@oztix/roadie-core/records'
+
 import { Button } from '../Button'
 import {
   RecordsViewDelete,
@@ -53,17 +55,23 @@ export function RecordsViewManage({
 }) {
   const { baseline, view } = useRecordsData()
   const headingId = useId()
-  const [dialog, setDialog] = useState<ViewDialog | null>(null)
+  // With the view it opened for, as the app can open another meanwhile.
+  const [dialog, setDialog] = useState<{
+    kind: ViewDialog
+    of: RecordView | undefined
+  } | null>(null)
+  const kind = dialog?.kind
+  const of = dialog?.of
   const [left, setLeft] = useState(false)
   const openedBy = useRef<HTMLElement>(null)
   const { pending, error, setError, run } = useRun(
     'The view wasn’t set as the default. Try again.'
   )
-  const open = (kind: ViewDialog) => ({
+  const opens = (next: ViewDialog) => ({
     onClick: (event: { currentTarget: HTMLElement }) => {
       openedBy.current = event.currentTarget
       setError(null)
-      setDialog(kind)
+      setDialog({ kind: next, of: baseline })
     }
   })
   const leaving = async (work: void | Promise<unknown>) => {
@@ -87,19 +95,19 @@ export function RecordsViewManage({
       </h3>
       <div className='flex flex-wrap gap-2'>
         {!baseline && onSaveAs && (
-          <Button size='sm' {...open('save-as')}>
+          <Button size='sm' {...opens('save-as')}>
             <FloppyDiskIcon weight='bold' className='size-4' aria-hidden />
             Save as new
           </Button>
         )}
         {baseline && onRename && (
-          <Button size='sm' disabled={pending} {...open('rename')}>
+          <Button size='sm' disabled={pending} {...opens('rename')}>
             <PencilSimpleIcon weight='bold' className='size-4' aria-hidden />
             Rename
           </Button>
         )}
         {baseline && onDuplicate && (
-          <Button size='sm' disabled={pending} {...open('duplicate')}>
+          <Button size='sm' disabled={pending} {...opens('duplicate')}>
             <CopyIcon weight='bold' className='size-4' aria-hidden />
             Duplicate
           </Button>
@@ -119,7 +127,7 @@ export function RecordsViewManage({
             size='sm'
             intent='danger'
             disabled={pending}
-            {...open('delete')}
+            {...opens('delete')}
           >
             <TrashIcon weight='bold' className='size-4' aria-hidden />
             Delete
@@ -131,7 +139,7 @@ export function RecordsViewManage({
           {error}
         </p>
       )}
-      {dialog === 'save-as' && onSaveAs && (
+      {kind === 'save-as' && onSaveAs && (
         <RecordsViewName
           {...shared}
           kind='save-as'
@@ -139,27 +147,27 @@ export function RecordsViewManage({
           onSubmit={(name) => leaving(onSaveAs(asNewView(view, name)))}
         />
       )}
-      {dialog === 'rename' && onRename && baseline && (
+      {kind === 'rename' && onRename && of && (
         <RecordsViewName
           {...shared}
           kind='rename'
-          initialName={baseline.name ?? ''}
-          onSubmit={(name) => onRename({ ...baseline, name })}
+          initialName={of.name ?? ''}
+          onSubmit={(name) => onRename({ ...of, name })}
         />
       )}
-      {dialog === 'duplicate' && onDuplicate && baseline && (
+      {kind === 'duplicate' && onDuplicate && of && (
         <RecordsViewName
           {...shared}
           kind='duplicate'
-          initialName={`${viewName(baseline)} copy`}
-          onSubmit={(name) => leaving(onDuplicate(asNewView(baseline, name)))}
+          initialName={`${viewName(of)} copy`}
+          onSubmit={(name) => leaving(onDuplicate(asNewView(of, name)))}
         />
       )}
-      {dialog === 'delete' && onDelete && baseline && (
+      {kind === 'delete' && onDelete && of && (
         <RecordsViewDelete
           {...shared}
-          name={viewName(baseline)}
-          onConfirm={() => leaving(onDelete(baseline))}
+          name={viewName(of)}
+          onConfirm={() => leaving(onDelete(of))}
         />
       )}
     </section>

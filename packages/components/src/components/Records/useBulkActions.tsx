@@ -33,6 +33,18 @@ export const findSurvivor = (
     )
   ].find((survivor) => !hiddenByStyle(survivor))
 
+/** The first of `kinds` with one shown. */
+export function firstSurvivor(
+  scope: string,
+  kinds: readonly Survivor[],
+  from?: Document
+) {
+  for (const kind of kinds) {
+    const survivor = findSurvivor(scope, kind, from)
+    if (survivor) return survivor
+  }
+}
+
 const SELECTION_THEN_ROWS: readonly Survivor[] = ['selection', 'rows']
 
 /** Hands focus to the first of `kinds` that shows, Select and then the rows by default, when an element holding it unmounts, such as a record's checkbox leaving Select mode. */
@@ -45,11 +57,9 @@ export function useKeepFocusOnLeave(
     const element = ref.current
     return () => {
       if (!element?.contains(document.activeElement)) return
-      const from = element.ownerDocument
-      for (const kind of kinds) {
-        const survivor = findSurvivor(scope, kind, from)
-        if (survivor) return survivor.focus({ preventScroll: true })
-      }
+      firstSurvivor(scope, kinds, element.ownerDocument)?.focus({
+        preventScroll: true
+      })
     }
   }, [ref, scope, kinds])
 }
@@ -93,8 +103,7 @@ export function useBulkActions({
   // The bar unmounts once the selection clears, taking any focus it held
   // with it. Land focus on something that survives, so it doesn't fall to <body>.
   // By scope, not by ancestor: under a Provider the parts sit apart.
-  const focusSurvivor = () =>
-    (findSurvivor(scope, 'selection') ?? findSurvivor(scope, 'rows'))?.focus()
+  const focusSurvivor = () => firstSurvivor(scope, SELECTION_THEN_ROWS)?.focus()
   // A bar the selection clears in render, such as a new search, unmounts with
   // focus inside; this runs before its nodes leave.
   const latestFocus = useRef(focusSurvivor)
