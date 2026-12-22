@@ -569,6 +569,33 @@ describe('Records.Options', { timeout: 15_000 }, () => {
     expect(preload).toHaveBeenCalledTimes(2)
   })
 
+  it('never preloads the settings of a layout with nothing to set', async () => {
+    const table = tableLayout(showColumns)
+    const unused = vi.fn()
+    const used = vi.fn()
+    const layouts = [
+      {
+        ...table,
+        Settings: Object.assign(() => null, {
+          preload: unused,
+          applies: () => false
+        })
+      },
+      {
+        ...table,
+        type: 'grid' as const,
+        Settings: Object.assign(() => null, { preload: used })
+      }
+    ]
+    render(
+      <ShowRecords data={testShows(5)} layouts={layouts}>
+        <Records.Header />
+      </ShowRecords>
+    )
+    await waitFor(() => expect(used).toHaveBeenCalled())
+    expect(unused).not.toHaveBeenCalled()
+  })
+
   it("says why the last shown column can't hide", async () => {
     const unpinned = [column.field('city'), column.field('sold')]
     render(

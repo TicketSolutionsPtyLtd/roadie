@@ -621,7 +621,7 @@ function Configured() {
 render(<Configured />)
 ```
 
-The button and panel are named "Configure table" for the table. A layout adds its own settings under the sort with a `Settings` component in its definition, as `tableLayout` does for the columns. A lazy one can carry a `preload` function, which is called once the page is idle or the button is reached.
+The button and panel are named "Configure table" for the table. A layout adds its own settings under the sort with a `Settings` component in its definition, as `tableLayout` does for the columns. A lazy one can carry a `preload` function, which is called once the page is idle or the button is reached. One with nothing to set for some records can carry an `applies` function, which gets the layout's `config`, the records' `fields`, and whether they load by `range`. When it returns false, the settings are left out and never preload.
 
 #### View drawer
 
