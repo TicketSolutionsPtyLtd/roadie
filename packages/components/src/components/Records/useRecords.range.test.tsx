@@ -222,6 +222,8 @@ describe('useRecords range mode', () => {
         ...new Intl.DateTimeFormat().resolvedOptions(),
         timeZone: 'Australia/Perth'
       })
+      // The zone is read again only when the offset moves.
+      vi.spyOn(Date.prototype, 'getTimezoneOffset').mockReturnValue(-480)
       const container = document.createElement('div')
       container.innerHTML = renderToString(<Probe />)
       render(<Probe />, { container, hydrate: true })
