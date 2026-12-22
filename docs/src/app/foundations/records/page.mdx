@@ -521,6 +521,10 @@ paged list takes its `rows` as `data` and the rest as props of the same name.
 | `rowCountExact` | `false` when the index stops counting, such as at 10,000. Counts then read "10,000+", and paging stops at the last page the index can return. |
 | `totals`        | Totals over every match, as `values` by field key, for the totals row.                                                                        |
 
+Leave out a key you have no value for. The schema rejects `null`, which some
+serializers write by default, and a list reads a `null` `rowCountExact` as a
+count that stopped early.
+
 Three JSON Schemas, draft 07, ship as files under `@oztix/roadie-core/records`:
 `records-request.schema.json`, `records-response.schema.json`, and
 `record-view.schema.json` for a stored view. The view's is generated from the
