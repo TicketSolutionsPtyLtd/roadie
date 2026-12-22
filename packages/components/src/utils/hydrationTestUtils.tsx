@@ -159,10 +159,10 @@ function Hydrated(props: { children: ReactNode; onHydrated: () => void }) {
 
 /**
  * Hydrates `ui` over its server `html` and resolves each slot with a box that
- * moved or resized by 1px or more, or was seen and removed with no sibling left in
- * exactly its box, and each error React
- * reported. With an `allowance`, resolves only what goes past it, or a line
- * asking to lower it once the shift falls well under it.
+ * moved or resized by 1px or more, or was seen and removed with no sibling
+ * left in exactly its box, and each error React reported. With an `allowance`,
+ * resolves only what goes past it, or a line asking to lower it once the shift
+ * falls well under it.
  */
 export async function hydrationShift(
   html: string,

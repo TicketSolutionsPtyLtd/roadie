@@ -132,7 +132,7 @@ type CalendarBaseProps = Omit<
   onViewChange?: (view: 'month' | 'week') => void
   /**
    * The views the reader can switch between. With both, a "Week" and
-   * "Month" toggle group sits beside the title, or above several months,
+   * "Month" toggle group sits beside the arrows at the end of the header,
    * showing only its icons where the calendar is narrow. A `defaultView`
    * outside the list gives way to its first view. Paged only.
    */
@@ -656,8 +656,8 @@ export function Calendar(props: CalendarProps) {
       ((heard.view !== view && toggledView === view) ||
         (chosenMonth &&
           heard.month !== shownMonthKey &&
-          // The focused day's own label says the month.
-          !(keyedTo && isVisible(keyedTo))))
+          // The focused day's own label says the month, unless focus left first.
+          !(keyedTo && keyedTo === pendingFocus?.date && isVisible(keyedTo))))
     )
       messages.push(
         weekView
