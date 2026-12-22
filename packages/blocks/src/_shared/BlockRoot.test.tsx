@@ -121,6 +121,28 @@ describe('BlockRoot', () => {
     )
   })
 
+  it('reports a middle click on a link, which opens it in a new tab', async () => {
+    const onBlockEvent = vi.fn()
+    render(
+      <BlocksProvider onBlockEvent={onBlockEvent}>
+        <Block />
+      </BlocksProvider>
+    )
+    const link = screen.getByRole('link', { name: 'Talk to us' })
+
+    await userEvent.pointer({ keys: '[MouseRight]', target: link })
+    await userEvent.pointer({
+      keys: '[MouseMiddle]',
+      target: screen.getByRole('button', { name: 'Play video' })
+    })
+    expect(onBlockEvent).not.toHaveBeenCalled()
+
+    await userEvent.pointer({ keys: '[MouseMiddle]', target: link })
+    expect(onBlockEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ action: 'click', label: 'Talk to us' })
+    )
+  })
+
   it('ignores clicks that land on nothing interactive', async () => {
     const onBlockEvent = vi.fn()
     render(

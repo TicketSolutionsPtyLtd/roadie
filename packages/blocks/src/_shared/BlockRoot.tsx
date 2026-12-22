@@ -91,9 +91,9 @@ export function BlockRoot({
     }
   }, [tracking])
 
-  const handleClick = (clicked: MouseEvent<HTMLElement>) => {
+  const report = (clicked: MouseEvent<HTMLElement>, controls: string) => {
     if (!onBlockEvent || !(clicked.target instanceof Element)) return
-    const control = clicked.target.closest('a, button')
+    const control = clicked.target.closest(controls)
     if (!control || !clicked.currentTarget.contains(control)) return
     const label =
       control.getAttribute('aria-label') || control.textContent?.trim()
@@ -113,7 +113,12 @@ export function BlockRoot({
       data-position={position}
       data-intent={intent}
       className={cn('@container', intentClass(intent), className)}
-      onClick={handleClick}
+      onClick={(clicked) => report(clicked, 'a, button')}
+      // A middle click opens a link in a new tab and fires no click. The
+      // right button fires this too, but only opens a menu.
+      onAuxClick={(clicked) => {
+        if (clicked.button === 1) report(clicked, 'a[href]')
+      }}
       {...props}
     >
       {children}
