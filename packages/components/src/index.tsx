@@ -620,6 +620,8 @@ export {
   type RecordsOptionsProps,
   type RecordsViewProps,
   type RecordsRange,
+  type RecordLabelResolver,
+  type RecordOptionLoader,
   type RecordsRangeResult,
   type RecordsResolvedTotals,
   type RecordsSelectProps,
