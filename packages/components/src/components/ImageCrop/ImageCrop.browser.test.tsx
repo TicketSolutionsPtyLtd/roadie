@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import {
   afterAll,
   afterEach,
@@ -6,6 +6,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi
 } from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
@@ -731,17 +732,24 @@ describe('ImageCrop gestures that overlap', () => {
     )
   }
 
+  // The wheel's settle runs on a stopped clock, so a slow machine can't end it
+  // before the gesture that follows.
+  function stopTimers() {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    onTestFinished(() => void vi.useRealTimers())
+  }
+  const pastSettle = () => act(() => vi.advanceTimersByTime(300))
+
   it('folds a settling wheel zoom into the drag that follows, reporting once', async () => {
     const { stage, onValueChange, last } = await renderCrop()
     stage.focus()
+    stopTimers()
     wheel(stage)
     const touch = fingers(stage)
     touch.down(1, 0, 0)
     touch.move(1, 20, 0)
     // Long past the wheel's settle time, with the finger still down.
-    // Nothing happens to wait on: the wheel's 150ms settle must pass unreported.
-    // eslint-disable-next-line roadie/no-fixed-sleep
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    pastSettle()
     expect(onValueChange).toHaveBeenCalledTimes(1)
     touch.up(1, 20, 0)
     expect(onValueChange).toHaveBeenCalledTimes(2)
@@ -751,14 +759,13 @@ describe('ImageCrop gestures that overlap', () => {
   it('lets the slider win over a wheel zoom still settling', async () => {
     const { stage, onValueChange, last } = await renderCrop()
     stage.focus()
+    stopTimers()
     wheel(stage)
     const slider = screen.getByRole('slider', { name: 'Zoom' })
     slider.focus()
     await userEvent.keyboard('{End}')
     const zoom = last().zoom
-    // Nothing happens to wait on: the wheel's 150ms settle must pass unreported.
-    // eslint-disable-next-line roadie/no-fixed-sleep
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    pastSettle()
     expect(onValueChange).toHaveBeenCalledTimes(2)
     expect(last().zoom).toBe(zoom)
   })
@@ -766,13 +773,12 @@ describe('ImageCrop gestures that overlap', () => {
   it('lets a dial key win over a wheel zoom still settling', async () => {
     const { stage, onValueChange, last } = await renderCrop()
     stage.focus()
+    stopTimers()
     wheel(stage)
     screen.getByRole('slider', { name: 'Straighten' }).focus()
     await userEvent.keyboard('{ArrowRight}')
     expect(last().rotation).toBe(1)
-    // Nothing happens to wait on: the wheel's 150ms settle must pass unreported.
-    // eslint-disable-next-line roadie/no-fixed-sleep
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    pastSettle()
     expect(onValueChange).toHaveBeenCalledTimes(2)
     expect(last().rotation).toBe(1)
   })
