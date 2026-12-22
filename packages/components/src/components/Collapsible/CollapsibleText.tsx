@@ -7,6 +7,7 @@ import {
   type RefObject,
   isValidElement,
   useCallback,
+  useEffectEvent,
   useId,
   useRef,
   useState
@@ -139,7 +140,7 @@ export function CollapsibleText({
       setMoreWidth(triggerRef.current.offsetWidth)
   }, [overflowing, open, moreLabel])
 
-  useIsomorphicLayoutEffect(() => {
+  const animateOpen = useEffectEvent(() => {
     const element = contentRef.current
     if (!mounted.current || !element) {
       mounted.current = true
@@ -164,9 +165,9 @@ export function CollapsibleText({
       animating,
       measure
     )
-    // Only a change of `open` animates.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  })
+  // Only a change of `open` animates.
+  useIsomorphicLayoutEffect(() => animateOpen(), [open])
 
   // A block <div> only when render is a known block element; anything opaque
   // gets a <span>, which is valid inside a <p> as well as a <div>.

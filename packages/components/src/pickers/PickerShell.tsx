@@ -72,6 +72,10 @@ export type PickerLabelOptions = {
   valueText?: string
 }
 
+const join = (...ids: (string | false | undefined)[]) =>
+  ids.filter(Boolean).join(' ')
+const withComma = (text: string, more: unknown) => (more ? `${text},` : text)
+
 /**
  * Names a picker's calendar button and popup after the picker's own label, so
  * two pickers side by side stay apart: "Choose date, Fri 27 Nov 2026, Doors".
@@ -91,9 +95,6 @@ export function usePickerLabels({
   const actionValueId = `${id}-action-value`
   const labelSource =
     ariaLabelledBy ?? (ariaLabel ? ownLabelId : field.labelId || undefined)
-  const join = (...ids: (string | false | undefined)[]) =>
-    ids.filter(Boolean).join(' ')
-  const withComma = (text: string, more: unknown) => (more ? `${text},` : text)
 
   return {
     labelSource,

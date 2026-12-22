@@ -27,11 +27,12 @@ export function FileUploadPageDrop({ accept }: { accept?: string }) {
   const onDrop = useEffectEvent((files: File[]) => take(files))
   useEffect(() => {
     if (disabled) return
-    if (++owners > 1 && isDev())
+    owners += 1
+    if (owners > 1 && isDev())
       console.warn('Roadie: only one FileUpload on a page can have pageDrop.')
     const cleanup = filePageTarget({ onDragChange: setTypes, onDrop })
     return () => {
-      owners--
+      owners -= 1
       cleanup()
       setTypes(null)
     }

@@ -19,7 +19,6 @@ const MODULE_OPTED_OUT =
   "'use no memo' at the top of the file, which turns the compiler off for all of it"
 
 const OPTED_OUT = "'use no memo', on purpose: "
-const HOISTED = 'Compiler todo: a function referenced above its declaration'
 const VIRTUAL =
   "TanStack Virtual's useVirtualizer returns functions that can't be memoised safely"
 
@@ -29,22 +28,9 @@ const SKIPS = {
   'components/src/components/Calendar/swipe.ts#useSwipeToTurn':
     '??= and ++ on variables its gesture closures share',
   'components/src/components/Carousel/CarouselRoot.tsx#CarouselRoot': `${OPTED_OUT}it memoises its boundary values by hand`,
-  'components/src/components/Collapsible/CollapsibleText.tsx#CollapsibleText':
-    'A react-hooks/exhaustive-deps disable turns the compiler off for it',
-  'components/src/components/CommandPalette/CommandPaletteRoot.tsx#CommandPaletteRoot':
-    HOISTED,
-  'components/src/components/FileUpload/FileUploadPageDrop.tsx#FileUploadPageDrop':
-    '++ and -- on a module variable',
-  'components/src/components/FileUpload/FileUploadRoot.tsx#FileUploadRoot':
-    HOISTED,
-  'components/src/components/ImageCrop/ImageCropStage.tsx#ImageCropStage':
-    '`delete` through an optional chain',
   'components/src/components/Link/RoadieRoutedLink.tsx#RoadieRoutedLink': `${OPTED_OUT}a cache per branch outweighs this small adapter`,
   'components/src/components/Pane/PaneRoot.tsx#PaneRoot': `${OPTED_OUT}it memoises its boundary values by hand`,
   'components/src/components/Records/rowWindow.ts#useRowWindow': VIRTUAL,
-  'components/src/pickers/PickerShell.tsx#usePickerLabels':
-    'Compiler invariant: "Expected temporaries to be promoted to named identifiers"',
-  'components/src/utils/virtualList.tsx#useVirtualListRoot': HOISTED,
   'components/src/utils/virtualRows.tsx#VirtualRows': VIRTUAL,
   'charts/src/plot/ChartPlot.tsx#ChartPlot':
     'Passes a ref to a function during render',
