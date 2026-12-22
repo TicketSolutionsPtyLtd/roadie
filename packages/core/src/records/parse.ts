@@ -1015,8 +1015,9 @@ function valueCandidates(
  * Reads identifiers (a field's `match`, offered as exact), `field:value`,
  * `<field> <value>`, `<field> is <value>` and `<field> contains <value>`, field names, option
  * and status values, booleans by name, and date phrases for each date field.
- * A number field's `field:value` takes `100`, `>100`, `<100`, `!=100`,
- * `100-500`, `over 100`, `under 100` or `100 and 500`, with `$` and thousands
+ * A number field's `field:value` takes `100`, `>100`, `>=100`, `<100`,
+ * `<=100`, `!=100`, `100-500`, `over 100`, `under 100`, `at least 100`,
+ * `100+`, `at most 100`, `up to 100` or `100 and 500`, with `$` and thousands
  * commas allowed; `<field> > 100`, `<field> more than 100`,
  * `<field> between 100 and 500` and `<field> 100-500` read the same. Negation reads as the
  * opposite filter: a `-` before a value (not a number), `not`, `isn't`,

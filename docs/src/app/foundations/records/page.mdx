@@ -204,7 +204,7 @@ own. Page, scroll row, and selection are session state, never part of a view.
 | ------------- | ----------------------------------------- |
 | Text          | contains, not-contains, is, is-not        |
 | Option        | is, is-not, and has-all when multiple     |
-| Number, money | eq, neq, lt, gt, between                  |
+| Number, money | eq, neq, gt, gte, lt, lte, between        |
 | Date          | on, before, after, between, within        |
 | Boolean       | is-true, is-false                         |
 | Any           | is-set, is-not-set                        |
@@ -529,13 +529,15 @@ request or in its `query` and keep the same version, and the request schema
 accepts them there. A filter or a sort with a key the schema doesn't name is
 rejected, since it would change what matches.
 
-So is a filter operator the schema doesn't name, so a new operator, such as
-`near` for distance, always comes with a new version.
+A filter operator the schema doesn't name is rejected too. That's why a new
+operator, such as `near` for distance, always comes with a new version.
 
 Version 2 added `gte` and `lte`, at least and at most. Everything else means
 what it did in version 1. Every request sends the current version whatever its
 filters, so before an app upgrades, teach its server to accept version 2 and
-the two operators. A server can keep accepting version 1 beside it.
+the two operators. Keep accepting version 1 beside it, for pages still open on
+the old release. `toMeilisearch` and `toElasticsearch` read only the current
+version, so pass them a version 1 request as `{ ...request, version: 2 }`.
 
 On a .NET server, generate the models from the schema files with a tool such
 as NJsonSchema, or write them as records. ASP.NET Core reads the camel case
@@ -574,7 +576,7 @@ public sealed record RecordsSort(string Field, string Direction);
 app.MapPost("/api/events/search", async (
     RecordsRequest request, ClaimsPrincipal user, EventSearch search) =>
 {
-    if (request.Version != 2) return Results.BadRequest("Unsupported request version");
+    if (request.Version is not (1 or 2)) return Results.BadRequest("Unsupported request version");
     var permitted = search.PermissionFilter(user);
     var page = await search.RunAsync(request, permitted);
     return Results.Ok(new { rows = page.Rows, rowCount = page.Total, rowCountExact = page.Exact });

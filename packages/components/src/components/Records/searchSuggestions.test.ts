@@ -931,6 +931,8 @@ describe('valueText', () => {
     ],
     ['is', { field: 'name', operator: 'is', values: ['OZ-1'] }, 'OZ-1'],
     ['a number', { field: 'sold', operator: 'gt', value: 1500 }, '1500'],
+    ['at least', { field: 'sold', operator: 'gte', value: 1500 }, '1500'],
+    ['at most', { field: 'gross', operator: 'lte', value: 19.95 }, '19.95'],
     [
       'a range',
       { field: 'gross', operator: 'between', value: [20, 50] },
