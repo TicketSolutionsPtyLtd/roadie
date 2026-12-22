@@ -1,7 +1,8 @@
 /**
- * JSON Schemas for a stored view, a server request, and its response, generated from the
- * schemas `validateRecordView` uses, so a server in any language can check
- * or generate models from them. Draft-07, which most code generators read.
+ * JSON Schemas for a stored view, a server request, and its response, so a
+ * server in any language can check or generate models from them. The view's
+ * comes from the schema `validateRecordView` uses. Draft-07, which most code
+ * generators read.
  * Kept on its own subpath so the records model doesn't carry them.
  */
 import * as z from 'zod'

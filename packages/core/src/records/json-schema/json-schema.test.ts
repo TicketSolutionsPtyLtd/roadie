@@ -148,6 +148,9 @@ describe('recordsResponseJsonSchema', () => {
   it.each([
     ['no rows', { rowCount: 3 }],
     ['a row that is not an object', { rows: ['ev-1'] }],
+    ['null for a count it does not know', { rows: [], rowCount: null }],
+    ['null for an exact count', { rows: [], rowCountExact: null }],
+    ['null for no totals', { rows: [], totals: null }],
     ['a count below 0', { rows: [], rowCount: -1 }],
     ['part of a record as its count', { rows: [], rowCount: 1.5 }],
     ['totals to add up in the browser', { rows: [], totals: 'sum' }]

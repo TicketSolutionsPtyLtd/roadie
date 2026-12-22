@@ -211,7 +211,7 @@ export function recordsRequestSchema() {
 
 let responseSchema: ReturnType<typeof buildResponseSchema> | undefined
 
-// Loose, so a later release can add a key an older server never sends.
+// Loose, so a key a later release adds passes a check made with this one.
 function buildResponseSchema() {
   return z.looseObject({
     rows: z
