@@ -47,6 +47,8 @@ type Column = RecordGroup<object>
 type Changes = RecordGroupChanges
 /** A move the app hasn't confirmed, or confirmed before its row caught up. */
 type Move = { changes: Changes; row: object; pending: boolean }
+/** Each card's moves its row doesn't hold yet, oldest first. */
+type Moves = ReadonlyMap<string, readonly Move[]>
 
 // Sortable names a list by a string: here, the cell's column and lane keys.
 const cellValue = (column: Column, lane?: Column) =>
@@ -367,18 +369,21 @@ export function boardGroupFields(
 }
 
 /** The rows with moves applied. */
-function placeMoves(
-  rows: readonly Row[],
-  moves: ReadonlyMap<string, Move>
-): readonly Row[] {
+function placeMoves(rows: readonly Row[], moves: Moves): readonly Row[] {
   if (!moves.size) return rows
   return rows.map((record) => {
-    const move = moves.get(record.id)
-    // Once the app hands over a new row, it holds the record's real value.
-    if (!move || (!move.pending && move.row !== record.row)) return record
-    return { ...record, row: { ...record.row, ...move.changes } }
+    const shown = shownMoves(moves, record)
+    if (!shown.length) return record
+    return { ...record, row: { ...record.row, ...mergedChanges(shown) } }
   })
 }
+
+// Once the app hands over a new row, it holds the record's real value.
+const shownMoves = (moves: Moves, { id, row }: Row) =>
+  (moves.get(id) ?? []).filter((move) => move.pending || move.row === row)
+
+const mergedChanges = (moves: readonly Move[]): Changes =>
+  Object.assign({}, ...moves.map(({ changes }) => changes))
 
 /** Every option's group, then "No <field>" even when empty, so cards can move there. */
 function boardGroups(rows: readonly Row[], field: RecordsField): Column[] {
@@ -416,45 +421,55 @@ function useBoardMoves(
   onMove: BoardLayoutConfig['onMove'],
   titleOf: (record: Row) => string
 ) {
-  const [moves, setMoves] = useState<ReadonlyMap<string, Move>>(new Map())
+  const [moves, setMoves] = useState<Moves>(new Map())
   const [error, setError] = useState<string | null>(null)
   // A fresh object each time, so putting back the same card twice refocuses it.
   const [putBack, setPutBack] = useState<{ id: string } | null>(null)
-  const current = useRef(new Map<string, Move>())
+  // What `moves` holds, for a save that ends between renders.
+  const latest = useRef<Moves>(moves)
 
-  // A later move of the same card replaces this one, which then settles nothing.
-  const settle = (id: string, entry: Move, next?: Move) =>
-    setMoves((all) => {
-      if (all.get(id) !== entry) return all
-      const copy = new Map(all)
-      if (next) copy.set(id, next)
-      else copy.delete(id)
-      return copy
-    })
+  const hold = (id: string, held: readonly Move[]) => {
+    const next = new Map(latest.current)
+    if (held.length) next.set(id, held)
+    else next.delete(id)
+    latest.current = next
+    setMoves(next)
+  }
+
+  const saved = (id: string, entry: Move) => {
+    const held = latest.current.get(id) ?? []
+    const at = held.indexOf(entry)
+    if (at === -1) return
+    // It replaces the moves before it, which then settle nothing.
+    const changes = mergedChanges(held.slice(0, at + 1))
+    hold(id, [{ ...entry, changes, pending: false }, ...held.slice(at + 1)])
+  }
+
+  const rejected = (record: Row, entry: Move, caught: unknown) => {
+    const held = latest.current.get(record.id) ?? []
+    const at = held.indexOf(entry)
+    if (at === -1) return
+    // The card goes back to where the moves left put it.
+    hold(record.id, held.toSpliced(at, 1))
+    const later = mergedChanges(held.slice(at + 1))
+    // A later move covers this one, so nothing on screen changed.
+    if (Object.keys(entry.changes).every((key) => key in later)) return
+    setError(messageOf(caught, `${titleOf(record)} wasn’t moved. Try again.`))
+    setPutBack({ id: record.id })
+  }
 
   const move = async (record: Row, changes: Changes) => {
     if (!onMove) return
     setError(null)
-    // A move still shown, as the app hasn't handed over its row, stays under this one.
-    const prior = moves.get(record.id)
-    const shown = prior && (prior.pending || prior.row === record.row)
-    const entry: Move = {
-      changes: shown ? { ...prior.changes, ...changes } : changes,
-      row: record.row,
-      pending: true
-    }
-    current.current.set(record.id, entry)
-    setMoves((all) => new Map(all).set(record.id, entry))
+    const entry: Move = { changes, row: record.row, pending: true }
+    hold(record.id, [...shownMoves(latest.current, record), entry])
     try {
       await onMove(record.row as Record<string, unknown>, changes)
-      settle(record.id, entry, { ...entry, pending: false })
     } catch (caught) {
-      settle(record.id, entry)
-      if (current.current.get(record.id) !== entry) return
-      current.current.delete(record.id)
-      setError(messageOf(caught, `${titleOf(record)} wasn’t moved. Try again.`))
-      setPutBack({ id: record.id })
+      rejected(record, entry, caught)
+      return
     }
+    saved(record.id, entry)
   }
 
   return { moves, move, error, putBack }

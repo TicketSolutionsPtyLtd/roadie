@@ -488,6 +488,29 @@ describe('boardLayout with lanes in a browser', { timeout: 30_000 }, () => {
     )
   })
 
+  it('puts back only the column when its move rejects under a later move to another lane', async () => {
+    const user = userEvent.setup()
+    const saves: ((error: Error) => void)[] = []
+    render(
+      <Lanes onMove={() => new Promise((_, reject) => saves.push(reject))} />
+    )
+    await moveTo(user, 'Cancelled')
+    await expect
+      .poll(() => cellTitles('Brisbane', 'Cancelled'))
+      .toEqual(['Ocean Alley 1'])
+    await moveAcross(user, 'Melbourne', 'Cancelled')
+    await expect
+      .poll(() => cellTitles('Melbourne', 'Cancelled'))
+      .toEqual(['Ocean Alley 1'])
+    saves[0]!(new Error('Shows can’t be cancelled.'))
+    await expect
+      .poll(() => cellTitles('Melbourne', 'On sale'))
+      .toEqual(['Ocean Alley 1'])
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Shows can’t be cancelled.'
+    )
+  })
+
   it('moves a card into a collapsed lane from its Move menu, leaving the lane collapsed and saying where the card went', async () => {
     const user = userEvent.setup()
     const onMove = vi.fn<Move>()
