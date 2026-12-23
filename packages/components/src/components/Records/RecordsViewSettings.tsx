@@ -8,6 +8,7 @@ import { RecordsLayoutSettings } from './RecordsLayoutSettings'
 import { RecordsSortSettings } from './RecordsSortSettings'
 import { activeLayout, useRecordsData, useRecordsLayoutValue } from './context'
 import { whenIdle } from './idle'
+import type { AnyRecordLayout } from './layouts'
 import { sortableFields } from './sortOptions'
 
 /**
@@ -19,16 +20,22 @@ export function useViewSettings() {
   const records = useRecordsData()
   const { layouts } = useRecordsLayoutValue()
   const layout = activeLayout(layouts, records.view)
-  const Settings = layout?.Settings
+  const applies = ({ config, Settings }: AnyRecordLayout) =>
+    Settings?.applies?.({
+      config: config as never,
+      fields: records.fields,
+      range: Boolean(records.range)
+    }) ?? true
+  const Settings = layout && applies(layout) ? layout.Settings : undefined
   // Lazy layouts' settings load once the page is idle, or as the button is
   // reached, so the first open doesn't wait for them and the page's first
-  // load doesn't carry them. Every layout's, so a switch shows its settings
-  // at once. Once per mount: a layout built in render makes a new `preload`
-  // each time.
+  // load doesn't carry them. Every layout's that applies, so a switch shows its
+  // settings at once. Once per mount: a layout built in render makes a new
+  // `preload` each time.
   const preload = useRef(() => {})
   useEffect(() => {
     preload.current = () => {
-      for (const each of layouts) each.Settings?.preload?.()
+      for (const each of layouts) if (applies(each)) each.Settings?.preload?.()
     }
   })
   useEffect(() => whenIdle(() => preload.current()), [])
