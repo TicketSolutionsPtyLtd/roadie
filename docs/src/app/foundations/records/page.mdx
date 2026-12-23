@@ -138,6 +138,11 @@ location, Aa for text, a hash for a number, a dollar sign for money, a calendar
 for a date, and a toggle for a boolean. Give a field that names a kind of
 thing its own, such as a building for a venue.
 
+An option or location field whose values are ids named elsewhere, such as a
+settlement's event, takes `loadOptions` and `resolveLabels` in place of
+`options`. Links, saved views, and requests keep the ids. See
+[Looked-up values](/components/record-table#looked-up-values).
+
 ## Views
 
 A view is a search, filters, sort, and layout, saved under a name. Each filter
@@ -691,7 +696,8 @@ before the dates.
 
 `describeRecordFilter(filter, fields, { now, timeZone })` writes any filter as
 its chip reads, such as "Gross is more than $100", with the dates a relative
-range stands for in `detail`. `parseRecordQuery` labels its filters the same way and
+range stands for in `detail`. Pass `labelOf(field, value)` to name ids the
+fields' `options` don't. `parseRecordQuery` labels its filters the same way and
 takes each `description` from that `detail`, so a suggestion and the chip it
 makes read alike, dates included. Next and last weekend, whose chips have no
 `detail`, are described as "Next weekend" and "Last weekend". `Records.Search` uses both, and

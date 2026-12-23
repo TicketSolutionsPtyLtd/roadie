@@ -9,6 +9,7 @@ import {
 import { Button } from '../Button'
 import { EmptyState } from '../EmptyState'
 import { describeFilter } from './clock'
+import { type LookupLabels, useFilterLabels } from './lookups'
 import type { RecordsState } from './useRecords'
 
 export const errorMessage = (records: RecordsState) =>
@@ -29,7 +30,10 @@ const capitalise = (text: string) =>
 const NAMED_PARTS = 3
 
 /** The search and filters that matched nothing, as people read their chips. */
-function unmatched(records: RecordsState): string {
+function unmatched(
+  records: RecordsState,
+  labelOf: LookupLabels['labelOf']
+): string {
   // The applied view leaves out filters the fields can't apply.
   const { search, filters: applied } = records.appliedView.query
   const words = search.trim()
@@ -39,7 +43,8 @@ function unmatched(records: RecordsState): string {
       (filter) =>
         describeFilter(filter, records.fields, {
           now: records.now,
-          timeZone: records.timeZone
+          timeZone: records.timeZone,
+          labelOf
         }).label
     )
   ]
@@ -77,6 +82,7 @@ export function RecordsError({ records }: { records: RecordsState }) {
 }
 
 export function RecordsEmpty({ records }: { records: RecordsState }) {
+  const { labelOf } = useFilterLabels(records.appliedView.query.filters)
   const { other } = records.recordName
   if (!records.filtered)
     return (
@@ -90,7 +96,7 @@ export function RecordsEmpty({ records }: { records: RecordsState }) {
         </EmptyState.Description>
       </EmptyState>
     )
-  const parts = unmatched(records)
+  const parts = unmatched(records, labelOf)
   return (
     <EmptyState size='sm' data-slot='records-empty'>
       <EmptyState.IconTile aria-hidden>

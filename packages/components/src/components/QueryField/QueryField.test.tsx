@@ -369,6 +369,57 @@ describe('QueryField', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument()
   })
 
+  it('asks again for the same text when suggestionsKey changes, keeping the row moved to', async () => {
+    const user = userEvent.setup()
+    const row = (id: string) => ({
+      id,
+      label: id,
+      kind: 'filter' as const,
+      value: id
+    })
+    const field = (names: string[]) => (
+      <QueryField
+        aria-label='Search'
+        suggestionsKey={String(names.length)}
+        suggest={() => [
+          { id: 'filters', label: 'Filters', items: names.map(row) }
+        ]}
+      />
+    )
+    const { rerender } = render(field(['Venue is Kazoo']))
+    await user.type(screen.getByRole('combobox'), 'ka')
+    await user.keyboard('{ArrowDown}')
+    const held = await screen.findByRole('option', { name: /Venue is Kazoo/ })
+    expect(held).toHaveAttribute('data-highlighted')
+    rerender(field(['Venue is Kazoo', 'Event is Kazoo Night']))
+    expect(
+      await screen.findByRole('option', { name: 'Event is Kazoo Night' })
+    ).toBeVisible()
+    expect(
+      screen.getByRole('option', { name: /Venue is Kazoo/ })
+    ).toHaveAttribute('data-highlighted')
+  })
+
+  it('marks a chip busy while its label loads, still removable', async () => {
+    const onRemoveChip = vi.fn()
+    render(
+      <QueryField
+        aria-label='Search'
+        chips={[{ id: 'event', label: 'Event is Loading', loading: true }]}
+        onRemoveChip={onRemoveChip}
+        suggest={() => []}
+      />
+    )
+    expect(document.querySelector('[data-slot=combobox-chip]')).toHaveAttribute(
+      'aria-busy',
+      'true'
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove Event is Loading' })
+    )
+    expect(onRemoveChip).toHaveBeenCalledWith('event')
+  })
+
   it('asks for suggestions again when the pending chip changes', async () => {
     const suggest = vi.fn(suggestFor)
     const { rerender } = render(<Harness suggest={suggest} />)

@@ -97,6 +97,8 @@ export type QueryFieldProps<Value = unknown> = {
   ) =>
     | readonly QueryFieldSuggestionGroup<Value>[]
     | Promise<readonly QueryFieldSuggestionGroup<Value>[]>
+  /** Asks `suggest` again when it changes, keeping the suggestions shown meanwhile. Change it as more arrive for the same text, such as from a server. */
+  suggestionsKey?: string
   /** A suggestion was taken, or Enter searched the free text (`kind: 'search'`). */
   onAccept?: (suggestion: QueryFieldAccepted<Value>) => void
   /** Shown above the fields while the field is empty. */
@@ -209,6 +211,7 @@ export function QueryField<Value = unknown>({
   defaultInputValue = '',
   onInputValueChange,
   suggest,
+  suggestionsKey,
   onAccept,
   recent,
   placeholder = DEFAULT_PLACEHOLDER,
@@ -369,7 +372,7 @@ export function QueryField<Value = unknown>({
     open,
     pendingChip && `${pendingChip.id}\u0000${operator ?? ''}`,
     // A value taken changes the edited chip, and so which values are ticked.
-    edited && `${edited.id}\u0000${edited.label}`
+    `${edited ? `${edited.id}\u0000${edited.label}` : ''}\u0000${suggestionsKey ?? ''}`
   )
   const listed = listGroups({
     groups: suggestions.groups,
@@ -749,6 +752,7 @@ export function QueryField<Value = unknown>({
                 data-slot='combobox-chip'
                 data-chip-id={chip.id}
                 data-locked={chip.locked ? '' : undefined}
+                aria-busy={chip.loading || undefined}
                 aria-keyshortcuts={selectable ? 'Enter' : undefined}
                 selected={chip.id === editedId}
                 {...orderOf(index)}
