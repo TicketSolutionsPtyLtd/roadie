@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react'
+
 import type { RecordsRangeState, RecordsRow } from './types'
 
 /** Past this many rows, only those near the screen render. */
@@ -139,4 +141,7 @@ export function recordsWindow(view: WindowView, records: WindowRecords) {
   }
 }
 
-export type WindowPadding = ReturnType<typeof recordsWindow>['padding']
+export type WindowPadding = Pick<
+  CSSProperties,
+  'paddingBlockStart' | 'paddingBlockEnd' | 'minBlockSize'
+>

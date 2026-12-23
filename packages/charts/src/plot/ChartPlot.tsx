@@ -109,6 +109,17 @@ function keepTouchForScrolling(brush: Element) {
   )
 }
 
+// The brush redraws its own parts at each band's centre on every move, so
+// charts.css places them from the shading instead, through these variables.
+function placeOnBand(brush: HTMLElement, plot: Element) {
+  const band = plot.querySelector('[data-ts-key="range-band"]')
+  for (const side of ['x', 'width']) {
+    const length = band?.getAttribute(side)
+    if (length) brush.style.setProperty(`--range-band-${side}`, `${length}px`)
+    else brush.style.removeProperty(`--range-band-${side}`)
+  }
+}
+
 // An empty range hides its handles, which would drop their focus to the page.
 function keepFocusInPlot(context: ChartRenderContext | null) {
   const plot = context?.surface.element
@@ -491,6 +502,7 @@ export function ChartPlot<P>({
             if (!brush) return
             brush.style.touchAction = 'auto'
             keepTouchForScrolling(brush)
+            placeOnBand(brush, context.container)
           }}
         />
         {focused && tooltip && (

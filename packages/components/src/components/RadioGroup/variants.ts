@@ -30,7 +30,7 @@ export const radioGroupItemVariants = cva(
       emphasis: {
         subtler: 'gap-2 rounded-lg px-1.5 emphasis-subtler is-interactive',
         normal:
-          'justify-between gap-3 rounded-xl p-4 emphasis-normal is-interactive has-[:checked]:bg-[var(--color-accent-2)] has-[:checked]:border-[var(--color-accent-9)] is-focus-ring-within'
+          'justify-between gap-3 rounded-xl p-4 emphasis-normal is-interactive has-[:checked]:bg-[var(--color-accent-2)] has-[:checked]:border-[var(--color-accent-9)] data-[invalid]:bg-[var(--color-danger-2)] data-[invalid]:border-[var(--color-danger-9)] is-focus-ring-within'
       },
       size: {
         sm: '',

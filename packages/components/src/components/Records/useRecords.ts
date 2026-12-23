@@ -32,6 +32,8 @@ import {
 } from '@oztix/roadie-core/records'
 
 import { isDev } from '../../utils/isDev'
+import { groupFields } from './groupBy'
+import { groupRecordsBy, groupedRows } from './groups'
 import {
   identifyRows,
   loadedRows,
@@ -558,10 +560,20 @@ export function useRecordsState<Row extends object>({
   )
 
   // A new page size starts over, as pages asked for at the old one would block it.
-  const requestKey = useMemo(
-    () => JSON.stringify([resolvedQuery, shownIds]),
-    [resolvedQuery, shownIds]
-  )
+  const requestKey = useMemo(() => {
+    // The viewer's zone replaces UTC before the first range is asked for, so
+    // leaving it out keeps the cells the server painted. A date filter's
+    // resolved range moves with it.
+    const zoned =
+      timeZone !== undefined ||
+      resolvedQuery.filters.some(
+        ({ field }) => fields.find(({ key }) => key === field)?.type === 'date'
+      )
+    const query = zoned
+      ? resolvedQuery
+      : { ...resolvedQuery, timeZone: undefined }
+    return JSON.stringify([query, shownIds])
+  }, [resolvedQuery, shownIds, timeZone, fields])
   const key = `${requestKey}@${position.pageSize}`
   const range = useRangeLoading<Row>({
     loadRange:
@@ -768,9 +780,19 @@ export function useRecordsState<Row extends object>({
   // A controlled page the parent never clamped shows the last page, as
   // Records.Pagination reads it.
   const start = Math.min(position.page, lastPage) * position.pageSize
+  const { layout } = view
+  // A list groups every match before paging, so a group's records sit together
+  // across pages. A grid or table groups the page it shows.
+  const pagedRows = useMemo(() => {
+    const grouping =
+      server || layout.type !== 'list' ? [] : groupFields(fields, layout)
+    return grouping.length > 0
+      ? groupedRows(groupRecordsBy(matchingRows, grouping))
+      : matchingRows
+  }, [server, layout, fields, matchingRows])
   const rows = server
-    ? matchingRows
-    : matchingRows.slice(start, start + position.pageSize)
+    ? pagedRows
+    : pagedRows.slice(start, start + position.pageSize)
   const pageIds = rows.map((row) => row.id)
 
   const [ownSelection, setOwnSelection] = useState<RecordSelection>(
