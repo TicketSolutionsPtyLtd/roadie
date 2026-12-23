@@ -19,7 +19,7 @@ export const routerReady = (page: Page) =>
  * an image waits for that element itself.
  *
  * The export streams a page's content in a hidden `S:` div at the end of the
- * body, which React's inline script moves into place on a later frame. When
+ * body, which React's inline script moves into place a moment later. When
  * hydration wins that race, React renders its own copy, and both are in the
  * document until the script removes the hidden one.
  */
