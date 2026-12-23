@@ -63,7 +63,7 @@ lineup, a section shown only when tickets are running low, and a footer.
     doc: {
       type: 'doc',
       content: [
-        { type: 'image', attrs: { src: 'https://ticketsolutionsptyltd.github.io/roadie/brand/photography/01.webp', alt: 'A crowd in front of a festival stage under flags', width: 600 } },
+        { type: 'image', attrs: { src: 'https://ticketsolutionsptyltd.github.io/roadie/brand/photography/01.jpg', alt: 'A crowd in front of a festival stage under flags', width: 600 } },
         {
           type: 'section',
           content: [
@@ -95,7 +95,7 @@ lineup, a section shown only when tickets are running low, and a footer.
                 {
                   type: 'column',
                   content: [
-                    { type: 'image', attrs: { src: 'https://ticketsolutionsptyltd.github.io/roadie/brand/photography/08.webp', alt: 'A packed crowd at an outdoor stage' } },
+                    { type: 'image', attrs: { src: 'https://ticketsolutionsptyltd.github.io/roadie/brand/photography/08.jpg', alt: 'A packed crowd at an outdoor stage' } },
                     { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Ochre Kite Weekender' }] },
                     { type: 'paragraph', content: [{ type: 'text', text: 'Saturday 14 March, Jumbuck Orchard Park, Brisbane. Gates 11am, all ages.' }] },
                     { type: 'button', attrs: { href: 'https://www.oztix.com.au/ochre-kite-weekender' }, content: [{ type: 'text', text: 'Get tickets' }] }
@@ -104,7 +104,7 @@ lineup, a section shown only when tickets are running low, and a footer.
                 {
                   type: 'column',
                   content: [
-                    { type: 'image', attrs: { src: 'https://ticketsolutionsptyltd.github.io/roadie/brand/photography/05.webp', alt: 'Friends smiling in the crowd at a night show' } },
+                    { type: 'image', attrs: { src: 'https://ticketsolutionsptyltd.github.io/roadie/brand/photography/05.jpg', alt: 'Friends smiling in the crowd at a night show' } },
                     { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'The Saltbush Echoes, late show' }] },
                     { type: 'paragraph', content: [{ type: 'text', text: 'Friday 13 March, The Wattle Room, Fortitude Valley. Doors 8pm, 18+.' }] },
                     { type: 'button', attrs: { href: 'https://www.oztix.com.au/saltbush-echoes' }, content: [{ type: 'text', text: 'Get tickets' }] }
@@ -645,6 +645,9 @@ button keeps its last one until then.
 - It must be served over https, as a mail client loads it from outside your
   site. An `onUploadImage` that resolves to a path on the site shows an error
   and adds nothing.
+- Use a JPG or PNG. Outlook's classic Windows app shows a broken image for a
+  WebP. The editor doesn't convert uploads, so have `onUploadImage` return a JPG
+  or PNG address.
 
 #### Centred and small text
 
@@ -1331,7 +1334,7 @@ const events = Array.from({ length: 2400 }, (_, index) => ({
   id: `event-${index}`,
   name: `${names[index % names.length]} ${Math.floor(index / names.length) + 1}`,
   venue: venues[index % venues.length],
-  image: `https://ticketsolutionsptyltd.github.io/roadie/brand/photography/${photos[index % photos.length]}.webp`,
+  image: `https://ticketsolutionsptyltd.github.io/roadie/brand/photography/${photos[index % photos.length]}.jpg`,
   url: `https://www.oztix.com.au/event-${index}`
 }))
 const eventById = new Map(events.map((event) => [event.id, event]))
