@@ -563,10 +563,20 @@ export function useRecordsState<Row extends object>({
   )
 
   // A new page size starts over, as pages asked for at the old one would block it.
-  const requestKey = useMemo(
-    () => JSON.stringify([resolvedQuery, shownIds, entity]),
-    [resolvedQuery, shownIds, entity]
-  )
+  const requestKey = useMemo(() => {
+    // The viewer's zone replaces UTC before the first range is asked for, so
+    // leaving it out keeps the cells the server painted. A date filter's
+    // resolved range moves with it.
+    const zoned =
+      timeZone !== undefined ||
+      resolvedQuery.filters.some(
+        ({ field }) => fields.find(({ key }) => key === field)?.type === 'date'
+      )
+    const query = zoned
+      ? resolvedQuery
+      : { ...resolvedQuery, timeZone: undefined }
+    return JSON.stringify([query, shownIds, entity])
+  }, [resolvedQuery, shownIds, timeZone, fields, entity])
   const key = `${requestKey}@${position.pageSize}`
   const range = useRangeLoading<Row>({
     loadRange:
