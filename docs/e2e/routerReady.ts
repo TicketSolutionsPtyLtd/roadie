@@ -17,8 +17,16 @@ export const routerReady = (page: Page) =>
  * to a row. It doesn't wait for network idle, which a slow request can hold
  * past the timeout and which says nothing about hydration. A test that needs
  * an image waits for that element itself.
+ *
+ * The export streams a page's content in a hidden `S:` div at the end of the
+ * body, which React's inline script moves into place on a later frame. When
+ * hydration wins that race, React renders its own copy, and both are in the
+ * document until the script removes the hidden one.
  */
 export async function settled(page: Page) {
   await routerReady(page)
+  await page.waitForFunction(
+    () => !document.querySelector('body > div[hidden][id^="S:"]')
+  )
   await page.evaluate(() => document.fonts.ready)
 }
