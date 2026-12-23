@@ -28,19 +28,6 @@ minimumReleaseAgeExclude:
 # `ignore` as GHSA ids with a reason, never by raising the threshold.
 audit:
   level: low
-  ignore:
-    # domutils below 4.1.0, under mjml, html-to-text and svgo. The fixes have no
-    # 3.x backport, and 4 breaks css-select and cheerio-select, which call isTag
-    # from it. renderEmail never runs domutils: that needs mjml's inline styles
-    # or html attributes, and it uses neither. svgo only reads this repo's SVGs.
-    # Drop these when no domutils below 4.1.0 is left in the lockfile, or before
-    # using either of those mjml features.
-    - GHSA-42h4-gpjh-8xhf # removeSubsets: slow on many or deep nodes
-    - GHSA-67qx-9g9r-35qr # getFeed: RSS and Atom only, never called
-    - GHSA-qx47-vpjg-465w # find, findAll: slow on deep documents
-    - GHSA-f3vc-4w2g-4762 # getText, textContent: stack overflow on deep documents
-    - GHSA-5pwf-qwq7-cwxj # findOne, existsOne: stack overflow on deep documents
-    - GHSA-pvqx-4ghw-x6gp # compareDocumentPosition: slow on deep documents
 
 # Dependency postinstall/build scripts — left disabled (pnpm 10 ignored these
 # too; the build + tests pass without them). Flip to true only if one is needed.
