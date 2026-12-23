@@ -452,6 +452,7 @@ describe('RecordTable narrow rows, CPU 4x', () => {
     const app = await hoverCost((table) => (
       <AppPage width={560}>{table}</AppPage>
     ))
+    console.log(`HOVER_SAMPLE bare=${bare} app=${app} gap=${app - bare}`)
     expect(app).toBeLessThanOrEqual(10)
     // Under 1ms apart on a laptop. A rule that searches the page adds more, the larger the page.
     expect(app - bare).toBeLessThanOrEqual(5)
