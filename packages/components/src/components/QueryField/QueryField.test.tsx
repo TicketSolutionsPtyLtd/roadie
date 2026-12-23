@@ -2057,6 +2057,17 @@ describe('QueryField chip editing', () => {
     await waitFor(() => expect(onPendingChipCancel).toHaveBeenCalledTimes(2))
   })
 
+  // jsdom runs animation frames off one `setTimeout`, which this fakes too. A
+  // frame still waiting when the real timers come back never runs, nor does any
+  // after it in this file, and Base UI then never unmounts a closed list.
+  function fakeTimeouts() {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    onTestFinished(() => {
+      vi.runAllTimers()
+      vi.useRealTimers()
+    })
+  }
+
   // Focus is checked a moment after it moves, so the clock runs each check.
   const settleFocus = () => act(() => vi.runAllTimers())
 
@@ -2065,10 +2076,7 @@ describe('QueryField chip editing', () => {
     render(<CityEditing onPendingChipCancel={onPendingChipCancel} />)
     await userEvent.click(input())
     const toggle = await screen.findByRole('button', { name: 'is not' })
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    onTestFinished(() => {
-      vi.useRealTimers()
-    })
+    fakeTimeouts()
     toggle.focus()
     expect(screen.getByRole('listbox').parentElement).toContainElement(
       document.activeElement as HTMLElement
@@ -2128,10 +2136,7 @@ describe('QueryField chip editing', () => {
       render(<Step onCancel={onCancel} />)
       await userEvent.click(input())
       await screen.findByRole('listbox')
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-      onTestFinished(() => {
-        vi.useRealTimers()
-      })
+      fakeTimeouts()
       act(() => input().blur())
       expect(document.activeElement).toBe(document.body)
       settleFocus()
@@ -2196,10 +2201,7 @@ describe('QueryField chip editing', () => {
       <CityEditing onPendingChipCancel={onPendingChipCancel} />
     )
     await userEvent.click(input())
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    onTestFinished(() => {
-      vi.useRealTimers()
-    })
+    fakeTimeouts()
     input().blur()
     rerender(<></>)
     settleFocus()
