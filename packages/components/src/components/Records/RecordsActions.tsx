@@ -11,6 +11,7 @@ import { Menu } from '../Menu'
 import { Tooltip } from '../Tooltip'
 import { RecordsConfirm, attempt, needsConfirm } from './RecordsConfirm'
 import { useRecordsData, useRecordsStable } from './context'
+import { matchingRequest } from './query'
 import type { RecordsAction } from './types'
 
 const MORE = 'More actions'
@@ -56,10 +57,7 @@ export function RecordsActions<Row extends object>({
         // The consumer's Row narrows the shared instance, as Records.Root's does.
         action.onAction({
           query: current.scopedQuery,
-          request: {
-            version: current.request.version,
-            query: current.request.query
-          },
+          request: matchingRequest(current.request),
           timeZone: current.timeZone,
           now: current.now,
           records: current as unknown as Parameters<

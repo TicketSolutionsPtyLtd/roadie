@@ -341,6 +341,32 @@ describe('counts from a server', () => {
     )
   })
 
+  it('drops the last counts when another entity’s answer has none', async () => {
+    const answer = (entity: string, loading: boolean, options: object = {}) => (
+      <Shows
+        rowCount={3}
+        view={{
+          id: entity,
+          name: entity,
+          entity,
+          layout: { type: 'table' },
+          query: { search: '', filters: [], sort: [] }
+        }}
+        onViewChange={() => {}}
+        loading={loading}
+        {...options}
+      />
+    )
+    const { rerender } = render(answer('shows', false, { facets: given }))
+    await pick('City')
+    await waitFor(() => expect(options()).toContain('Perth 1,204'))
+    rerender(answer('gigs', true))
+    rerender(answer('gigs', false))
+    await waitFor(() =>
+      expect(options()).toEqual(['Perth', 'Hobart', 'Darwin'])
+    )
+  })
+
   it('drops a range’s counts when a new search’s range has none, not a new sort’s', async () => {
     const loadRange = vi.fn(async () => ({
       rows: shows,

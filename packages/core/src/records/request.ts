@@ -21,6 +21,11 @@ export type RecordsRequestPaging =
  */
 export type RecordsRequest = {
   version: typeof RECORDS_REQUEST_VERSION
+  /**
+   * The view's `entity`, such as `'events'`, for one endpoint that serves
+   * several. Left out when the view names none.
+   */
+  entity?: string
   query: ResolvedRecordQuery
   /**
    * Only the records with these ids, which the query then searches, filters
@@ -51,6 +56,8 @@ export type RecordsRangeRequest = RecordsRequest & {
 export type RecordsRequestOptions = RecordQueryOptions & {
   /** The page's own filters, which go before the query's. */
   scope?: readonly RecordFilter[]
+  /** What the records are, such as `view.entity`. */
+  entity?: string
 }
 
 const isWhole = (value: number, min: number) =>
@@ -83,7 +90,7 @@ export function toRecordsRequest<
 >(
   query: RecordQuery,
   fields: readonly RecordField[],
-  { scope = [], ...options }: RecordsRequestOptions,
+  { scope = [], entity, ...options }: RecordsRequestOptions,
   paging?: Paging
 ): Built<Paging> {
   const scoped = scope.length
@@ -91,6 +98,7 @@ export function toRecordsRequest<
     : query
   return {
     version: RECORDS_REQUEST_VERSION,
+    ...(entity && { entity }),
     query: resolveRecordQuery(scoped, fields, options),
     ...(paging && readPaging(paging))
   } as Built<Paging>

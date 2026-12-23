@@ -4,6 +4,7 @@ import {
   type RecordQuery,
   type RecordQueryOptions,
   type RecordView,
+  type RecordsRequest,
   type ResolvedRecordQuery,
   recordFilterFits,
   resolveRecordQuery
@@ -92,6 +93,17 @@ export function applyQuery(
     skippedFilters
   }
 }
+
+/** A request with no paging and no picked ids, as an action on every match gets it. */
+export const matchingRequest = ({
+  version,
+  entity,
+  query
+}: RecordsRequest): RecordsRequest => ({
+  version,
+  ...(entity && { entity }),
+  query
+})
 
 export const isFiltered = (query: ResolvedRecordQuery) =>
   query.search.trim() !== '' || query.filters.length > 0
