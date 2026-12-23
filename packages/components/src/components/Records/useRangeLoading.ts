@@ -101,8 +101,11 @@ export function useRangeLoading<Row>({
   size: number
 }) {
   const [stored, setStored] = useState(() => freshBook<Row>(key, searchKey))
+  // With nothing to load, as while waiting for a search, the count held ends too.
   const book =
-    stored.key === key ? stored : freshBook<Row>(key, searchKey, stored)
+    stored.key === key
+      ? stored
+      : freshBook<Row>(key, searchKey, loadRange ? stored : undefined)
   if (stored.key !== key) setStored(book)
   const data = book.rows
   const loadedLength = data.length

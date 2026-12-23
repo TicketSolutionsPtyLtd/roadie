@@ -131,7 +131,7 @@ export function RecordGridContent({
     state === 'loading' ? (
       <GridSkeleton parts={parts} size={records.position.pageSize} />
     ) : state ? (
-      <RecordsLayoutState key={state} kind={state} records={records} />
+      <RecordsLayoutState key={frame.stateKey} kind={state} records={records} />
     ) : groups ? (
       <GroupedGrid groups={groups} shared={shared} {...listProps} />
     ) : range ? (

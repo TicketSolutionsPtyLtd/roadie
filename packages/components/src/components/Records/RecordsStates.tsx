@@ -84,6 +84,20 @@ export function RecordsError({ records }: { records: RecordsState }) {
 export function RecordsEmpty({ records }: { records: RecordsState }) {
   const { labelOf } = useFilterLabels(records.appliedView.query.filters)
   const { other } = records.recordName
+  if (records.idle)
+    return (
+      records.idleMessage ?? (
+        <EmptyState size='sm' data-slot='records-idle'>
+          <EmptyState.IconTile aria-hidden>
+            <MagnifyingGlassIcon weight='duotone' />
+          </EmptyState.IconTile>
+          <EmptyState.Title render={stateTitle}>
+            Search for {other}
+          </EmptyState.Title>
+        </EmptyState>
+      )
+    )
+  if (!records.filtered && records.empty !== undefined) return records.empty
   if (!records.filtered)
     return (
       <EmptyState size='sm' data-slot='records-empty'>
