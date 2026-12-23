@@ -277,6 +277,34 @@ the accent style tag to it for one head injection.
   `localStorage`.
 - `useTheme().isDark` is the current state, and it updates as it changes.
 
+### Keep a panel dark
+
+For a panel that's dark in both modes, such as a tile of light logos or
+text over a photo, put `dark`, `intent-neutral`, and `emphasis-normal` on the
+panel.
+
+```tsx
+<div className="dark intent-neutral emphasis-normal grid gap-2 rounded-2xl p-6">
+  <h3 className="text-display-ui-4 text-strong">Gates open at 6pm</h3>
+  <p className="text-subtle">Bring photo ID to collect your tickets.</p>
+</div>
+```
+
+- `dark` alone turns the surface dark but leaves the text its light mode
+  colour, because the panel inherits text colours the page has already worked
+  out. `intent-neutral` works them out again inside the panel.
+- Over a photo, use `text-normal` in place of `emphasis-normal`. Without
+  either, text with no colour class of its own keeps the page's colour.
+- For a raised or floating surface, put `emphasis-raised` or
+  `emphasis-floating` on an element inside the panel. Beside `dark` on a light
+  page, it misses the brighter subtle text that surface gets in dark mode.
+- Set any other intent on an element inside the panel, not on the panel. An
+  intent beside `dark` keeps the neutral surface and tints.
+- Menus, tooltips, and dialogs opened from the panel follow the page's mode,
+  since they render outside it.
+- For one fixed colour rather than a whole panel, use a
+  [fixed light colour](/foundations/colors#fixed-light-colours).
+
 ## Recipes
 
 ### Theme from a TanStack Query hook

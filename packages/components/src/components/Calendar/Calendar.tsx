@@ -132,7 +132,7 @@ type CalendarBaseProps = Omit<
   onViewChange?: (view: 'month' | 'week') => void
   /**
    * The views the reader can switch between. With both, a "Week" and
-   * "Month" toggle group sits beside the title, or above several months,
+   * "Month" toggle group sits beside the arrows at the end of the header,
    * showing only its icons where the calendar is narrow. A `defaultView`
    * outside the list gives way to its first view. Paged only.
    */
@@ -359,11 +359,6 @@ export function Calendar(props: CalendarProps) {
   const shownMonth = monthProp
     ? monthOf(monthProp)
     : (navigatedMonth ?? (anchor ? monthOf(anchor) : null))
-  // With nothing to place it, the month waits for the client to know today,
-  // as a stand-in month that holds its room unseen.
-  const waitingForToday = shownMonth === null
-  const standIn = waitingForToday && !scrolling
-  const estimated = waitingForToday && scrolling
 
   const [run, setRun] = useState<MonthRun | null>(null)
   const [focusedDate, setFocusedDate] = useState<string | null>(null)
@@ -405,8 +400,16 @@ export function Calendar(props: CalendarProps) {
     isVisible,
     focusTarget,
     canTurn,
-    monthOfWeek
+    monthOfWeek,
+    weekKnown
   } = page
+  // With nothing to place it, the month waits for the client to know today,
+  // as a stand-in month that holds its room unseen. So does a week that only
+  // today can choose.
+  const waitingForToday =
+    shownMonth === null || (weekView && today === null && !weekKnown)
+  const standIn = waitingForToday && !scrolling
+  const estimated = waitingForToday && scrolling
   // Several months that can't sit side by side page up and down, as one
   // column, whatever `direction` asks for.
   const [stacked, setStacked] = useState(false)
@@ -420,6 +423,8 @@ export function Calendar(props: CalendarProps) {
     null
   )
   const servedFocus = useRef<{ date: string } | null>(null)
+  // The day a key is moving focus to, until the month it turns to shows.
+  const [keyedTo, setKeyedTo] = useState<string | null>(null)
   const autoFocusDone = useRef(false)
 
   const labels = useMemo(
@@ -649,7 +654,10 @@ export function Calendar(props: CalendarProps) {
       heard.month &&
       shownMonthKey &&
       ((heard.view !== view && toggledView === view) ||
-        (chosenMonth && heard.month !== shownMonthKey))
+        (chosenMonth &&
+          heard.month !== shownMonthKey &&
+          // The focused day's own label says the month, unless focus left first.
+          !(keyedTo && keyedTo === pendingFocus?.date && isVisible(keyedTo))))
     )
       messages.push(
         weekView
@@ -663,6 +671,7 @@ export function Calendar(props: CalendarProps) {
     if (selectionMessage) messages.push(selectionMessage)
     setHeard({ mode, selectionKey, selection, month: shownMonthKey, view })
     if (toggledView) setToggledView(null)
+    if (keyedTo) setKeyedTo(null)
     if (messages.length) {
       const message = messages.join('. ')
       setAnnouncement((said) => nextAnnouncement(said, message))
@@ -694,16 +703,21 @@ export function Calendar(props: CalendarProps) {
     if (to.month) changeMonth(to.month)
   }
 
+  function keyFocus(date: string) {
+    setKeyedTo(isVisible(date) ? null : date)
+    moveFocus(date)
+  }
+
   // A turn applies after its slide out, so it reads the calendar as it is
   // then, and a second quick press builds on the first.
   const latestRef = useRef<{
     turn: typeof turn
-    moveFocus: (date: string) => void
+    keyFocus: (date: string) => void
     turnMonth: (next: string) => void
     firstMonth: string
   } | null>(null)
   useIsomorphicLayoutEffect(() => {
-    latestRef.current = { turn, moveFocus, turnMonth, firstMonth }
+    latestRef.current = { turn, keyFocus, turnMonth, firstMonth }
   })
   // Where a queued key turn will put focus, so a second press goes on from it.
   const queuedFocus = useRef<string | null>(null)
@@ -757,16 +771,16 @@ export function Calendar(props: CalendarProps) {
     ) {
       const target = page.clampDate(next)
       if (target === from) return
-      if (isVisible(target) && !queuedFocus.current) return moveFocus(target)
+      if (isVisible(target) && !queuedFocus.current) return keyFocus(target)
       queuedFocus.current = target
       pageTurn(compareDates(target, from) > 0 ? 1 : -1, () => {
         if (queuedFocus.current === target) queuedFocus.current = null
-        latestRef.current!.moveFocus(target)
+        latestRef.current!.keyFocus(target)
       })
       return
     }
     landTurn()
-    latestRef.current!.moveFocus(page.clampDate(next))
+    latestRef.current!.keyFocus(page.clampDate(next))
   }
 
   // Not on a page coming in, which can show the same dates and is inert.
@@ -1050,7 +1064,7 @@ export function Calendar(props: CalendarProps) {
       className={cn(
         'flex gap-1',
         // Above the months, which are positioned for the pages that come in.
-        inlineNav ? 'ms-auto' : 'absolute end-0 top-0 z-1'
+        !inlineNav && 'absolute end-0 top-0 z-1'
       )}
     >
       <IconButton
@@ -1111,8 +1125,10 @@ export function Calendar(props: CalendarProps) {
       {(!monthCaptions || wholeMonths) && (
         <div className='me-1 min-w-0'>{headerCaption}</div>
       )}
-      {viewToggle}
-      {nav}
+      <div className='ms-auto flex shrink-0 items-center gap-1'>
+        {viewToggle}
+        {nav}
+      </div>
     </div>
   )
 
