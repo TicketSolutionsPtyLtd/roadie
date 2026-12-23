@@ -746,10 +746,13 @@ export function EditorEngine({
               // A page's grip hangs in the editor's own padding, so neither
               // a host's overflow nor a docs frame clips it.
               (preset === 'blocks' || emphasis !== 'subtler') &&
-                (blockHandle.canAdd ? 'ps-15' : 'ps-10'),
+                (blockHandle.canAdd
+                  ? '[--editor-grip-room:--spacing(15)]'
+                  : '[--editor-grip-room:--spacing(10)]'),
               // On a phone, only the grip's room at the start, in a subtler
               // editor too, as the page may clip it; its target may overlap.
-              'max-sm:ps-8 pointer-coarse:ps-8'
+              'max-sm:[--editor-grip-room:--spacing(8)] pointer-coarse:[--editor-grip-room:--spacing(8)]',
+              'ps-(--editor-grip-room)'
             )
         )
       },
