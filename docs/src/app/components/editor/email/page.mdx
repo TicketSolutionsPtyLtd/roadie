@@ -1306,6 +1306,299 @@ A rule throws:
 - With text holding both quote marks, or `%}`, which a Liquid string can't
   hold.
 
+### Data blocks
+
+A data block is the app's own block, such as featured events, filled from the
+app's data when the email is sent. It saves only its inputs, such as
+`{ source, eventIds, count, layout }`, never the content it sends. The app
+draws it in the editor, a resolver returns its data, and `renderEmail` draws
+that as cards or a list. It's built with the same
+[labels, content states, and settings](/components/editor/blocks#block-labels-and-content-states)
+as a block in the blocks preset, from `@oztix/roadie-editor/extensions`, which
+is experimental.
+
+In this example, Featured events takes its events from one of three sources.
+Chosen events are the same for everyone. This automation's event and
+Recommended for them are filled for each recipient, so the canvas shows a
+placeholder. Open Preview and switch Preview as between Alex and Sam to see
+both filled.
+
+```tsx-live-noinline bleed
+const names = ['Ochre Kite Weekender', 'Velvet Dingo Fest', 'Quokka Thunder Weekender', 'Marzipan Thunderclap', 'Lampshade Disco', 'Tuxedo Possum Cabaret']
+const venues = ['Jumbuck Orchard Park', 'Lighthouse Fig Lawn', 'Foxglove Tin Pavilion', 'Kazoo Hollow Room', 'Antler Kettle Hall']
+const photos = ['01', '05', '08']
+const events = Array.from({ length: 2400 }, (_, index) => ({
+  id: `event-${index}`,
+  name: `${names[index % names.length]} ${Math.floor(index / names.length) + 1}`,
+  venue: venues[index % venues.length],
+  image: `https://ticketsolutionsptyltd.github.io/roadie/brand/photography/${photos[index % photos.length]}.webp`,
+  url: `https://www.oztix.com.au/event-${index}`
+}))
+const eventById = new Map(events.map((event) => [event.id, event]))
+const field = recordFields()
+
+// Stored attrs are untrusted, so only known events are drawn or sent.
+const eventsFor = ({ source, eventIds, count }, recipient) => {
+  const ids =
+    source === 'automation' ? [recipient?.eventId]
+    : source === 'recommended' ? (recipient?.recommendedIds ?? [])
+    : Array.isArray(eventIds) ? eventIds : []
+  return ids
+    .map((id) => eventById.get(id))
+    .filter(Boolean)
+    .slice(0, source === 'recommended' ? Number(count) || 2 : undefined)
+}
+
+// The app's own view, in the email's colours, as the canvas stays light.
+function FeaturedEventsView({ node }) {
+  const { layout } = node.attrs
+  return (
+    <NodeViewWrapper className='grid gap-4 py-2'>
+      {eventsFor(node.attrs).map((event) => (
+        <div key={event.id} className={layout === 'list' ? 'grid grid-cols-[auto_1fr] gap-4' : 'grid gap-2'}>
+          <img src={event.image} alt='' className={layout === 'list' ? 'w-18' : 'w-full'} />
+          <div className='grid content-start gap-1'>
+            <div className='font-bold'>{event.name}</div>
+            <div>{event.venue}</div>
+          </div>
+        </div>
+      ))}
+    </NodeViewWrapper>
+  )
+}
+
+const featuredEvents = {
+  label: 'Featured events',
+  icon: TicketIcon,
+  keywords: ['gig', 'event'],
+  group: 'Email',
+  status: ({ source }) => (source === 'chosen' ? undefined : 'Per recipient'),
+  content: (attrs) => {
+    if (attrs.source === 'automation') return { type: 'dynamic', label: 'Filled with this automation’s event' }
+    if (attrs.source === 'recommended') return { type: 'dynamic', label: 'Filled with each recipient’s recommendations' }
+    if (eventsFor(attrs).length === 0) {
+      return { type: 'empty', label: 'No events chosen', description: 'Choose the events to feature.' }
+    }
+    return { type: 'filled' }
+  },
+  settings: [
+    {
+      name: 'source',
+      label: 'Events from',
+      type: 'choice',
+      options: [
+        { value: 'chosen', label: 'Chosen events', icon: TicketIcon, description: 'The same events for everyone.' },
+        { value: 'automation', label: 'This automation’s event', icon: EnvelopeIcon, description: 'The event the email is about.' },
+        { value: 'recommended', label: 'Recommended for them', icon: UsersIcon, description: 'Each recipient’s own picks.' }
+      ]
+    },
+    {
+      name: 'eventIds',
+      label: 'Chosen events',
+      type: 'records',
+      data: events,
+      fields: [field.text('name', { label: 'Event' }), field.text('venue', { label: 'Venue' })],
+      row: { title: 'name', description: 'venue' },
+      recordName: { one: 'event', other: 'events' },
+      max: 6,
+      available: ({ source }) => source === 'chosen'
+    },
+    {
+      name: 'count',
+      label: 'How many',
+      type: 'choice',
+      options: [
+        { value: '1', label: '1' },
+        { value: '2', label: '2' },
+        { value: '3', label: '3' }
+      ],
+      available: ({ source }) => source === 'recommended'
+    },
+    {
+      name: 'layout',
+      label: 'Layout',
+      type: 'choice',
+      options: [
+        { value: 'card', label: 'Card', icon: SquaresFourIcon },
+        { value: 'list', label: 'List', icon: ListBulletsIcon }
+      ]
+    }
+  ],
+  node: Node.create({
+    name: 'featuredEvents',
+    group: 'block',
+    atom: true,
+    addAttributes: () => ({
+      source: { default: 'chosen' },
+      eventIds: { default: [] },
+      count: { default: '2' },
+      layout: { default: 'card' }
+    }),
+    renderHTML: ({ HTMLAttributes }) => ['div', mergeAttributes(HTMLAttributes)],
+    addNodeView: () => reactNodeView(FeaturedEventsView)
+  })
+}
+
+// On the server in a real app, fetching the events.
+const blocks = {
+  featuredEvents: async (attrs, { recipient }) => ({
+    layout: attrs.layout === 'list' ? 'list' : 'card',
+    items: eventsFor(attrs, recipient).map((event) => ({
+      image: { src: event.image },
+      title: event.name,
+      detail: event.venue,
+      href: event.url,
+      action: 'Get tickets'
+    }))
+  })
+}
+
+// The app's own recipients, mapped to Preview's.
+const recipients = [
+  { name: 'Alex', eventId: 'event-0', recommendedIds: ['event-4', 'event-7', 'event-9'] },
+  { name: 'Sam', eventId: 'event-1', recommendedIds: ['event-2', 'event-10', 'event-15'] }
+]
+
+function DataBlockEmail() {
+  return (
+    <Editor
+      aria-label='Newsletter'
+      preset='email'
+      toolbar='docked'
+      extensions={[featuredEvents]}
+      variables={[{ key: 'first_name', label: 'First name', tokens: { liquid: '{{ customer.first_name }}' } }]}
+      previewRecipients={recipients.map(({ name }) => ({ label: name, values: { first_name: name } }))}
+      onRenderPreview={async (value, { values }) =>
+        (await renderEmail({ kind: 'design', value }, {
+          blocks,
+          recipient: recipients.find(({ name }) => name === values.first_name),
+          values
+        })).html
+      }
+      defaultValue={{
+        version: 1,
+        preset: 'email',
+        doc: {
+          type: 'doc',
+          content: [
+            { type: 'heading', attrs: { level: 2 }, content: [{ type: 'text', text: 'Coming up' }] },
+            { type: 'featuredEvents', attrs: { source: 'chosen', eventIds: ['event-3', 'event-5'], count: '2', layout: 'list' } },
+            { type: 'heading', attrs: { level: 3 }, content: [{ type: 'text', text: 'Picked for you' }] },
+            { type: 'featuredEvents', attrs: { source: 'recommended', eventIds: [], count: '2', layout: 'card' } }
+          ]
+        }
+      }}
+    />
+  )
+}
+
+render(<DataBlockEmail />)
+```
+
+#### Resolvers
+
+On the server, `renderEmail` takes a resolver for each block, by its node's
+name, and the recipient when it renders for one person:
+
+```tsx
+import { type EmailBlocks, renderEmail } from '@oztix/roadie-editor/email'
+
+const blocks: EmailBlocks = {
+  featuredEvents: async (attrs, { recipient }) => {
+    const events = await fetchEvents(attrs, recipient)
+    return {
+      layout: attrs.layout === 'list' ? 'list' : 'card',
+      items: events.map((event) => ({
+        image: { src: event.imageUrl },
+        title: event.name,
+        detail: event.venue,
+        href: event.url,
+        action: 'Get tickets'
+      }))
+    }
+  }
+}
+
+// A campaign, rendered once with the sender's merge tags.
+const campaign = await renderEmail({ kind: 'design', value }, { blocks, syntax: 'ae', variables })
+
+// An automation, rendered for each recipient as it sends.
+const forSam = await renderEmail({ kind: 'design', value }, { blocks, recipient: sam, values: sam.values })
+```
+
+- **What it gets.** The block's saved `attrs`, then `renderEmail`'s
+  `{ recipient, values, syntax }`. Read each attr as untrusted.
+- **When it runs.** Every block's resolver runs at once, and can be async. If
+  one throws, so does `renderEmail`.
+- **What it returns.** A [layout](#card-and-list-layouts), or
+  [MJML's JSON](#returning-mjml) for a design of its own.
+- **Left out.** A block sends nothing when `blocks` has no resolver for it, or
+  its resolver returns `null` or no items.
+
+#### Card and List layouts
+
+`{ layout, items }` is drawn in the email's [theme](#theme), so every app's
+events look the same. `card` stacks each item's image, title, detail, and
+button. `list` sets each item in a row beside a small image, with its action
+as a link.
+
+| Item key | Sets                                                                       |
+| -------- | -------------------------------------------------------------------------- |
+| `title`  | Its name. An item with a blank one is left out                             |
+| `image`  | `{ src, alt }`, an https image. `alt` is the title unless set              |
+| `detail` | A line under the title                                                     |
+| `href`   | Where the image links, and the action, or the title without one            |
+| `action` | The label of its button, or its link in a list. It needs an `href`         |
+
+Every key but `title` is optional, and can be `null`. Text is escaped, merge
+tags included. A link or image an email can't send, such as `javascript:` or
+an image that isn't https, is dropped, and the item's text stays. Data in any
+other shape throws, naming the block.
+
+#### Returning MJML
+
+For a design of its own, a resolver returns a node of
+`{ tagName, attributes, content, children }`, or a list of them:
+
+```tsx
+const blocks: EmailBlocks = {
+  doorTimes: async ({ eventId }) => {
+    const event = await fetchEvent(eventId)
+    return [
+      { tagName: 'mj-divider' },
+      { tagName: 'mj-text', attributes: { align: 'center' }, content: `Doors ${event.doors}` }
+    ]
+  }
+}
+```
+
+- A block fills a column, so return content such as `mj-text`, `mj-image`,
+  `mj-button`, or `mj-divider`. A layout tag, such as `mj-section`, throws.
+- `content` and attributes are escaped, merge tags included. An attribute
+  with a link or image an email can't send is dropped, as is a style holding
+  a `;`, which could add another. An image left with no `src` isn't sent.
+- **`mj-raw` sends its content as written, unescaped.** It's the only way a
+  resolver sends HTML or the sending system's merge tags. Never put text from
+  a user, a feed, or a recipient in one. It goes in a table row of its own,
+  unless it holds a `<tr>` or only Liquid tags such as `{% if vip %}`.
+- `mj-table` throws, as its rows would be escaped. Use the list layout, or a
+  table in an `mj-raw`.
+
+#### In the editor
+
+- `extensions` lists the block under the `group` it names, or More, in `/`
+  and the Blocks drawer. It goes in the email, a section, or a column, never
+  in a list.
+- It has no Show to or `lock` in the editor. Put it in a section that does.
+  If its node keeps a `showWhen` attr, `renderEmail` follows that rule.
+- Its saved attrs are its contract with its resolver. `migrate` keeps them as
+  they are when `customBlocks` names the block, except `showWhen`, `lock`,
+  and `blockId`, which mean the same as on Roadie's blocks. Don't name a block
+  after one of Roadie's own, such as `embed`.
+- The canvas keeps the email's light colours in a dark app, but Roadie's
+  components inside it don't, so draw the block's view in the colours it
+  inherits.
+
 ## Accessibility
 
 - **Insert menu.** In the email preset, `/` opens a `listbox` named Insert

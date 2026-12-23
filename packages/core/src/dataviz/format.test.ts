@@ -153,6 +153,17 @@ describe('formatValue', () => {
   })
 })
 
+describe('compact money', () => {
+  it.each([
+    ['AUD', 1_234_567, '$1.2m'],
+    ['NZD', 1_234_567, 'NZD\u00a01.2m'],
+    ['NZD', -118_400, '-NZD\u00a0118.4k'],
+    ['NZD', 640, 'NZD\u00a0640']
+  ])('ends in the house k or m in %s: %d', (code, value, expected) => {
+    expect(formatValueInCurrency(value, 'compactCurrency', code)).toBe(expected)
+  })
+})
+
 describe('a value that rounds to zero', () => {
   afterEach(() => vi.restoreAllMocks())
 

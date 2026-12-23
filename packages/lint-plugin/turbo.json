@@ -10,7 +10,8 @@
         "$TURBO_EXTENDS$",
         "test/**",
         "oxlint/**",
-        "$TURBO_ROOT$/oxlint.config.ts"
+        "$TURBO_ROOT$/oxlint.config.ts",
+        "$TURBO_ROOT$/scripts/lib/machine.mjs"
       ]
     }
   }

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { RecordFilter } from '@oztix/roadie-core/records'
 
@@ -81,6 +81,41 @@ describe('useRecords bulk selection across a search', () => {
     })
     both.rerender({ scope: [perth] })
     expect(both.result.current.selection).toEqual({ ids: [perthIds[0]] })
+  })
+
+  it('drops a selection made on another entity’s records', async () => {
+    const view = {
+      entity: 'events',
+      query: { search: '', filters: [], sort: [] },
+      layout: { type: 'table' as const }
+    }
+    const archive = { ...view, entity: 'archive' }
+    const { result, rerender } = setup({ rowCount: 120, view })
+    await act(() => result.current.toggleRow('show-0'))
+    rerender({ view: archive })
+    expect(result.current.selection).toEqual({ ids: [] })
+    await act(() => result.current.selectAllMatching())
+    rerender({ view })
+    expect(result.current.selection).toEqual({ ids: [] })
+  })
+
+  it('leaves another entity’s view as given while only selected records show', async () => {
+    const onViewChange = vi.fn()
+    const view = {
+      entity: 'events',
+      query: { search: 'ocean', filters: [], sort: [] },
+      layout: { type: 'table' as const }
+    }
+    const { result, rerender } = setup({ rowCount: 120, view, onViewChange })
+    await act(() => result.current.toggleRow('show-0'))
+    await act(() => result.current.setShowSelected(true))
+    onViewChange.mockClear()
+    rerender({
+      view: { ...view, entity: 'archive', query: { ...view.query, search: '' } }
+    })
+    expect(result.current.request).not.toHaveProperty('ids')
+    expect(result.current.showSelected).toBe(false)
+    expect(onViewChange).not.toHaveBeenCalled()
   })
 
   it('views a select all as every match, and keeps it once the search is set aside', async () => {

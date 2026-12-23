@@ -136,3 +136,52 @@ describe('recordFilterFits', () => {
     ).toBe(false)
   })
 })
+
+describe('a field that names its operators', () => {
+  const narrowed = (key: string, operators: RecordFilterOperator[]) => ({
+    ...field(key),
+    operators
+  })
+
+  it('takes only those its type takes too, in the usual order', () => {
+    expect(
+      recordFilterOperators(narrowed('name', ['is-not', 'is', 'between']))
+    ).toEqual(['is', 'is-not'])
+  })
+
+  it('refuses a stored filter by any other', () => {
+    const fields = [narrowed('capacity', ['eq', 'between'])]
+    const filter: RecordFilter = { field: 'capacity', operator: 'gt', value: 5 }
+    expect(recordFilterFits(filter, fields)).toBe(false)
+    expect(recordFilterFits({ ...filter, operator: 'eq' }, fields)).toBe(true)
+    const { problems } = validateRecordView(
+      {
+        query: { search: '', filters: [filter], sort: [] },
+        layout: { type: 'table' }
+      },
+      fields
+    )
+    expect(problems).toEqual([
+      {
+        path: 'query.filters[0].operator',
+        message: '"Capacity" doesn’t filter by "gt". Use eq or between',
+        severity: 'error'
+      }
+    ])
+  })
+
+  it('doesn’t filter once none are left', () => {
+    const { problems } = validateRecordView(
+      {
+        query: {
+          search: '',
+          filters: [{ field: 'name', operator: 'contains', value: 'x' }],
+          sort: []
+        },
+        layout: { type: 'table' }
+      },
+      [narrowed('name', ['gt'])]
+    )
+    expect(problems[0]?.message).toContain('is not filterable')
+  })
+})

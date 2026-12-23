@@ -26,8 +26,7 @@ export const sliderControlVariants = cva(
 export const sliderTrackVariants = cva(
   [
     'relative w-full rounded-full border border-normal intent-neutral emphasis-sunken',
-    'data-[orientation=vertical]:h-full',
-    'forced-colors:outline forced-colors:outline-1'
+    'data-[orientation=vertical]:h-full'
   ],
   {
     variants: {
@@ -47,7 +46,9 @@ export const sliderThumbVariants = cva(
     'before:absolute before:top-1/2 before:left-1/2 before:size-11 before:-translate-1/2 before:rounded-full',
     'is-focus-ring-within',
     'data-disabled:cursor-not-allowed data-dragging:cursor-grabbing',
-    'forced-colors:border forced-colors:border-[CanvasText]'
+    // Forced colours drop the shadow and match the fill to the page, so the
+    // thumb needs an edge. The track has its own border, which they keep.
+    'forced-colors:border'
   ],
   {
     variants: {

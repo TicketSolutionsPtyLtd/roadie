@@ -82,6 +82,30 @@ describe('Editor insert menu in the blocks preset', () => {
     ])
   })
 
+  it('stays clear of the caret’s line when what follows the / wraps', async () => {
+    render(
+      <div style={{ width: 75 }}>
+        <Editor aria-label={LABEL} preset='blocks' />
+      </div>
+    )
+    await focusedTextbox()
+    await userEvent.keyboard('/numbered li')
+    const listbox = await insertMenu()
+
+    const caret = () => {
+      const range = getSelection()!.getRangeAt(0).cloneRange()
+      range.setStart(range.startContainer, range.startOffset - 1)
+      return range.getBoundingClientRect()
+    }
+    const typed = document.querySelector('.suggestion')!
+    expect(typed.getClientRects().length).toBeGreaterThan(1)
+    await waitFor(() =>
+      expect(listbox.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        caret().bottom - 1
+      )
+    )
+  })
+
   it('groups the blocks under headings, and hides a group with no matches', async () => {
     renderBlocks(withUploads)
     const textbox = await focusedTextbox()

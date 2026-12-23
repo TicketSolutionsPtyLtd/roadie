@@ -2,6 +2,7 @@ import { type RecordField, formatRecordValue } from '@oztix/roadie-core/records'
 
 import { isDev } from '../../utils/isDev'
 import { NOT_AVAILABLE } from '../Records/RecordValue'
+import { looksUp } from '../Records/lookups'
 import type {
   RecordColumnWidth,
   RecordTableColumn,
@@ -232,6 +233,9 @@ const cellLength = (
   return text.length + (field.status ? BADGE_EXTRA : 0)
 }
 
+// Names load after the columns are sized, and their ids are no guide.
+const LOOKED_UP_LENGTH = 16
+
 const typicalLength = (lengths: number[]) => {
   if (lengths.length === 0) return 0
   const sorted = [...lengths].sort((a, b) => a - b)
@@ -253,9 +257,11 @@ export function columnWidths(
     const header = field.label.length + HEADER_EXTRA
     const characters = Math.max(
       header,
-      typicalLength(
-        sample.map((row) => cellLength(field, row, timeZone, !!cell))
-      )
+      looksUp(field) && !cell && !field.status
+        ? LOOKED_UP_LENGTH
+        : typicalLength(
+            sample.map((row) => cellLength(field, row, timeZone, !!cell))
+          )
     )
     // Long text may truncate to about 60% of its typical length; short text, figures and dates never do.
     const shown =

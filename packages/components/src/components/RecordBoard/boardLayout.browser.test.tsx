@@ -201,6 +201,77 @@ describe('boardLayout in a browser', { timeout: 30_000 }, () => {
     expect(titles('Sold out')).toContain('Ocean Alley 1')
   })
 
+  // Each move of Ocean Alley 1, for a test to save or reject in any order.
+  async function movesInTurn() {
+    const user = userEvent.setup()
+    const saves: {
+      settle: (how: 'resolve' | 'reject') => Promise<void>
+    }[] = []
+    render(
+      <Shows
+        save={() => undefined}
+        onMove={() => {
+          const { promise, resolve, reject } = Promise.withResolvers<void>()
+          saves.push({
+            settle: (how) =>
+              act(async () => {
+                if (how === 'resolve') resolve()
+                else reject(new Error('Not allowed.'))
+                await promise.catch(() => {})
+              })
+          })
+          return promise
+        }}
+      />
+    )
+    const moveTo = async (column: string) => {
+      await pickMenuItem(user, {
+        from: screen.getByRole('button', { name: 'Reorder Ocean Alley 1' }),
+        item: `Move Ocean Alley 1 to ${column}`
+      })
+      await expect.poll(() => titles(column)).toContain('Ocean Alley 1')
+    }
+    return { saves, moveTo }
+  }
+
+  it('puts a card back where its saved move left it when the next move rejects', async () => {
+    const { saves, moveTo } = await movesInTurn()
+    await moveTo('Cancelled')
+    await saves[0]!.settle('resolve')
+    await moveTo('Sold out')
+    await saves[1]!.settle('reject')
+    expect(titles('Cancelled')).toContain('Ocean Alley 1')
+    expect(titles('Sold out')).not.toContain('Ocean Alley 1')
+    expect(titles('On sale')).toEqual([])
+    expect(screen.getByRole('alert')).toHaveTextContent('Not allowed.')
+  })
+
+  it('puts a card back where a move still saving put it when the next move rejects', async () => {
+    const { saves, moveTo } = await movesInTurn()
+    await moveTo('Cancelled')
+    await moveTo('Sold out')
+    await saves[1]!.settle('reject')
+    expect(titles('Cancelled')).toContain('Ocean Alley 1')
+    await saves[0]!.settle('resolve')
+    expect(titles('Cancelled')).toContain('Ocean Alley 1')
+    expect(titles('On sale')).toEqual([])
+  })
+
+  it('puts a card back in its first column once both its moves reject, in either order', async () => {
+    for (const order of [
+      [0, 1],
+      [1, 0]
+    ]) {
+      const { saves, moveTo } = await movesInTurn()
+      await moveTo('Cancelled')
+      await moveTo('Sold out')
+      for (const index of order) await saves[index]!.settle('reject')
+      expect(titles('On sale')).toEqual(['Ocean Alley 1'])
+      expect(screen.getByRole('alert')).toHaveTextContent('Not allowed.')
+      cleanup()
+    }
+  })
+
   it('keeps a blank option out of the columns, so "No status" is the only home for blanks', () => {
     const status = recordFields<TestShow>().option('status', {
       label: 'Status',

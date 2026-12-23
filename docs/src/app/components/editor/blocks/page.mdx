@@ -400,7 +400,9 @@ import {
   wraps what it renders in `NodeViewWrapper`. Typing in its inputs edits
   them, not the text around the block, and `Mod+Z` and `Mod+Shift+Z` there
   step the editor's history, so each edit undoes as text does. A read-only
-  or disabled editor ignores its `updateAttributes` and `deleteNode`.
+  or disabled editor ignores its `updateAttributes` and `deleteNode`, and
+  passes `editable` as false, so give its text fields `readOnly={!editable}`
+  and its other controls `disabled={!editable}`.
 - `settings` work as a section's do. With a mouse, a click on the block
   opens them at the text clicked; on a touch screen a tap selects it.
   Settings also leads its block menu, and Enter on the selected block opens

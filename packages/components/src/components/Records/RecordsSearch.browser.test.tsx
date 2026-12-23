@@ -97,7 +97,7 @@ describe('Records.Search in a browser', TIMEOUT, () => {
     )
     await pickOption(userEvent, {
       from: within(chip('Status')).getByRole('button', { name: /^Status/ }),
-      option: 'Sold out',
+      option: /^Sold out/,
       staysOpen: true
     })
     await expect

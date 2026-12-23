@@ -1,5 +1,16 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi
+} from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
 import { keepFramesRunning, withFrames } from '@oztix/roadie-browser-testing'
@@ -13,6 +24,7 @@ import { Select } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { setHoverCapable } from '../../css/testUtils'
 import { Field } from '../Field'
+import { MultipleNarrow } from './Select.ssr'
 
 let removeStylesheets = () => {}
 beforeAll(() => {
@@ -159,6 +171,7 @@ function measure() {
       )
     )
       .map((part) => part.textContent)
+      .filter(Boolean)
       .join(' ')
   }
 }
@@ -351,6 +364,31 @@ describe('Select multiple value summary', () => {
       window.removeEventListener('error', record)
     }
     expect(errors).toEqual([])
+  })
+
+  it('counts before React loads, and again if there’s more room by then', async () => {
+    const host = document.createElement('div')
+    document.body.append(host)
+    onTestFinished(() => host.remove())
+    const ui = <MultipleNarrow />
+    // A fragment, so the inline script runs as it does in a served page.
+    const html = document
+      .createRange()
+      .createContextualFragment(renderToString(ui))
+    host.append(html)
+    expect(measure().shown).toMatch(/^Powderfinger.* \+\d$/)
+
+    const room = document.createElement('style')
+    room.textContent = '.w-48 { width: 900px !important }'
+    document.head.append(room)
+    onTestFinished(() => room.remove())
+    const onRecoverableError = vi.fn()
+    const root = hydrateRoot(host, ui, { onRecoverableError })
+    onTestFinished(() => root.unmount())
+    await expect
+      .poll(() => measure().shown)
+      .toBe('Powderfinger, Custard, Regurgitator, Violent Soho')
+    expect(onRecoverableError).not.toHaveBeenCalled()
   })
 
   it('keeps every label in the accessible text', async () => {

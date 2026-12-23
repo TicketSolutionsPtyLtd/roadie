@@ -201,6 +201,10 @@ function at<T>(now: number, work: () => T): T {
     static override now() {
       return now
     }
+    // A module may have made its dates before the clock stopped.
+    static [Symbol.hasInstance](value: unknown) {
+      return value instanceof RealDate
+    }
   }
   globalThis.Date = StoppedDate as DateConstructor
   try {
