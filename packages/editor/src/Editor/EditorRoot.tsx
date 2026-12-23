@@ -102,8 +102,10 @@ export type EditorRootProps = {
   resolveUrl?: (url: string) => Promise<string>
   /**
    * An app's own blocks, from `@oztix/roadie-editor/extensions`, for the
-   * `blocks` preset. Each saves its attrs, shows in the insert menu, and
-   * renders with `/render`'s matching `nodeMapping` entry. Read once, when
+   * `blocks` and `email` presets. Each saves its attrs, shows in the insert
+   * menu, and renders with `/render`'s matching `nodeMapping` entry, or in an
+   * email with `renderEmail`'s matching `blocks` resolver. In an email, one
+   * sits where the email's own blocks can: never in a list. Read once, when
    * the editor is created.
    * @experimental It exposes Tiptap's types, so it may change in a minor
    * release. Prefer `sections`.
