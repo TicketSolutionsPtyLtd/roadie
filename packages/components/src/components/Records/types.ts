@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import type {
   RecordField,
+  RecordOption,
   RecordQuery,
   RecordSelection,
   RecordView,
@@ -16,7 +17,28 @@ export type RecordsField = RecordField & {
   icon?: ReactNode
   /** Content under each group's title when a list groups by this field, such as a milestone's dates and links, at any level. */
   groupHeading?: (group: RecordGroupHeading) => ReactNode
+  /**
+   * Finds the options that match typed text, for an option or location field
+   * whose values live elsewhere, such as an event. `Records.Search` calls it
+   * once typing pauses, and with empty text for what to offer first. Give the
+   * field no `options`.
+   */
+  loadOptions?: RecordOptionLoader
+  /** Names ids the list holds, for chips and values, in one call for all those shown. Leave out an id you can't name. */
+  resolveLabels?: RecordLabelResolver
 }
+
+/** Options for typed text. `signal` aborts once a later search replaces it. */
+export type RecordOptionLoader = (
+  text: string,
+  options: { signal: AbortSignal }
+) => readonly RecordOption[] | Promise<readonly RecordOption[]>
+
+/** The options these values name. `signal` aborts once the list unmounts. */
+export type RecordLabelResolver = (
+  values: readonly string[],
+  options: { signal: AbortSignal }
+) => readonly RecordOption[] | Promise<readonly RecordOption[]>
 
 /** The group `RecordsField.groupHeading` draws content for. */
 export type RecordGroupHeading = {
@@ -24,7 +46,7 @@ export type RecordGroupHeading = {
   value: string | null
   /** The group's title, such as "No status" for no value. */
   label: string
-  /** Records in the group. */
+  /** Records in the group: all that match when the list has them in memory, else those on the page. */
   count: number
 }
 
@@ -60,6 +82,12 @@ export type RecordsBulkAction = {
   icon?: ReactNode
   intent?: 'danger'
   confirm?: RecordsActionConfirm
+  /**
+   * Turns the action off for a selection it can't take, such as "Compare up to
+   * 4 events". A string that says why disables it and shows as the reason. `count` is how
+   * many records are selected, every match included.
+   */
+  disabled?: (selection: RecordSelection, count: number) => string | false
   /** Gets the selection, narrowed to records the search and filters still match, with the query and request it was taken against. */
   onAction: (
     context: RecordsActionContext & { selection: RecordSelection }
@@ -104,6 +132,14 @@ export type RecordCellContext<Row extends object = object> = {
   field: RecordField
 }
 
+/** A card banner's shape: `video` is 16:9, `wide` 21:9, `portrait` 3:4, as a poster is, and `story` 9:16. */
+export type RecordImageRatio =
+  | 'video'
+  | 'square'
+  | 'portrait'
+  | 'story'
+  | 'wide'
+
 /** How a layout shows one field: a table's column, or one part of a card. */
 export type RecordPart<Row extends object = object> = {
   key: string
@@ -112,13 +148,15 @@ export type RecordPart<Row extends object = object> = {
   kind?: 'image'
   /** An image's alt text. Empty by default, as the record's title names it. */
   alt?: (row: Row) => string
+  /** A banner's shape. @default 'video' */
+  ratio?: RecordImageRatio
   /** Replaces the field's own rendering. */
   cell?: (context: RecordCellContext<Row>) => ReactNode
 }
 
 /** The parts of a record a card or list row shows, each a field. */
 export type RecordCardParts<Row extends object = object> = {
-  /** A 16:9 banner across the card's top. */
+  /** A banner across the card's top, 16:9 unless it sets a `ratio`. */
   image?: RecordPart<Row>
   title?: RecordPart<Row>
   description?: RecordPart<Row>

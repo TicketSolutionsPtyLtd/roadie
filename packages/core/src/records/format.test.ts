@@ -172,7 +172,7 @@ describe('formatRecordValue', () => {
   it.each<[number, RecordField['format'], string]>([
     [Number.POSITIVE_INFINITY, undefined, 'Not available'],
     [-1234.5, undefined, '-NZD\u00a01,234.50'],
-    [1_234_567, 'compactCurrency', 'NZD\u00a01.2M'],
+    [1_234_567, 'compactCurrency', 'NZD\u00a01.2m'],
     [999.5, 'compactCurrency', 'NZD\u00a0999.50']
   ])('reads %s as %s in NZD: %s', (value, format, expected) => {
     const gross: RecordField = {

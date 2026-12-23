@@ -77,6 +77,19 @@ export const WithTotals = () => (
   />
 )
 
+// The server sends the message, never the rows.
+export const WaitingForASearch = () => (
+  <RecordTable
+    caption='Upcoming shows'
+    data={testShows(20)}
+    fields={showFields}
+    columns={[column.field('show', { pin: true }), ...columns]}
+    getRowId={(row) => row.id}
+    searchFirst
+    totals
+  />
+)
+
 // A wide table's bar sits in its header from the first paint. A phone's table
 // re-flows once measured, as every narrow table does, and only then floats the
 // bar, as a bulk selection's does with a default selection.

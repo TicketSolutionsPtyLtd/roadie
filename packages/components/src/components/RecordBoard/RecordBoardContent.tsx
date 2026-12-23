@@ -23,6 +23,7 @@ import {
   noneLabel
 } from '../Records/groups'
 import type { RecordsContentProps } from '../Records/layouts'
+import { rowNames, useLookupLabels } from '../Records/lookups'
 import type {
   RecordCardParts,
   RecordsField,
@@ -79,9 +80,12 @@ export function RecordBoardContent({
     () => boardGroupFields(fields, view.layout, config.groupBy),
     [fields, view.layout, config.groupBy]
   )
+  const labels = useLookupLabels()
   const titleOf = useCallback(
-    (record: Row) => recordTitle(record.row, record.id, parts.title, timeZone),
-    [parts.title, timeZone]
+    (record: Row) =>
+      rowNames(labels, parts.title?.field, record.row) ??
+      recordTitle(record.row, record.id, parts.title, timeZone),
+    [labels, parts.title, timeZone]
   )
   const { moves, move, error, putBack } = useBoardMoves(config.onMove, titleOf)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -188,7 +192,7 @@ export function RecordBoardContent({
     state === 'loading' ? (
       <BoardSkeleton parts={parts} />
     ) : state ? (
-      <RecordsLayoutState key={state} kind={state} records={records} />
+      <RecordsLayoutState key={frame.stateKey} kind={state} records={records} />
     ) : (
       <div className='grid gap-3'>
         {error && (

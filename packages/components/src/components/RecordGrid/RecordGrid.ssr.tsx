@@ -18,12 +18,11 @@ export const FirstPage = grid(60, 12)
 // Past VIRTUALISE_AFTER, so only the cards near the screen render.
 export const ThreeHundredCards = grid(300, 300)
 
-// Range mode as the server paints it: the first range still loading. The zone
-// is set, as the range's key holds it and the viewer's would start it over.
+// Range mode as the server paints it: the first range still loading. No zone
+// is set, so it moves from UTC to the viewer's and the cells have to stay.
 export const LoadingRange = () => (
   <RecordGrid
     caption='Shows'
-    timeZone='UTC'
     fields={showFields}
     getRowId={(row: TestShow) => row.id}
     loadRange={() => new Promise<RecordsRangeResult<TestShow>>(() => {})}

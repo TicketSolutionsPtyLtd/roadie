@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import type { RecordField } from '@oztix/roadie-core/records'
 
+import type { RecordsField } from '../Records'
 import { groupTextStart } from './RecordTableGroups'
 import {
   PRIORITY_HIDES_BELOW,
@@ -31,6 +32,23 @@ const UTC = 'UTC'
 // The first and last tracks carry the frame's inset.
 const inset = (rem: string, edges = 1) =>
   `calc(${rem} + ${edges} * var(--content-inset))`
+
+describe('columnWidths', () => {
+  it('leaves a looked-up field room for a name, whatever its ids are', () => {
+    const event: RecordField & Pick<RecordsField, 'resolveLabels'> = {
+      key: 'event',
+      label: 'Event',
+      type: 'option',
+      resolveLabels: () => []
+    }
+    const widths = (id: string) =>
+      columnWidths([column('event', { field: event })], [{ event: id }], UTC)
+    expect(widths('e1')).toEqual([{ min: 10, grow: 16 }])
+    expect(widths('6f1c0f1e-8a52-4b43-9d0e-2f4f8a1c7b90')).toEqual([
+      { min: 10, grow: 16 }
+    ])
+  })
+})
 
 describe('columnLayout', () => {
   it('builds one grid template shared by header and rows', () => {
@@ -208,7 +226,12 @@ describe('columnWidths', () => {
   it('sizes a date by the text it shows', () => {
     const [starts] = widths([
       column('starts', {
-        field: { key: 'starts', label: 'Starts', type: 'date', moment: 'event' }
+        field: {
+          key: 'starts',
+          label: 'Starts',
+          type: 'date',
+          moment: 'event'
+        }
       })
     ])
     expect(starts!.grow).toBeGreaterThanOrEqual(
@@ -241,7 +264,9 @@ describe('columnWidths', () => {
   it('makes room for the empty text a column shows', () => {
     const [sold] = columnWidths(
       [
-        column('sold', { field: { key: 'sold', label: 'Sold', type: 'money' } })
+        column('sold', {
+          field: { key: 'sold', label: 'Sold', type: 'money' }
+        })
       ],
       [{ sold: 5 }, { sold: null }, { sold: null }],
       'UTC'

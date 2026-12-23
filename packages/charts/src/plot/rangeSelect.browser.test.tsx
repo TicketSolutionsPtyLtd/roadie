@@ -272,6 +272,64 @@ describe('range selection over bars', () => {
       .toBeNull()
   })
 
+  it('puts the handles on the outer edges of the shaded bars', async () => {
+    const onRangeSelect = vi.fn()
+    const chart = renderChart(
+      <BarChart data={bars} x='day' y='sold' onRangeSelect={onRangeSelect} />
+    )
+    await afterResize()
+    const at = await pointPositions(chart, 5)
+    await drag(at[1]!, at[3]!)
+    await expect.poll(() => shadedShare(chart)).toEqual([0, 1, 1, 1, 0])
+    const box = (selector: string) =>
+      chart.brush()!.querySelector(selector)!.getBoundingClientRect()
+    const middle = ({ left, right }: DOMRect) => (left + right) / 2
+    const shade = () =>
+      chart
+        .svg()
+        .querySelector('[data-ts-key="range-band"]')!
+        .getBoundingClientRect()
+    const expectEdges = () => {
+      expect(middle(box('.handle--w'))).toBeCloseTo(shade().left, 0)
+      expect(middle(box('.handle--e'))).toBeCloseTo(shade().right, 0)
+      expect(box('.selection').left).toBeCloseTo(shade().left, 0)
+      expect(box('.selection').right).toBeCloseTo(shade().right, 0)
+    }
+    expectEdges()
+
+    // Dragging the end handle to a bar takes that bar in, and stays on edge.
+    await drag(
+      { x: middle(box('.handle--e')), y: at[0]!.y },
+      { x: at[4]!.x, y: at[0]!.y }
+    )
+    await expect.poll(() => shadedShare(chart)).toEqual([0, 1, 1, 1, 1])
+    expect(onRangeSelect).toHaveBeenLastCalledWith({
+      start: '2026-10-02',
+      end: '2026-10-05'
+    })
+    expectEdges()
+  })
+
+  it('keeps the handles on the shading when the chart resizes', async () => {
+    const chart = renderChart(
+      <BarChart data={bars} x='day' y='sold' onRangeSelect={() => {}} />
+    )
+    await afterResize()
+    const at = await pointPositions(chart, 5)
+    await drag(at[1]!, at[3]!)
+    await expect.poll(() => shadedShare(chart)).toEqual([0, 1, 1, 1, 0])
+    const box = (selector: string) =>
+      chart.host().querySelector(selector)!.getBoundingClientRect()
+    const shade = () => box('[data-ts-key="range-band"]')
+    const wide = shade().width
+    chart.container.querySelector<HTMLElement>('div')!.style.width = '320px'
+    await expect.poll(() => shade().width).toBeLessThan(wide - 20)
+    const west = box('.handle--w')
+    const east = box('.handle--e')
+    expect((west.left + west.right) / 2).toBeCloseTo(shade().left, 0)
+    expect((east.left + east.right) / 2).toBeCloseTo(shade().right, 0)
+  })
+
   it('leaves a line chart’s range to the brush', async () => {
     const chart = renderChart(
       <LineChart data={days} x='day' y='sold' onRangeSelect={() => {}} />

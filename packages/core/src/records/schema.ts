@@ -164,6 +164,10 @@ function buildRequestSchema() {
   return z
     .looseObject({
       version: z.literal(RECORDS_REQUEST_VERSION),
+      entity: z
+        .string()
+        .optional()
+        .describe('What the records are, as the view names them'),
       query: z.looseObject({
         search: z.string(),
         filters: z.array(filter),
@@ -180,7 +184,13 @@ function buildRequestSchema() {
       ids: z
         .array(z.string())
         .optional()
-        .describe('Only the records with these ids, as picked records show')
+        .describe('Only the records with these ids, as picked records show'),
+      facets: z
+        .array(z.string())
+        .optional()
+        .describe(
+          "The fields whose values to count, each without the field's own filters"
+        )
     })
     .refine(
       (request) =>
