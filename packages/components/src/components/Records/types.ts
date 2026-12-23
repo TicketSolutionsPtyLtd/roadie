@@ -110,6 +110,14 @@ export type RecordCellContext<Row extends object = object> = {
   field: RecordField
 }
 
+/** A card banner's shape: `video` is 16:9, `wide` 21:9, `portrait` 3:4, as a poster is, and `story` 9:16. */
+export type RecordImageRatio =
+  | 'video'
+  | 'square'
+  | 'portrait'
+  | 'story'
+  | 'wide'
+
 /** How a layout shows one field: a table's column, or one part of a card. */
 export type RecordPart<Row extends object = object> = {
   key: string
@@ -118,13 +126,15 @@ export type RecordPart<Row extends object = object> = {
   kind?: 'image'
   /** An image's alt text. Empty by default, as the record's title names it. */
   alt?: (row: Row) => string
+  /** A banner's shape. @default 'video' */
+  ratio?: RecordImageRatio
   /** Replaces the field's own rendering. */
   cell?: (context: RecordCellContext<Row>) => ReactNode
 }
 
 /** The parts of a record a card or list row shows, each a field. */
 export type RecordCardParts<Row extends object = object> = {
-  /** A 16:9 banner across the card's top. */
+  /** A banner across the card's top, 16:9 unless it sets a `ratio`. */
   image?: RecordPart<Row>
   title?: RecordPart<Row>
   description?: RecordPart<Row>

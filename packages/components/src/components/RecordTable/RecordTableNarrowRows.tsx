@@ -539,7 +539,7 @@ function RangeList({
               key={key}
               heightClass={heightClass}
               card={listProps.cards}
-              banner={shared.parts.image !== undefined}
+              banner={shared.parts.image}
               posInSet={index + 1}
               setSize={size}
               index={measured}
