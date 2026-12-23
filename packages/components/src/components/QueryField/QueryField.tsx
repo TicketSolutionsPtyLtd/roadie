@@ -86,7 +86,12 @@ export type QueryFieldProps<Value = unknown> = {
   defaultInputValue?: string
   /** Typing changed the text, or taking a suggestion cleared it. */
   onInputValueChange?: (value: string) => void
-  /** Suggestions for the text, in the order shown: filters first, then fields. */
+  /**
+   * Suggestions for the text, in the order shown: filters first, then fields.
+   * Once it returns them directly, it's called while rendering for the next
+   * text, so keep it free of side effects, such as setting state or fetching.
+   * One that always returns a promise is never called while rendering.
+   */
   suggest: (
     inputValue: string
   ) =>
@@ -627,9 +632,10 @@ export function QueryField<Value = unknown>({
       onKeyDown={handleInputKeyDown}
       onSelect={(event) => {
         const { selectionStart, selectionEnd, value } = event.currentTarget
-        setCaretAtEnd(
+        const atEnd =
           selectionStart === selectionEnd && selectionEnd === value.length
-        )
+        // Setting state to the value it holds can still render once more.
+        if (atEnd !== caretAtEnd) setCaretAtEnd(atEnd)
       }}
     />
   )
@@ -673,7 +679,7 @@ export function QueryField<Value = unknown>({
           details.index === last.index
         )
           dropHighlight()
-        // Setting state to the value it holds can still render once more.
+        // As in `onSelect`, setting the value it holds can render once more.
         if (details.index !== last.index) setHighlightIndex(details.index)
         lastHighlighted.current = { index: details.index, key }
       }}

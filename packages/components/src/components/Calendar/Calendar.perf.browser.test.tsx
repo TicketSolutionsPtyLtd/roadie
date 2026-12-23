@@ -93,11 +93,7 @@ describe('Calendar turns at 60fps on a slowed CPU', () => {
         dx,
         dy
       )
-      await expectFrameBudget(
-        `Calendar, ${name}, drag`,
-        frames,
-        dy ? { knownMiss: 'INNO-1529' } : {}
-      )
+      await expectFrameBudget(`Calendar, ${name}, drag`, frames)
       expect(dragged).toBeGreaterThan(20)
       const next = root.querySelector<HTMLElement>(
         'button[aria-label="Next month"]'

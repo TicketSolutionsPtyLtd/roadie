@@ -104,9 +104,14 @@ export function useBulkActions({
     records.clearSelection()
   }
 
+  /** Why the action can't take this selection, or undefined when it can. */
+  const reasonFor = (action: RecordsBulkAction) =>
+    action.disabled?.(records.selection, selected) || undefined
+
   const run = async (index: number) => {
     const action = actions[index]
-    if (!action) return
+    // Asked again, as the selection can change while a confirm is open.
+    if (!action || reasonFor(action) !== undefined) return
     const server = records.mode !== 'browser'
     const matchingIds = records.matchingRows.map((row) => row.id)
     // Every selected id is acted on, a hidden one too, as the bar counts and
@@ -167,8 +172,12 @@ export function useBulkActions({
       { next: settle, done: () => setRunning(null) }
     )
   }
-  const start = (index: number) =>
-    needsConfirm(actions[index]!) ? setConfirming(index) : void run(index)
+  const start = (index: number) => {
+    const action = actions[index]
+    if (!action || reasonFor(action) !== undefined) return
+    if (needsConfirm(action)) setConfirming(index)
+    else void run(index)
+  }
   const confirmed = confirming === null ? undefined : actions[confirming]
   const confirm = confirming !== null && confirmed && (
     <RecordsConfirm
@@ -189,6 +198,7 @@ export function useBulkActions({
     records,
     running,
     start,
+    reasonFor,
     confirm,
     clearSelection,
     offerAll,

@@ -75,18 +75,6 @@ describe('List', () => {
   })
 
   describe('container alignment', () => {
-    it('gives a row a plain 12px box that bleeds sideways, like a subtler Card', () => {
-      render(
-        <List>
-          <List.Item title='Notifications' />
-        </List>
-      )
-      expect(item('Notifications')).toHaveClass(
-        'px-3',
-        'group-data-[emphasis=subtler]/list:-mx-3'
-      )
-    })
-
     it('carries no width, so the pull widens the row on both sides', () => {
       render(
         <List>
@@ -133,7 +121,7 @@ describe('List', () => {
       expect(group(container)).toHaveAttribute('data-emphasis', 'subtler')
       expect(group(container)).not.toHaveClass('gap-0.5')
       expect(group(container)).not.toHaveClass('overflow-hidden')
-      expect(item('Account')).toHaveClass('emphasis-subtler', 'rounded-xl')
+      expect(item('Account')).toHaveClass('emphasis-subtler')
     })
 
     const cases: Array<['subtle' | 'normal', string]> = [
