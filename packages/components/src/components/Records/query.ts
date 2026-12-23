@@ -29,6 +29,15 @@ export type AppliedQuery = {
   skippedFilters: number[]
 }
 
+/**
+ * The field with every operator its type takes, to read what the page
+ * filters by: `operators` narrows only what people may use.
+ */
+export const anyOperator = ({
+  operators: _operators,
+  ...field
+}: RecordField): RecordField => field
+
 function describe(filter: RecordFilter) {
   return `filter on "${filter.field}" (${filter.operator})`
 }

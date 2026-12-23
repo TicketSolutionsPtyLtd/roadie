@@ -2,11 +2,11 @@
 
 import { type RefObject, useLayoutEffect } from 'react'
 
-/** The records' named region: their box when they scroll in one, else their scroller, in a table or a grid. */
+/** The records' named region: their box when they scroll in one, else their scroller, in any layout. */
 export function tableFocusTarget(from: Element) {
   return (
     from.closest<HTMLElement>(
-      '[data-slot="record-table-viewport"], [data-slot="record-grid-viewport"]'
+      '[data-slot="record-table-viewport"], [data-slot="record-grid-viewport"], [data-slot="record-list-viewport"]'
     ) ?? from.closest<HTMLElement>(RECORDS_SCROLLER)
   )
 }
@@ -16,9 +16,9 @@ export const hiddenByStyle = (element: Element) =>
   typeof element.checkVisibility === 'function' &&
   !element.checkVisibility({ visibilityProperty: true })
 
-/** Where a layout's records scroll from, a table's or a grid's. */
+/** Where a layout's records scroll from. */
 export const RECORDS_SCROLLER =
-  '[data-slot="record-table-scroller"], [data-slot="record-grid-scroller"]'
+  '[data-slot="record-table-scroller"], [data-slot="record-grid-scroller"], [data-slot="record-list-scroller"]'
 
 /** Table targets taking focus from a row that is leaving, while they take it. */
 export const handedOver = new WeakSet<Element>()

@@ -22,6 +22,7 @@ import {
   useRecordsLayoutValue
 } from './context'
 import type { AnyRecordLayout } from './layouts'
+import { RecordLookupsContext, useCreateLookups } from './lookups'
 import { useLeaveSelectOnEscape } from './selectMode'
 import { entityKey } from './selection'
 import type { RecordsInstance, RecordsState } from './useRecords'
@@ -125,12 +126,28 @@ export function RecordsProvider<Row extends object>({
     bulkConfirming
   }
   const data = useHeldData(shared)
+  const lookups = useCreateLookups(shared.fields)
+  const { given } = shared.facetCounts
+  // Kept after the facets move on, so a chip still reads as the value's name.
+  useLayoutEffect(() => {
+    for (const [field, facets] of Object.entries(given ?? {}))
+      lookups.learn(
+        field,
+        facets.flatMap(({ value, label }) =>
+          label === undefined ? [] : [{ value, label }]
+        )
+      )
+  }, [lookups, given])
   const all = { ...stable, ...layout, records: shared }
   return (
     <RecordsStableContext value={stable}>
       <RecordsLayoutContext value={layout}>
         <RecordsDataContext value={data}>
-          <RecordsContext value={all}>{children}</RecordsContext>
+          <RecordsContext value={all}>
+            <RecordLookupsContext value={lookups}>
+              {children}
+            </RecordLookupsContext>
+          </RecordsContext>
         </RecordsDataContext>
       </RecordsLayoutContext>
     </RecordsStableContext>

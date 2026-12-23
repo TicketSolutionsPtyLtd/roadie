@@ -175,6 +175,22 @@ describe('RecordTable re-renders by component', () => {
     expect(tick.RecordsRowCheckbox).toBe(1)
   })
 
+  it('renders no text value again for a space typed after a word', async () => {
+    const { measure } = renderProfiled(
+      <RecordTable
+        data={testShows(50)}
+        fields={showFields}
+        columns={[column.field('show'), column.field('city')]}
+        getRowId={(row) => row.id}
+      />
+    )
+    const search = screen.getByRole('combobox', { name: 'Search and filter' })
+    const type = (value: string) =>
+      measure(() => fireEvent.change(search, { target: { value } }))
+    expect((await type('Hob')).MarkedText).toBeGreaterThan(0)
+    expect((await type('Hob ')).MarkedText).toBeUndefined()
+  })
+
   it('renders the parts that show a search, not the toolbar around them', async () => {
     const { measure } = page()
     const firstMatch = screen.getAllByRole('row')[4]

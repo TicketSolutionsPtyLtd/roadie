@@ -461,6 +461,16 @@ describe('useRecords scope', () => {
     expect(result.current.resultCount).toBe(24)
   })
 
+  it('applies its scope by an operator the field leaves out for people', () => {
+    const narrowed = showFields.map((field) =>
+      field.key === 'city' ? { ...field, operators: ['is' as const] } : field
+    )
+    const { result } = setup({ fields: narrowed, scope: [perth] })
+    expect(result.current.resultCount).toBe(24)
+    act(() => result.current.addFilter(perth))
+    expect(result.current.skippedFilters).toEqual([0])
+  })
+
   it('drops picked rows a new scope hides', async () => {
     const { result, rerender } = setup({
       selectable: true,
@@ -603,6 +613,21 @@ describe('useRecords selection', () => {
     expect(result.current.selectedCount).toBe(120)
     await act(() => result.current.clearSelection())
     expect(result.current.selection).toEqual({ ids: [] })
+  })
+
+  it("selects a grouped list's page as its groups show it, and any other layout's as sorted", async () => {
+    const picked = async (type: 'list' | 'table') => {
+      const { result } = byId({
+        data: testShows(6),
+        defaultView: { layout: { type, groupBy: ['status'] } },
+        defaultPosition: { pageSize: 2 }
+      })
+      await act(() => result.current.selectPage(true))
+      return result.current.selection
+    }
+    // Shows 0 and 3 are both on sale.
+    expect(await picked('list')).toEqual({ ids: ['show-0', 'show-3'] })
+    expect(await picked('table')).toEqual({ ids: ['show-0', 'show-1'] })
   })
 
   it('drops all-matching when the search changes, keeping picked ids', async () => {

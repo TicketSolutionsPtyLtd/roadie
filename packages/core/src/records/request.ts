@@ -33,6 +33,12 @@ export type RecordsRequest = {
    * query reads every record.
    */
   ids?: readonly string[]
+  /**
+   * The fields whose values to count, for `facets` in the answer. Leave a
+   * field's own filters out of its counts, as the adapters' `except` does. A
+   * server that doesn't count can ignore it.
+   */
+  facets?: readonly string[]
 }
 
 /** One page of a paged list. */

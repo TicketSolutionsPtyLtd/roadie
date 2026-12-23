@@ -184,7 +184,13 @@ function buildRequestSchema() {
       ids: z
         .array(z.string())
         .optional()
-        .describe('Only the records with these ids, as picked records show')
+        .describe('Only the records with these ids, as picked records show'),
+      facets: z
+        .array(z.string())
+        .optional()
+        .describe(
+          "The fields whose values to count, each without the field's own filters"
+        )
     })
     .refine(
       (request) =>
