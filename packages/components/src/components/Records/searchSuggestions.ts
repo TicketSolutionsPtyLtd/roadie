@@ -6,6 +6,7 @@ import {
 import {
   type RecordField,
   type RecordFilter,
+  type RecordOption,
   type RecordQueryOptions,
   type RecordSuggestion,
   describeRecordFilter,
@@ -42,6 +43,8 @@ export type SearchContext = RecordQueryOptions & {
   fields: readonly RecordField[]
   /** Scope and view filters, so a suggestion never repeats one. */
   filters: readonly RecordFilter[]
+  /** Names values the fields' `options` don't, such as looked-up ids. */
+  labelOf?: (field: string, value: string) => string | undefined
 }
 
 const UPCOMING: readonly DateRangeValue[] = [
@@ -433,6 +436,119 @@ export function topSuggestions(
     top?.kind === 'field' &&
     groups[0]!.items.every((item) => item.remainder === top.remainder)
   return named ? groups.reverse() : groups
+}
+
+/**
+ * Each value with how many records hold it. One none hold is left out, unless
+ * a filter holds it already. `countOf` gives undefined for a value it can't count.
+ */
+export function withCounts(
+  groups: readonly SearchGroup[],
+  countOf: (
+    field: string,
+    value: string,
+    operator: ListFilter['operator']
+  ) => number | undefined,
+  filters: readonly RecordFilter[]
+): SearchGroup[] {
+  const inChip = (field: string, value: string) =>
+    filters.some(
+      (filter) =>
+        filter.field === field &&
+        isList(filter) &&
+        filter.values.includes(value)
+    )
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.flatMap((item) => {
+      if (item.value.type !== 'filter' || !isList(item.value.filter))
+        return [item]
+      const { field, values, operator } = item.value.filter
+      const [value] = values
+      if (value === undefined || values.length > 1) return [item]
+      const count = countOf(field, value, operator)
+      if (count === undefined) return [item]
+      return count > 0 || inChip(field, value) ? [{ ...item, count }] : []
+    })
+  }))
+}
+
+/** Without the readings of these fields' values, as their typed text is no id. */
+export function withoutValuesOf(
+  groups: readonly SearchGroup[],
+  fields: ReadonlySet<string>
+): SearchGroup[] {
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      ({ value }) =>
+        value.type !== 'filter' ||
+        !isList(value.filter) ||
+        !fields.has(value.filter.field)
+    )
+  }))
+}
+
+/** A looked-up field's options for the typed text, as filters that take all of it. */
+export function lookedUpGroup(
+  field: RecordField,
+  options: readonly RecordOption[],
+  context: SearchContext
+): SearchGroup {
+  const named = [{ ...field, options: [...options] }]
+  const items = options.map(({ value }) => {
+    const filter = {
+      field: field.key,
+      operator: 'is' as const,
+      values: [value]
+    }
+    const { label, detail } = describeRecordFilter(filter, named, context)
+    return {
+      ...filterSuggestion(filter),
+      label,
+      ...(detail && { description: detail })
+    }
+  })
+  return {
+    id: `lookup:${field.key}`,
+    label: field.label,
+    items: markApplied(items, context)
+  }
+}
+
+/** A looked-up field's options in its value step, with those the edited filter holds while nothing is typed. */
+export function lookedUpValues(
+  field: RecordField,
+  options: readonly RecordOption[],
+  text: string,
+  context: SearchContext,
+  operator: ValueOperator,
+  edited?: RecordFilter
+): SearchGroup[] {
+  const named = { ...field, options: [...options] }
+  const found = new Set(options.map(({ value }) => value))
+  return valueSuggestions(
+    named,
+    '',
+    {
+      ...context,
+      fields: context.fields.map((each) =>
+        each.key === field.key ? named : each
+      )
+    },
+    operator,
+    edited
+  ).map((group) => ({
+    ...group,
+    items: text.trim()
+      ? group.items.filter(
+          ({ value }) =>
+            value.type === 'filter' &&
+            isList(value.filter) &&
+            value.filter.values.every((each) => found.has(each))
+        )
+      : group.items
+  }))
 }
 
 /** What a field offers before anything is typed. Labels come later. */
@@ -965,8 +1081,14 @@ export function filterChipIds(filters: readonly RecordFilter[]): string[] {
 /** Scope chips, locked, then the view's filters in order. */
 export function searchChips(
   { scope, filters, skipped, skippedScope = [] }: ChipOptions,
-  context: Omit<SearchContext, 'filters'>
+  context: Omit<SearchContext, 'filters'>,
+  isLoading: (field: string, value: string) => boolean = () => false
 ): QueryFieldChip[] {
+  const loads = (filter: RecordFilter) =>
+    isList(filter) &&
+    filter.values.some((value) => isLoading(filter.field, value)) && {
+      loading: true
+    }
   const describe = (filter: RecordFilter) =>
     describeFilter(filter, context.fields, context)
   const ids = filterChipIds(filters)
@@ -981,6 +1103,7 @@ export function searchChips(
         id: scopeChipId(index),
         label,
         locked: true,
+        ...loads(filter),
         ...(unusable && { intent: 'warning' as const }),
         ...(description && { description })
       }
@@ -992,6 +1115,7 @@ export function searchChips(
       return {
         id: ids[index]!,
         label,
+        ...loads(filter),
         ...(unusable && { intent: 'warning' as const }),
         ...(description && { description })
       }

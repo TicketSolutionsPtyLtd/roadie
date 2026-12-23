@@ -283,3 +283,75 @@ describe('List.Item with neither href nor onClick', () => {
     expect(dividers(titles)).toEqual([true, true, false])
   })
 })
+
+describe('List row box', () => {
+  const rows = (
+    <>
+      <List.Item title='Notifications' href='#notifications' />
+      <List.Item title='Account' href='#account' />
+    </>
+  )
+  const box = (row: HTMLElement) => {
+    const list = row.closest('ul')!.getBoundingClientRect()
+    const { borderRadius, borderTopWidth } = getComputedStyle(row)
+    const { left, right } = row.getBoundingClientRect()
+    return {
+      borderRadius,
+      borderTopWidth,
+      left: left - list.left,
+      right: right - list.right
+    }
+  }
+  const row = () =>
+    document.querySelector<HTMLElement>('[data-slot=list-item]')!
+  const bleeding = {
+    borderRadius: '12px',
+    borderTopWidth: '1px',
+    left: -12,
+    right: 12
+  }
+  const flush = {
+    borderRadius: '0px',
+    borderTopWidth: '0px',
+    left: 0,
+    right: 0
+  }
+
+  it('is rounded and bleeds sideways, so its text lines up with the page', () => {
+    render(<List>{rows}</List>)
+    expect(box(row())).toEqual(bleeding)
+  })
+
+  it.each([
+    ['a card', <List contained>{rows}</List>],
+    [
+      'a grouped card',
+      <List contained>
+        <List.Group>{rows}</List.Group>
+      </List>
+    ],
+    [
+      'a list inside a card',
+      <List contained>
+        <li>
+          <List>{rows}</List>
+        </li>
+      </List>
+    ]
+  ])('fills %s edge to edge, square and with no border', (_, list) => {
+    render(list)
+    expect(box(row())).toEqual(flush)
+  })
+
+  it('keeps its own corners beside the groups of a contained list', () => {
+    render(
+      <List contained emphasis='subtle'>
+        <List.Item title='Notifications' href='#notifications' />
+        <List.Group>
+          <List.Item title='Account' href='#account' />
+        </List.Group>
+      </List>
+    )
+    expect(box(row())).toEqual({ ...bleeding, left: 0, right: 0 })
+  })
+})

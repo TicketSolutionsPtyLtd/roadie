@@ -103,7 +103,7 @@ export function groupHeadingContent(group: RecordGroup): ReactNode {
   const extra = group.field?.groupHeading?.({
     value: group.key,
     label: group.label,
-    count: group.rows.length
+    count: group.count ?? group.rows.length
   })
   return extra === false || extra === undefined ? null : extra
 }
@@ -166,7 +166,7 @@ export function RecordGroupSection({
       <span
         className={cn('font-normal tabular-nums', headings && 'text-subtle')}
       >
-        {group.rows.length}
+        {group.count ?? group.rows.length}
       </span>
     </Heading>
   )

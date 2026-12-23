@@ -615,6 +615,21 @@ describe('useRecords selection', () => {
     expect(result.current.selection).toEqual({ ids: [] })
   })
 
+  it("selects a grouped list's page as its groups show it, and any other layout's as sorted", async () => {
+    const picked = async (type: 'list' | 'table') => {
+      const { result } = byId({
+        data: testShows(6),
+        defaultView: { layout: { type, groupBy: ['status'] } },
+        defaultPosition: { pageSize: 2 }
+      })
+      await act(() => result.current.selectPage(true))
+      return result.current.selection
+    }
+    // Shows 0 and 3 are both on sale.
+    expect(await picked('list')).toEqual({ ids: ['show-0', 'show-3'] })
+    expect(await picked('table')).toEqual({ ids: ['show-0', 'show-1'] })
+  })
+
   it('drops all-matching when the search changes, keeping picked ids', async () => {
     const { result } = byId()
     await act(() => result.current.toggleRow('show-4'))

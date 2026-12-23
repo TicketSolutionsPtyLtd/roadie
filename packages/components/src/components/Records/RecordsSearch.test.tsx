@@ -83,7 +83,15 @@ const chip = (label: string) =>
   [...document.querySelectorAll<HTMLElement>('[data-slot=combobox-chip]')].find(
     (element) => element.textContent?.includes(label)
   )!
-const option = (name: string | RegExp) => screen.findByRole('option', { name })
+/** Finds an option by name, with or without a count after it. */
+const option = (name: string | RegExp) =>
+  screen.findByRole('option', {
+    name:
+      typeof name === 'string'
+        ? (accessible) =>
+            accessible === name || accessible.replace(/ [\d,]+$/, '') === name
+        : name
+  })
 const ticked = () =>
   screen
     .queryAllByRole('option', { selected: true })
