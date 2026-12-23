@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest'
 
 import { recordFields } from '@oztix/roadie-core/records'
 
-import { groupRecords, groupRecordsBy, groupableFields } from './groups'
+import {
+  type RecordGroup,
+  groupRecords,
+  groupRecordsBy,
+  groupableFields,
+  groupedRows,
+  groupsOnPage
+} from './groups'
 
 type Show = { id: string; status?: string | null; tags?: string[] }
 const field = recordFields<Show>()
@@ -124,5 +131,73 @@ describe('groupableFields', () => {
       })
     ]
     expect(groupableFields(fields).map(({ key }) => key)).toEqual(['status'])
+  })
+})
+
+describe('groupsOnPage', () => {
+  const kind = field.option('tags', {
+    label: 'Kind',
+    options: [
+      { value: 'gig', label: 'Gig' },
+      { value: 'play', label: 'Play' }
+    ]
+  })
+  // Seven records: On sale has two gigs then a play; Sold out has a gig then three plays.
+  const groups = groupRecordsBy(
+    (
+      [
+        ['sold_out', 'play'],
+        ['on_sale', 'gig'],
+        ['sold_out', 'play'],
+        ['on_sale', 'play'],
+        ['sold_out', 'gig'],
+        ['on_sale', 'gig'],
+        ['sold_out', 'play']
+      ] as const
+    ).map(([value, tags], index) => ({
+      id: `${index}`,
+      row: { id: `${index}`, status: value, tags }
+    })),
+    [status, kind]
+  )
+  type Shown = [string, number, number, string, ...Shown[][]]
+  const shown = (all: readonly RecordGroup[]): Shown[] =>
+    all.map(({ label, count, before, rows, groups }) => [
+      label,
+      count!,
+      before!,
+      rows.map(({ id }) => id).join(),
+      ...(groups ? [shown(groups)] : [])
+    ])
+
+  it('shows a group on every page it reaches, with its whole count and how many came before', () => {
+    expect(shown(groupsOnPage(groups, 0, 4))).toEqual([
+      [
+        'On sale',
+        3,
+        0,
+        '1,5,3',
+        [
+          ['Gig', 2, 0, '1,5'],
+          ['Play', 1, 0, '3']
+        ]
+      ],
+      ['Sold out', 4, 0, '4', [['Gig', 1, 0, '4']]]
+    ])
+    expect(shown(groupsOnPage(groups, 4, 2))).toEqual([
+      ['Sold out', 4, 1, '0,2', [['Play', 3, 0, '0,2']]]
+    ])
+    expect(shown(groupsOnPage(groups, 6, 2))).toEqual([
+      ['Sold out', 4, 3, '6', [['Play', 3, 2, '6']]]
+    ])
+  })
+
+  it('covers every record once, in the order groupedRows gives', () => {
+    const paged = [0, 2, 4, 6].flatMap((start) =>
+      groupedRows(groupsOnPage(groups, start, 2))
+    )
+    expect(paged).toEqual(groupedRows(groups))
+    expect(paged.map(({ id }) => id).join()).toBe('1,5,3,4,0,2,6')
+    expect(groupsOnPage(groups, 8, 2)).toEqual([])
   })
 })
