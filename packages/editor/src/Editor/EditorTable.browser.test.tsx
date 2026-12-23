@@ -10,6 +10,8 @@ import {
 } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
+import { Dialog } from '@oztix/roadie-components/dialog'
+
 import { Editor, type EditorProps, useEditorContext } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import { renderEditorValue } from '../render'
@@ -465,6 +467,43 @@ describe('Editor tables', () => {
 
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(textbox).toHaveFocus())
+  })
+
+  it('leaves the table actions on Escape without closing the dialog around the editor', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <Dialog defaultOpen onOpenChange={onOpenChange}>
+        <Dialog.Content>
+          <Dialog.Title>Compose</Dialog.Title>
+          <TableEditor defaultValue={setTimes} />
+        </Dialog.Content>
+      </Dialog>
+    )
+    const textbox = await clickCell('9pm')
+    const toolbar = await tableActions()
+
+    await userEvent.keyboard('{Alt>}{F10}{/Alt}')
+    expect(within(toolbar).getByRole('button', { name: 'Row' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => expect(textbox).toHaveFocus())
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeVisible()
+  })
+
+  it('takes no embed in a cell, which would split the table', async () => {
+    render(<TableEditor defaultValue={setTimes} />)
+    const embed = () => screen.getByRole('button', { name: 'Embed' })
+
+    await clickCell('9pm')
+    await waitFor(() =>
+      expect(embed()).toHaveAttribute('aria-disabled', 'true')
+    )
+
+    await clickCell('Sold out')
+    await waitFor(() =>
+      expect(embed()).not.toHaveAttribute('aria-disabled', 'true')
+    )
   })
 
   it('roves the table actions with the arrow keys the first time they show', async () => {

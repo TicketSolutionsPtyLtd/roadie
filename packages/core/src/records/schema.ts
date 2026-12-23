@@ -180,7 +180,13 @@ function buildRequestSchema() {
       ids: z
         .array(z.string())
         .optional()
-        .describe('Only the records with these ids, as picked records show')
+        .describe('Only the records with these ids, as picked records show'),
+      facets: z
+        .array(z.string())
+        .optional()
+        .describe(
+          "The fields whose values to count, each without the field's own filters"
+        )
     })
     .refine(
       (request) =>
@@ -238,7 +244,20 @@ function buildResponseSchema() {
           .optional()
       })
       .optional()
-      .describe('Totals over every match, by field key')
+      .describe('Totals over every match, by field key'),
+    facets: z
+      .record(
+        z.string(),
+        z.array(
+          z.looseObject({
+            value: z.string(),
+            label: z.string().optional(),
+            count: z.int().min(0).max(Number.MAX_SAFE_INTEGER).optional()
+          })
+        )
+      )
+      .optional()
+      .describe("Each asked field's values and their counts, by field key")
   })
 }
 

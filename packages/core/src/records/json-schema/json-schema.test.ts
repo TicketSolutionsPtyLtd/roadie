@@ -71,13 +71,16 @@ describe('recordsRequestJsonSchema', () => {
     expect(
       accepts(recordsRequestJsonSchema(), { ...unpaged, ids: ['ev-1'] })
     ).toBe(true)
+    expect(
+      accepts(recordsRequestJsonSchema(), { ...unpaged, facets: ['city'] })
+    ).toBe(true)
   })
 
   it('accepts keys a later release adds, at the top and in the query', () => {
     expect(
       accepts(recordsRequestJsonSchema(), {
         ...request,
-        facets: ['city'],
+        highlight: ['city'],
         query: { ...request.query, scopeCount: 1 }
       })
     ).toBe(true)
@@ -120,6 +123,7 @@ describe('recordsRequestJsonSchema', () => {
     ['no zone', { ...request, query: { ...request.query, timeZone: '' } }],
     ['a negative page', { ...request, page: -1 }],
     ['an id that is not a string', { ...request, ids: [1] }],
+    ['a facet that is not a string', { ...request, facets: [1] }],
     ['a page without its size', { ...request, pageSize: undefined }],
     ['an end without its start', { version: 1, query: request.query, end: 50 }]
   ])('rejects a request with %s', (_, value) => {
@@ -134,13 +138,14 @@ describe('recordsResponseJsonSchema', () => {
     rows: [{ id: 'ev-1' }],
     rowCount: 10_000,
     rowCountExact: false,
-    totals: { label: 'Totals', values: { sold: 412, gross: null } }
+    totals: { label: 'Totals', values: { sold: 412, gross: null } },
+    facets: { city: [{ value: 'perth', label: 'Perth', count: 2 }] }
   }
 
   it.each([
     ['every key', response],
     ['rows alone', { rows: [] }],
-    ['a key a later release adds', { ...response, facets: {} }]
+    ['a key a later release adds', { ...response, highlight: {} }]
   ])('accepts %s', (_, value) => {
     expect(accepts(recordsResponseJsonSchema(), value)).toBe(true)
   })
@@ -153,7 +158,13 @@ describe('recordsResponseJsonSchema', () => {
     ['null for no totals', { rows: [], totals: null }],
     ['a count below 0', { rows: [], rowCount: -1 }],
     ['part of a record as its count', { rows: [], rowCount: 1.5 }],
-    ['totals to add up in the browser', { rows: [], totals: 'sum' }]
+    ['totals to add up in the browser', { rows: [], totals: 'sum' }],
+    ['null for no facets', { rows: [], facets: null }],
+    ['a facet with no value', { rows: [], facets: { city: [{ count: 2 }] } }],
+    [
+      'null for a facet it does not count',
+      { rows: [], facets: { city: [{ value: 'perth', count: null }] } }
+    ]
   ])('rejects %s', (_, value) => {
     expect(accepts(recordsResponseJsonSchema(), value)).toBe(false)
   })

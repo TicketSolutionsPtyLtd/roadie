@@ -52,7 +52,8 @@ import {
   draftFrom,
   draftValue,
   readBack,
-  sameRange
+  sameRange,
+  submittedEnds
 } from './range'
 
 const WIDE = '(min-width: 64rem)'
@@ -149,8 +150,12 @@ export function ExtendedDateRangePicker({
   invalid,
   readOnly,
   required,
+  startName,
+  endName,
+  form,
   size = 'md',
   emphasis,
+  dateStyle = 'medium',
   placeholder = 'Choose dates',
   numberOfMonths,
   min,
@@ -321,7 +326,10 @@ export function ExtendedDateRangePicker({
   }
 
   const description =
-    value === null ? null : describeRange(value, context, locale, presets)
+    value === null
+      ? null
+      : describeRange(value, context, locale, presets, dateStyle)
+  const submitted = submittedEnds(value, granularity, context)
   const labels = usePickerLabels({
     action: 'Choose dates',
     'aria-label': ariaLabel,
@@ -354,7 +362,7 @@ export function ExtendedDateRangePicker({
     today: today ?? undefined,
     timeZone: zone,
     weekStart,
-    dateStyle: 'medium' as const,
+    dateStyle,
     disabled: disabledDays
   }
   const endError =
@@ -786,6 +794,24 @@ export function ExtendedDateRangePicker({
           </div>
         </div>
       </PickerOverlay>
+      {startName && (
+        <input
+          type='hidden'
+          name={startName}
+          form={form}
+          disabled={isDisabled || undefined}
+          value={submitted.start}
+        />
+      )}
+      {endName && (
+        <input
+          type='hidden'
+          name={endName}
+          form={form}
+          disabled={isDisabled || undefined}
+          value={submitted.end}
+        />
+      )}
     </div>
   )
 }

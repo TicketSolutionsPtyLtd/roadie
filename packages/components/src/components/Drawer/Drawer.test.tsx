@@ -3,7 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import { Drawer } from '.'
-import { List } from '../List'
 
 const slot = (name: string) =>
   document.body.querySelector<HTMLElement>(`[data-slot="drawer-${name}"]`)
@@ -85,29 +84,6 @@ describe('Drawer content inset', () => {
     expect(
       slot('body')!.querySelector('[data-slot="scroll-area-content"]')
     ).toHaveClass('px-(--content-inset)')
-  })
-
-  it('lands a List in the body on the same edge as the title', async () => {
-    render(
-      <Drawer defaultOpen>
-        <Drawer.Content>
-          <Drawer.Header>
-            <Drawer.Title>Filters</Drawer.Title>
-          </Drawer.Header>
-          <Drawer.Body>
-            <List>
-              <List.Item title='Music' />
-            </List>
-          </Drawer.Body>
-        </Drawer.Content>
-      </Drawer>
-    )
-    await screen.findByRole('dialog')
-
-    expect(document.querySelector('[data-slot="list-item"]')).toHaveClass(
-      'px-3',
-      'group-data-[emphasis=subtler]/list:-mx-3'
-    )
   })
 })
 

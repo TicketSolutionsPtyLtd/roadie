@@ -1249,6 +1249,7 @@ describe('RecordTable server request', () => {
       sort: [],
       timeZone: 'Australia/Perth'
     },
+    facets: ['status'],
     page,
     pageSize: 10
   })

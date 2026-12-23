@@ -625,6 +625,68 @@ describe('Editor email column chrome', () => {
     )
   })
 
+  it('gives the grip a thumb’s target above it on a phone, clear of the text', async () => {
+    await page.viewport(390, 700)
+    onTestFinished(() => page.viewport(1280, 800))
+    renderEmail(p('Doors 7pm'), p('All ages'), row('Lineup', 'Tickets'))
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    const hit = (x: number, y: number) =>
+      grip.contains(document.elementFromPoint(x, y))
+    const middle = (box: DOMRect) => box.left + box.width / 2
+
+    await waitFor(() => {
+      const box = grip.getBoundingClientRect()
+      expect(hit(middle(box), box.top - 18)).toBe(true)
+      expect(hit(box.left - 8, box.top + 4)).toBe(true)
+      expect(hit(middle(box), box.bottom + 2)).toBe(false)
+    })
+
+    // Under another column, it stops short of that column's text.
+    await clickText('Tickets')
+    const above = (await screen.findByText('Lineup')).getBoundingClientRect()
+    await waitFor(() => {
+      const box = grip.getBoundingClientRect()
+      expect(box.top).toBeGreaterThan(above.top)
+      expect(hit(middle(box), above.bottom - 2)).toBe(false)
+    })
+  })
+
+  it('keeps the grip’s thumb target off its section’s toolbar on a phone', async () => {
+    await page.viewport(390, 700)
+    onTestFinished(() => page.viewport(1280, 800))
+    document.body.style.paddingInline = '0'
+    onTestFinished(() => {
+      document.body.style.paddingInline = ''
+    })
+    renderEmail(p('Doors 7pm'), {
+      type: 'section',
+      content: [row('Lineup', 'Tickets')]
+    })
+    await clickText('Lineup')
+    const grip = await screen.findByRole('button', { name: 'Column actions' })
+    const pill = document.querySelector(
+      '[data-slot="editor-section-toolbar"] > *'
+    )!
+
+    await waitFor(() => {
+      const box = grip.getBoundingClientRect()
+      const bar = pill.getBoundingClientRect()
+      // Near enough that the full target would cover the toolbar's edge.
+      expect(bar.left - box.right).toBeGreaterThanOrEqual(0)
+      expect(bar.left - box.right).toBeLessThan(8)
+      expect(bar.bottom).toBeGreaterThan(box.top)
+      const y =
+        (Math.max(bar.top, box.top) + Math.min(bar.bottom, box.bottom)) / 2
+      expect(grip.contains(document.elementFromPoint(box.left - 8, y))).toBe(
+        true
+      )
+      expect(grip.contains(document.elementFromPoint(bar.left + 1, y))).toBe(
+        false
+      )
+    })
+  })
+
   it('drags a stacked column up its row on a phone', async () => {
     await page.viewport(390, 700)
     document.body.style.paddingInline = '0'

@@ -1,4 +1,5 @@
 import type { TableTotals } from '../dashboard/totals'
+import type { RecordFacets } from './types'
 
 /**
  * What a server answers a `RecordsRequest` with: the rows, and how many match.
@@ -14,4 +15,6 @@ export type RecordsResponse<Row = object> = {
   rowCountExact?: boolean
   /** Totals over every match, such as the server's sums. */
   totals?: Exclude<TableTotals, 'sum'>
+  /** The values of the fields the request's `facets` names, with counts. The list keeps the latest for the search, so its later answers can leave them out. */
+  facets?: RecordFacets
 }

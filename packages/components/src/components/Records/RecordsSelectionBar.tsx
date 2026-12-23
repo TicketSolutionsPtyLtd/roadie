@@ -8,6 +8,10 @@ import { flushSync } from 'react-dom'
 
 import { Button, IconButton } from '../Button'
 import { Menu } from '../Menu'
+import {
+  RecordsActionReason,
+  RecordsMenuActionLabel
+} from './RecordsActionReason'
 import { SelectionMenu, SelectionNoteInline } from './RecordsSelectionCount'
 import type { RecordName, RecordsBulkAction } from './types'
 import { useBulkActions } from './useBulkActions'
@@ -58,6 +62,7 @@ export function RecordsSelectionBar({
     records,
     running,
     start,
+    reasonFor,
     confirm,
     clearSelection,
     offerAll,
@@ -165,26 +170,31 @@ export function RecordsSelectionBar({
         note={noteInline ? undefined : note}
       />
       {noteInline && <SelectionNoteInline />}
-      {inline.map((action, index) => (
-        <Toolbar.Button
-          key={`${action.label}-${index}`}
-          {...busy}
-          aria-busy={running === index || undefined}
-          onClick={() => start(index)}
-          render={
-            // A first action kept in a tight bar shrinks, its label cut short.
-            <Button
-              size='sm'
-              emphasis='subtle'
-              intent={action.intent}
-              className='min-w-0'
-            >
-              {action.icon}
-              <span className='truncate'>{action.label}</span>
-            </Button>
-          }
-        />
-      ))}
+      {inline.map((action, index) => {
+        const reason = reasonFor(action)
+        return (
+          <RecordsActionReason key={`${action.label}-${index}`} reason={reason}>
+            <Toolbar.Button
+              disabled={running !== null || reason !== undefined}
+              focusableWhenDisabled
+              aria-busy={running === index || undefined}
+              onClick={() => start(index)}
+              render={
+                // A first action kept in a tight bar shrinks, its label cut short.
+                <Button
+                  size='sm'
+                  emphasis='subtle'
+                  intent={action.intent}
+                  className='min-w-0'
+                >
+                  {action.icon}
+                  <span className='truncate'>{action.label}</span>
+                </Button>
+              }
+            />
+          </RecordsActionReason>
+        )
+      })}
       {overflow.length > 0 && (
         <Menu>
           <Menu.Trigger
@@ -205,16 +215,23 @@ export function RecordsSelectionBar({
             }
           />
           <Menu.Content align='start'>
-            {overflow.map((action, offset) => (
-              <Menu.Item
-                key={`${action.label}-${shown + offset}`}
-                icon={action.icon}
-                intent={action.intent}
-                onClick={() => start(shown + offset)}
-              >
-                {action.label}
-              </Menu.Item>
-            ))}
+            {overflow.map((action, offset) => {
+              const reason = reasonFor(action)
+              return (
+                <Menu.Item
+                  key={`${action.label}-${shown + offset}`}
+                  icon={action.icon}
+                  intent={action.intent}
+                  disabled={reason !== undefined}
+                  onClick={() => start(shown + offset)}
+                >
+                  <RecordsMenuActionLabel
+                    label={action.label}
+                    reason={reason}
+                  />
+                </Menu.Item>
+              )
+            })}
           </Menu.Content>
         </Menu>
       )}
