@@ -9,7 +9,8 @@ import {
   type RecordFilter,
   type RecordOption,
   isRecordOptionField,
-  recordFieldOptions
+  recordFieldOptions,
+  recordFilterOperators
 } from '@oztix/roadie-core/records'
 import { cn } from '@oztix/roadie-core/utils'
 
@@ -30,7 +31,7 @@ import {
   createOptionSearch,
   optionQueries
 } from './optionSearch'
-import { applyQuery } from './query'
+import { anyOperator, applyQuery } from './query'
 import { SearchFocusContext } from './searchFocus'
 import {
   type SearchContext,
@@ -253,7 +254,7 @@ export function RecordsSearch({
     () =>
       applyQuery(
         { search: '', filters: [...records.scope], sort: [] },
-        records.fields,
+        records.fields.map(anyOperator),
         { now: records.now, timeZone: records.timeZone }
       ).skippedFilters,
     [records.scope, records.fields, records.now, records.timeZone]
@@ -517,7 +518,11 @@ export function RecordsSearch({
   /** What the text reads at once, then what each looked-up field finds for it. */
   const topGroups = (text: string) => {
     const parsed = counted(topSuggestions(text, context))
-    const searched = fields.filter((field) => field.loadOptions)
+    // A value found here filters by `is`, so only where the field takes it.
+    const searched = fields.filter(
+      (field) =>
+        field.loadOptions && recordFilterOperators(field).includes('is')
+    )
     if (searched.length === 0) return parsed
     optionSearch.ask(text, optionQueries(text, searched), (next) => {
       for (const [key, options] of next.options) lookups?.learn(key, options)
@@ -638,10 +643,12 @@ export function RecordsSearch({
           records.setSearch(text)
           return
         }
-        // Emptiness takes no value, so typing asks for one.
+        // Emptiness takes no value, so typing asks for one, where the field
+        // takes any.
+        const first = stepOperator(pendingField, '')
         const operator =
-          isEmptiness(pendingOperator) && text.trim()
-            ? stepOperator(pendingField, '')
+          isEmptiness(pendingOperator) && !isEmptiness(first) && text.trim()
+            ? first
             : pendingOperator
         setPendingOperator(operator)
         setHeld(null)

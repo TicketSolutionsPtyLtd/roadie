@@ -90,6 +90,7 @@ export const eventFields: RecordField[] = [
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `type`                            | text, option, location, number, money, date, or boolean. It decides which operators fit.                                                       |
 | `filterable`                      | Defaults to true. Set false to keep a field out of filters and suggestions.                                                                     |
+| `operators`                       | The operators people may filter by, of those the type takes, such as `['is', 'is-not']`. Defaults to all of them. The page's own `scope` can use any. |
 | `sortable`                        | Defaults to true.                                                                                                                               |
 | `searchable`                      | Free-text search reads it, and in the browser a text field marks the words it matched. Defaults to true for text and false otherwise. |
 | `multiple`                        | The row holds a list. Is means has any of, and is not means has none of. An option field also gets has all. A list of dates can't be filtered yet. |

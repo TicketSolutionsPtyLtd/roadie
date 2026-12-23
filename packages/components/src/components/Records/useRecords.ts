@@ -44,7 +44,7 @@ import {
   setupWarnings,
   whole
 } from './listState'
-import { applyQuery, isFiltered, toView } from './query'
+import { anyOperator, applyQuery, isFiltered, toView } from './query'
 import { MAX_RANGE_ROWS } from './ranges'
 import { sameData } from './sameData'
 import { heldSearch, searchDraft, startSearchDraft } from './searchDraft'
@@ -556,7 +556,7 @@ export function useRecordsState<Row extends object>({
     () =>
       applyQuery(
         { search: '', filters: [...scope, ...windowFilters], sort: [] },
-        fields,
+        fields.map(anyOperator),
         { now: new Date(atTime), timeZone: zone }
       ),
     [scope, windowFilters, fields, atTime, zone]
