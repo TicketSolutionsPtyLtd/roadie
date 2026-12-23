@@ -23,8 +23,10 @@ import { Button, IconButton } from '../Button'
 import { dayLabel, weekCaption, weekdayNames } from '../Calendar/labels'
 import { RoadieRoutedLink } from '../Link/RoadieRoutedLink'
 import { Popover } from '../Popover'
+import { RecordValue } from '../Records/RecordValue'
 import { knowsNow } from '../Records/clock'
 import type { RecordsContentProps } from '../Records/layouts'
+import { looksUp } from '../Records/lookups'
 import { useNarrow } from '../Records/narrow'
 import type { RecordsRow } from '../Records/types'
 import type { RecordsDateWindow } from '../Records/useRecords'
@@ -155,8 +157,12 @@ export function RecordCalendarContent({
         </IconButton>
       </div>
       {frame.busy && <RecordsProgress />}
-      {state === 'error' ? (
-        <RecordsLayoutState key={state} kind={state} records={records} />
+      {state === 'error' || records.idle ? (
+        <RecordsLayoutState
+          key={frame.stateKey}
+          kind={records.idle ? 'empty' : 'error'}
+          records={records}
+        />
       ) : narrow ? (
         <RecordCalendarAgenda
           frame={frame}
@@ -340,6 +346,16 @@ function RecordChip({
         timeZone: chip.timeZone
       })?.trim()) ||
     record.id
+  const content =
+    chip.field && looksUp(chip.field) && text !== record.id ? (
+      <RecordValue
+        field={chip.field}
+        row={record.row}
+        timeZone={chip.timeZone}
+      />
+    ) : (
+      text
+    )
   const href = chip.getRowHref?.(record.row)
   const className =
     'intent-accent emphasis-subtle truncate rounded-sm px-1.5 py-0.5 text-xs no-underline'
@@ -349,11 +365,11 @@ function RecordChip({
       data-slot='record-calendar-chip'
       className={cn(className, 'is-interactive')}
     >
-      {text}
+      {content}
     </RoadieRoutedLink>
   ) : (
     <span data-slot='record-calendar-chip' className={className}>
-      {text}
+      {content}
     </span>
   )
 }

@@ -2,7 +2,7 @@ import { DashboardPeriod } from '.'
 import { allowing } from '../../utils/hydrationTestUtils'
 
 // The dates join the button once the browser knows today, and it fits them.
-const widens = { ticket: 'INNO-1703', shift: 85 }
+const widens = { ticket: 'INNO-1915', shift: 85 }
 
 export const WithComparison = allowing(
   () => (

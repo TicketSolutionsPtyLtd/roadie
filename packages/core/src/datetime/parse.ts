@@ -586,7 +586,7 @@ function monthEnd(first: string): string {
 const ONWARDS = /^(.+) (?:onwards?|and later)$/
 
 const DAY = '(\\d{1,2})(?:st|nd|rd|th)?'
-const DASH = ' ?[-–] ?'
+const DASH = ' ?[-–—] ?'
 const YEAR = '((?: \\d{2}| \\d{4})?)'
 const MONTH_DASHED = new RegExp(`^([a-z]+) ${DAY}${DASH}${DAY}${YEAR}$`)
 const DASHED_MONTH = new RegExp(`^${DAY}${DASH}${DAY} ([a-z]+)${YEAR}$`)

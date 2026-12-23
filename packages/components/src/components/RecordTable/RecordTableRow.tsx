@@ -13,6 +13,7 @@ import { Link } from '../Link'
 import { RecordPartValue } from '../Records/RecordPartValue'
 import { RecordsRowActions } from '../Records/RecordsRowActions'
 import { RecordsRowCheckbox } from '../Records/RecordsRowCheckbox'
+import { useRowNames } from '../Records/lookups'
 import { handleRowClick, onRowControl } from '../Records/rowLink'
 import { useKeepFocusInTable } from '../Records/tableFocus'
 import { RowElement } from './RecordTableRowPlace'
@@ -134,7 +135,8 @@ export const RecordTableRow = memo(function RecordTableRow({
 }: RecordTableRowProps) {
   const rowRef = useRef<HTMLDivElement>(null)
   useKeepFocusInTable(rowRef)
-  const name = titleText(record, title, timeZone)
+  const name =
+    useRowNames(title?.field, record) ?? titleText(record, title, timeZone)
   const linked = href !== undefined && name !== undefined
   const selectable = selected !== undefined
   const clickable = linked || selectable

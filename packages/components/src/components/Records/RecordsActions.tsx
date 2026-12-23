@@ -42,9 +42,12 @@ export function RecordsActions<Row extends object>({
   const [running, setRunning] = useState<Started | null>(null)
   const [confirming, setConfirming] = useState<Started | null>(null)
 
+  // Its count has gone, and it must not come back asking about another search's.
+  if (records.idle && confirming) setConfirming(null)
+
   const run = async (started: Started) => {
     const action = actions[started.index]
-    if (!action) return
+    if (!action || latestRecords.current.idle) return
     setRunning(started)
     // The latest records, so a confirm that rendered earlier acts on what shows now.
     const current = latestRecords.current
@@ -76,7 +79,11 @@ export function RecordsActions<Row extends object>({
   const menu = actions.slice(first)
   const confirmed = confirming === null ? undefined : actions[confirming.index]
   // Focusable while busy, so focus stays on the control that started it.
-  const busy = { disabled: running !== null, focusableWhenDisabled: true }
+  // They act on every match, and a list waiting for a search has none.
+  const busy = {
+    disabled: running !== null || records.idle,
+    focusableWhenDisabled: true
+  }
 
   return (
     actions.length > 0 && (

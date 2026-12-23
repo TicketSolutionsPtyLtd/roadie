@@ -201,6 +201,24 @@ describe('toMeilisearch', () => {
     ).toEqual(['eventId IN ["ev-1"]', 'venue = "quilted-walrus-room"'])
   })
 
+  it('leaves out the excepted field, to count its values', () => {
+    const { filter } = toMeilisearch(
+      request({
+        filters: [
+          { field: 'venue', operator: 'is', values: ['kazoo-hollow'] },
+          { field: 'featured', operator: 'is-true' },
+          { field: 'venue', operator: 'is-not', values: ['antler-kettle-hall'] }
+        ]
+      }),
+      eventFields,
+      { except: 'venue' }
+    )
+    expect(filter).toEqual(['featured = true'])
+    expect(() =>
+      toMeilisearch(request({}), eventFields, { except: 'nope' })
+    ).toThrow('Unknown field "nope"')
+  })
+
   it('refuses a request version it cannot read', () => {
     expect(() =>
       toMeilisearch({ ...request({}), version: 2 as 1 }, eventFields)
