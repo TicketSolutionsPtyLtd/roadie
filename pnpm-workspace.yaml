@@ -69,3 +69,11 @@ overrides:
   # consumers resolve their own copy, so theirs clears when cheerio, juice, and
   # mjml move.
   parse5@7: ^8.1.1
+  # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr and four moderate ones are fixed
+  # only in 4.1.0; css-select 5 and 6, cheerio, cheerio-select and htmlparser2
+  # 7 to 10 (under mjml, html-to-text, svgo and posthtml) still ask for 2 and
+  # 3. domutils 4 brings its own domhandler 6 and works on the older nodes they
+  # build: every email and icon the repo renders came out the same. Editor
+  # consumers resolve their own copy, so theirs clears when cheerio,
+  # htmlparser2's users and mjml move.
+  domutils@<4.1.0: ^4.1.2
