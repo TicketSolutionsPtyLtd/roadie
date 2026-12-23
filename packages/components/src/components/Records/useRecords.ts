@@ -250,7 +250,7 @@ export type RecordsState<Row extends object = object> = {
   dateWindow?: RecordsDateWindow
   /** A calendar sets the days it shows, and clears them as it goes. */
   setDateWindow: (window: RecordsDateWindow | undefined) => void
-  /** Every record the search and filters match, sorted, across pages. In server mode, only the page held. */
+  /** Every record the search and filters match, sorted, across pages, and group by group in a grouped list. In server mode, only the page held. */
   matchingRows: readonly RecordsRow<Row>[]
   /** Records can be selected. */
   selectable: boolean
@@ -1265,7 +1265,7 @@ export function useRecordsState<Row extends object>({
     range: rangeState,
     dateWindow,
     setDateWindow,
-    matchingRows,
+    matchingRows: pagedRows,
     selectable,
     alwaysSelecting,
     selectionLimit,
