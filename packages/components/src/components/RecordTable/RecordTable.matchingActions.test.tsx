@@ -18,11 +18,13 @@ const shows = testShows(12)
 function Shows({
   actions,
   bulk = false,
-  scope
+  scope,
+  entity
 }: {
   actions: RecordsAction<TestShow>[]
   bulk?: boolean
   scope?: RecordFilter[]
+  entity?: string
 }) {
   return (
     <RecordTable
@@ -33,6 +35,7 @@ function Shows({
       getRowId={(row) => row.id}
       actions={actions}
       scope={scope}
+      defaultView={{ entity }}
       bulkActions={bulk ? [{ label: 'Refund', onAction: vi.fn() }] : undefined}
     />
   )
@@ -84,6 +87,13 @@ describe('RecordTable table actions', () => {
       query: { search: '', filters: [], sort: [], timeZone }
     })
     expect(now).toBeInstanceOf(Date)
+  })
+
+  it('names the view’s entity in the request an action posts', async () => {
+    const onAction = vi.fn()
+    render(<Shows actions={actions(onAction)} entity='shows' />)
+    await userEvent.click(screen.getByRole('button', { name: 'Export CSV' }))
+    expect(onAction.mock.calls[0]![0].request.entity).toBe('shows')
   })
 
   it('acts on the applied query and the records, with nothing selected', async () => {

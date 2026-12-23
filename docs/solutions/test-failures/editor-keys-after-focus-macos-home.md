@@ -94,7 +94,8 @@ run of `EditorPopoverForm.browser.test.tsx` in five fails a Link test
 because the popover's close never finishes, on `main` as well. It looks like
 the frame stall in
 [linux-webkit-no-frames-while-idle](linux-webkit-no-frames-while-idle.md),
-not this race; INNO-1491 tracks it.
+not this race. INNO-1491 tracked it, and is closed: CI hasn't seen it since
+10 November. Reopen it if it returns.
 
 ## Check
 

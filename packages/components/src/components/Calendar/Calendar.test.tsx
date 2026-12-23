@@ -14,7 +14,7 @@ import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 
-import { Calendar, type CalendarDateRange } from '.'
+import { Calendar, type CalendarDateRange, type CalendarProps } from '.'
 
 // 1 March 2027 is a Monday, so March fills five Monday-first weeks exactly.
 const TODAY = '2027-03-10'
@@ -495,6 +495,19 @@ describe('Calendar', () => {
       expect(root).toHaveAttribute('inert')
     })
 
+    it.each<[string, CalendarProps, boolean]>([
+      ['waits for today to choose the week', {}, false],
+      ['renders in full with a chosen day', { selected: '2027-03-17' }, true],
+      ['renders in full in month view', { view: 'month' }, true]
+    ])('%s of a set month on the server', (_, props, shown) => {
+      const holder = document.createElement('div')
+      holder.innerHTML = renderToString(
+        <Calendar view='week' month='2027-03-01' {...props} />
+      )
+      const root = holder.querySelector('[data-slot="calendar"]')!
+      expect(root.hasAttribute('inert')).toBe(!shown)
+    })
+
     it('places autoFocus on today once hydration knows it', async () => {
       vi.useFakeTimers({ toFake: ['Date'] })
       vi.setSystemTime(new Date('2027-04-01T05:00:00Z'))
@@ -928,6 +941,30 @@ describe('Calendar', () => {
       await userEvent.keyboard('{ArrowRight}')
       expect(screen.getByRole('grid')).toHaveAccessibleName('April 2027')
       expect(day('2027-04-01')).toHaveFocus()
+      // The day's own label says the month.
+      expect(live()).toBeEmptyDOMElement()
+    })
+
+    it('says the month a button or a parent turns to after a key did', async () => {
+      const { rerender } = render(<Calendar today='2027-03-31' />)
+      act(() => day('2027-03-31').focus())
+      await userEvent.keyboard('{ArrowLeft}{ArrowRight}{ArrowRight}')
+      expect(live()).toBeEmptyDOMElement()
+      await userEvent.click(screen.getByRole('button', { name: 'Next month' }))
+      expect(live()).toHaveTextContent('May 2027')
+      rerender(<Calendar today='2027-03-31' month='2027-04-01' />)
+      expect(live()).toHaveTextContent('April 2027')
+    })
+
+    it('says a month the parent turns to after focus has left the key', async () => {
+      const { rerender } = render(
+        <Calendar today='2027-03-31' month='2027-03-01' />
+      )
+      act(() => day('2027-03-31').focus())
+      await userEvent.keyboard('{ArrowRight}')
+      act(() => day('2027-03-31').blur())
+      rerender(<Calendar today='2027-03-31' month='2027-04-01' />)
+      expect(document.body).toHaveFocus()
       expect(live()).toHaveTextContent('April 2027')
     })
   })
@@ -1098,6 +1135,7 @@ describe('Calendar week view', () => {
     await userEvent.keyboard('{PageDown}')
     expect(shownDays()).toContain('2027-04-15')
     expect(day('2027-04-15')).toHaveFocus()
+    expect(live()).toBeEmptyDOMElement()
   })
 
   it('stops at startMonth and endMonth', () => {

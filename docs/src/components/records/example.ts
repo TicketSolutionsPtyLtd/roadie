@@ -109,7 +109,11 @@ export const weekendRequest = () =>
   toRecordsRequest(
     WEEKEND_VIEW.query,
     EVENT_FIELDS,
-    { now: new Date(EXAMPLE_NOW), timeZone: EXAMPLE_ZONE },
+    {
+      now: new Date(EXAMPLE_NOW),
+      timeZone: EXAMPLE_ZONE,
+      entity: WEEKEND_VIEW.entity
+    },
     { page: 0, pageSize: 50 }
   )
 
@@ -145,7 +149,8 @@ export function viewMeilisearchExample() {
   const params = toMeilisearch(weekendRequest(), EVENT_FIELDS)
   const call = `const request = toRecordsRequest(view.query, eventFields, {
   now: new Date('${EXAMPLE_NOW}'), // ${EXAMPLE_NOW_LABEL}
-  timeZone: '${EXAMPLE_ZONE}'
+  timeZone: '${EXAMPLE_ZONE}',
+  entity: view.entity
 }, { page: 0, pageSize: 50 })
 toMeilisearch(request, eventFields)`
   return callAndResult(call, params)
@@ -156,7 +161,8 @@ export function viewElasticsearchExample() {
   const body = toElasticsearch(weekendRequest(), EVENT_FIELDS)
   const call = `const request = toRecordsRequest(view.query, eventFields, {
   now: new Date('${EXAMPLE_NOW}'), // ${EXAMPLE_NOW_LABEL}
-  timeZone: '${EXAMPLE_ZONE}'
+  timeZone: '${EXAMPLE_ZONE}',
+  entity: view.entity
 }, { page: 0, pageSize: 50 })
 toElasticsearch(request, eventFields)`
   return callAndResult(call, body)

@@ -1,7 +1,15 @@
 import type { ReactElement } from 'react'
 
 import { cleanup, render } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished
+} from 'vitest'
 import { commands, userEvent } from 'vitest/browser'
 
 import { STILL, useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
@@ -359,6 +367,21 @@ describe('around an interactive emphasis', () => {
     )
     expectLook(surface, PRESETS.subtle!.rest)
   })
+
+  it.each(['light', 'dark'])(
+    'hovers and presses as the preset a breakpoint puts over normal, in %s mode',
+    async (mode) => {
+      document.documentElement.classList.toggle('dark', mode === 'dark')
+      onTestFinished(() => document.documentElement.classList.remove('dark'))
+      const { surface } = mount(
+        `<button class="emphasis-normal min-[1px]:emphasis-strong is-interactive p-4">Buy tickets</button>`
+      )
+      await enter('hover', surface, surface)
+      expectLook(surface, PRESETS.strong!.hover)
+      await enter('active', surface, surface)
+      expectLook(surface, PRESETS.strong!.active)
+    }
+  )
 
   // A caller's fill, edge and shadow hold in every state; the emphasis still
   // lifts and presses.

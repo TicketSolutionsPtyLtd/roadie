@@ -98,9 +98,12 @@ function compactCurrency(value: number, { currencyCode }: FormatterOptions) {
       trailingZeroDisplay: 'stripIfInteger'
     })
   if (!isHouseCurrency(code))
-    return numberFormat(
-      currencyFormat({ currency: code, compact: true })
-    ).format(value)
+    return numberFormat(currencyFormat({ currency: code, compact: true }))
+      .formatToParts(value)
+      .map(({ type, value: part }) =>
+        type === 'compact' ? part.toLowerCase() : part
+      )
+      .join('')
   return `${value < 0 ? '-' : ''}$${compact(Math.abs(value))}`
 }
 

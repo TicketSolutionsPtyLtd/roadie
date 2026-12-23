@@ -36,18 +36,15 @@ export function EditorBlockFrame({
   const content = block.content?.(attrs)
   // A read-only editor or a frozen section opens no settings, so neither
   // offers any.
-  const editable = useEditorState({
+  const frozen = useEditorState({
     editor: view.editor,
     selector: ({ editor }) => {
       const at = view.getPos()
-      return (
-        editor.isEditable &&
-        (at === undefined || !frozenAt(editor.state.doc, at))
-      )
+      return at !== undefined && frozenAt(editor.state.doc, at)
     }
   })
   const openSettings =
-    editable && block.settings?.length
+    view.editable && !frozen && block.settings?.length
       ? () => {
           const at = view.getPos()
           if (at !== undefined) context?.editSettingsAt(at)

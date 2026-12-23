@@ -17,34 +17,20 @@ const STATE =
 // it has no `Component.ssr.tsx` fixture.
 const closed =
   'Its popup renders nothing until opened, and its trigger is static.'
-const later = 'No fixture yet: INNO-1703.'
 const EXEMPT: Record<string, string> = {
-  Autocomplete: later,
   Button:
     "Base UI's Button holds no state that paints, and its effect only warns.",
   Card: 'Its effects only count Card.Content for a development warning.',
-  Checkbox: later,
-  CheckboxGroup: later,
   CommandPalette: closed,
-  DashboardPeriod: later,
-  DateField: later,
-  DateRangePicker: later,
   Dialog: closed,
   Drawer: closed,
   Field: 'The DatePicker, FileUpload, OTPField and Select fixtures wrap it.',
-  ImageCrop: later,
   Menu: closed,
   Popover: closed,
-  Prose: later,
   QueryField: 'The RecordTable fixtures render it in their toolbar.',
-  RadioGroup: later,
-  RecordCalendar: later,
   Records: 'The engine the RecordTable and RecordGrid fixtures render.',
   ScrollRegion: 'A hook, with nothing of its own to render.',
-  Switch: later,
-  TimeField: later,
   Toast: closed,
-  Toggle: later,
   Tooltip: closed
 }
 

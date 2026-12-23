@@ -137,7 +137,7 @@ export type TakenSelection = {
   held: RecordSelection
   /** The `matchKey` of the query it belongs to. */
   key: string
-  /** The `matchKey` of the scope it was taken under. */
+  /** The `entityKey` of the entity and scope it was taken under. */
   scope?: string
   /** What it narrowed to, or `held` itself. */
   selection: RecordSelection
@@ -149,7 +149,7 @@ export type SelectionInputs = {
   picked: { selection: RecordSelection; key: string } | null
   /** The `matchKey` of the query as set, which may run ahead of the rows. */
   key: string
-  /** The `matchKey` of the scope; a new one drops the ids it hides, as `keep` never keeps them. */
+  /** The `entityKey` of the entity and scope; a new one drops the ids it hides, as `keep` never keeps them. */
   scope?: string
   /** The query as set has applied, so its matches exist. */
   applied: boolean
@@ -229,3 +229,9 @@ export const matchKey = ({
   filters
 }: Pick<RecordQuery, 'search' | 'filters'>) =>
   JSON.stringify([search.trim(), filters.map(recordFilterKey).sort()])
+
+/** `matchKey` for one entity's records, as another's can share its search and ids. */
+export const entityKey = (
+  entity: string | undefined,
+  query: Pick<RecordQuery, 'search' | 'filters'>
+) => JSON.stringify([entity || null, matchKey(query)])

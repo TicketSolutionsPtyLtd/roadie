@@ -11,6 +11,8 @@ export const APPLE_PLATFORM = /mac|iphone|ipad|ipod/i
  */
 export type BeforePaintFix =
   | { kind: 'keyboard' }
+  /** Shows how many of a Select's labels fit, as `fittingCount` counts them. */
+  | { kind: 'fit-labels' }
   | {
       kind: 'drop-year'
       /** The year whose words drop it, in `timeZone`. */
@@ -27,6 +29,9 @@ const literal = (value: unknown) =>
 function script(fix: BeforePaintFix) {
   if (fix.kind === 'keyboard')
     return `var n=navigator,p=n.userAgentData&&n.userAgentData.platform||n.platform||n.userAgent;e.setAttribute('data-keyboard',${APPLE_PLATFORM}.test(p)?'apple':'other')`
+  // Runs last in the trigger, once the icon beside the labels has its room.
+  if (fix.kind === 'fit-labels')
+    return `var q=function(s){return e.parentNode.querySelector('[data-slot=select-value-'+s+']')},b=q('shown'),m=q('more');if(!b)return;var p=m.nextElementSibling.children,n=(p.length+1)/2,a=b.parentNode.clientWidth,s=0,w=[],c=n-1,i,t='';for(i=0;i<n;i++)w.push(s+=p[i].offsetWidth);if(!a||!c||s<=a)return;while(c>1&&w[c-1]+p[2*n-1-c].offsetWidth>a)c--;for(i=0;i<c;i++)t+=p[i].textContent;b.textContent=t;m.textContent='+'+(n-c)`
   const now = `new Intl.DateTimeFormat('en',{timeZone:${literal(fix.timeZone)},year:'numeric'}).format(new Date())`
   return `if(${now}!==${literal(fix.year)})return;var w=${literal(fix.words)},t=e.matches('time')?[e]:e.querySelectorAll('time');for(var i=0;i<t.length;i++)if(w[i])t[i].textContent=w[i]`
 }

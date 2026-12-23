@@ -26,6 +26,7 @@
         "$TURBO_ROOT$/packages/lint-plugin/oxlint/**",
         "$TURBO_ROOT$/packages/lint-plugin/src/**",
         "$TURBO_ROOT$/skills/audit/**",
+        "$TURBO_ROOT$/skills/*/SKILL.md",
         "$TURBO_ROOT$/skills/*/codemods/**"
       ]
     },

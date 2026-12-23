@@ -5,6 +5,7 @@ import { type RefAttributes, use } from 'react'
 import { Select as SelectPrimitive } from '@base-ui/react/select'
 import { type VariantProps } from 'class-variance-authority'
 
+import { BeforePaint } from '../../utils/beforePaint'
 import { mergeClassName } from '../../utils/mergeClassName'
 import type { RoadieIntent } from '../../variants'
 import { useFieldContext } from '../Field'
@@ -40,10 +41,11 @@ export function SelectTrigger({
   emphasis,
   size,
   'aria-describedby': describedBy,
+  children,
   ...props
 }: SelectTriggerProps) {
   const inField = !!useFieldContext().fieldId
-  const { invalid } = use(SelectContext)
+  const { invalid, multiple } = use(SelectContext)
   const fieldProps = useFieldControlProps(
     { invalid, 'aria-describedby': describedBy },
     { labelled: true }
@@ -67,7 +69,10 @@ export function SelectTrigger({
       })}
       {...props}
       aria-describedby={fieldProps['aria-describedby']}
-    />
+    >
+      {children}
+      {multiple && <BeforePaint fix={{ kind: 'fit-labels' }} />}
+    </SelectPrimitive.Trigger>
   )
 }
 

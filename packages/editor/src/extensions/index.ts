@@ -5,7 +5,9 @@ import {
   type ReactNode,
   createElement,
   use,
-  useEffect
+  useCallback,
+  useEffect,
+  useSyncExternalStore
 } from 'react'
 
 import type { Icon } from '@phosphor-icons/react'
@@ -35,11 +37,15 @@ export { Node }
 export { NodeViewWrapper } from '@tiptap/react'
 
 /**
- * What an app block's React view gets: its node, `updateAttributes`, and `selected`.
+ * What an app block's React view gets: its node, `updateAttributes`,
+ * `selected`, and `editable`.
  * @experimental It exposes Tiptap's types, so it may change in a minor
  * release. Prefer `EditorSection`.
  */
-export type EditorNodeViewProps = ReactNodeViewProps
+export type EditorNodeViewProps = ReactNodeViewProps & {
+  /** False in a read-only or disabled editor, which ignores the view's edits. */
+  editable: boolean
+}
 
 const MAC =
   typeof navigator !== 'undefined' &&
@@ -83,22 +89,40 @@ function listenForHistoryKeys(editor: Editor) {
   })
 }
 
+// Not Tiptap's useEditorState, which adds 2 KB to this subpath.
+function useEditable(editor: Editor) {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      // The editor dispatches a transaction as its editable state changes.
+      editor.on('transaction', onChange)
+      return () => {
+        editor.off('transaction', onChange)
+      }
+    },
+    [editor]
+  )
+  const read = () => editor.isEditable
+  return useSyncExternalStore(subscribe, read, read)
+}
+
 /**
  * Renders a node with a React component in the editor. Return it from the
  * node's `addNodeView`, and wrap the component's output in `NodeViewWrapper`.
  * A read-only or disabled editor ignores its `updateAttributes` and
- * `deleteNode`.
+ * `deleteNode`, and passes it `editable` as false, to make its inputs read-only.
  * @experimental It exposes Tiptap's types, so it may change in a minor
  * release. Prefer `EditorSection`.
  */
 export function reactNodeView(component: ComponentType<EditorNodeViewProps>) {
   // Tiptap runs a view's commands even when the editor isn't editable.
-  function EditableOnly(props: EditorNodeViewProps) {
+  function EditableOnly(props: ReactNodeViewProps) {
     const { editor, updateAttributes, deleteNode } = props
     useEffect(() => listenForHistoryKeys(editor), [editor])
+    const editable = useEditable(editor)
     const frameBlock = use(EditorContext)?.frameBlock
+    const viewProps = { ...props, editable }
     const view = createElement(component, {
-      ...props,
+      ...viewProps,
       updateAttributes: (attributes) => {
         if (editor.isEditable) updateAttributes(attributes)
       },
@@ -106,7 +130,7 @@ export function reactNodeView(component: ComponentType<EditorNodeViewProps>) {
         if (editor.isEditable) deleteNode()
       }
     })
-    return frameBlock ? frameBlock(props, view) : view
+    return frameBlock ? frameBlock(viewProps, view) : view
   }
   // Positioned, for the label the editor draws above an app block.
   return ReactNodeViewRenderer(EditableOnly, { className: 'relative' })

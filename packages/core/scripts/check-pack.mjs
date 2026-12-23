@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Fails if the tarball `pnpm pack` would publish ships a test, a test helper, a
-// fixture, a test library, or a source map whose sources it neither ships nor
+// fixture, a dependency the build shouldn't inline, or a source map whose sources it neither ships nor
 // embeds, or leaves out a file its `exports` point at. Run from a package root.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -9,9 +9,22 @@ import process from 'node:process'
 
 import { isShipped, readExports } from './package-exports.mjs'
 
-const TEST_LIBRARY =
-  /(?:^|\/)node_modules\/((?:@testing-library|@vitest)\/[^/]+|aria-query|axe-core|vitest)\//
-const testLibrary = (file) => TEST_LIBRARY.exec(file)?.[1]
+// What a build inlines on purpose. Anything else it inlines is a dependency
+// missing from package.json or a test library, so a new one fails here.
+const INLINED = new Set([
+  '@atlaskit/pragmatic-drag-and-drop',
+  '@atlaskit/pragmatic-drag-and-drop-auto-scroll',
+  '@atlaskit/pragmatic-drag-and-drop-hitbox',
+  '@babel/runtime',
+  'bind-event-listener',
+  'raf-schd'
+])
+// The last node_modules folder, since pnpm nests a package's in its store's.
+const DEPENDENCY = /^(?:.*\/)?node_modules\/((?:@[^/]+\/)?[^/]+)\//
+function unexpectedDependency(file) {
+  const name = DEPENDENCY.exec(file)?.[1]
+  return name && !INLINED.has(name) ? name : undefined
+}
 
 function shipsTarget(target, files, shipped) {
   const file = target.replace(/^\.\//, '')
@@ -36,15 +49,17 @@ export function packProblems(files, readFile, entries = [], withheld = []) {
   const fromLibrary = new Map()
   for (const file of files) {
     if (!isShipped(file)) problems.push(`${file} is a test file`)
-    const library = testLibrary(file)
+    const library = unexpectedDependency(file)
     if (library)
       fromLibrary.set(library, [...(fromLibrary.get(library) ?? []), file])
     if (library || !file.endsWith('.map')) continue
     const map = JSON.parse(readFile(file))
-    const bundled = new Set(map.sources.map(testLibrary).filter(Boolean))
+    const bundled = new Set(
+      map.sources.map(unexpectedDependency).filter(Boolean)
+    )
     if (bundled.size > 0)
       problems.push(
-        `${file} bundles test libraries: ${[...bundled].join(', ')}`
+        `${file} inlines ${[...bundled].join(', ')}, which isn't in INLINED`
       )
     const missing = map.sources.filter(
       (source, index) =>
@@ -59,7 +74,7 @@ export function packProblems(files, readFile, entries = [], withheld = []) {
   for (const [library, [first, ...rest]] of fromLibrary) {
     const which =
       rest.length > 0 ? `${first} and ${rest.length} more are` : `${first} is`
-    problems.push(`${which} from ${library}, a test library`)
+    problems.push(`${which} from ${library}, which isn't in INLINED`)
   }
   return problems
 }
@@ -92,6 +107,6 @@ if (import.meta.main) {
     process.exit(1)
   }
   console.log(
-    `The tarball's ${files.length} files have no tests, test libraries, or broken maps, and include every export.`
+    `The tarball's ${files.length} files have no tests, unexpected dependencies, or broken maps, and include every export.`
   )
 }

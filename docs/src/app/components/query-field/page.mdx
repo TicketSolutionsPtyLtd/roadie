@@ -295,6 +295,19 @@ function QueryFieldContent() {
 }
 ```
 
+### With suggestions that arrive later
+
+`suggest` can return a promise, and the list says it's loading until it
+settles. To show some suggestions at once and add a server's when they arrive,
+return those you have, then change `suggestionsKey`. The field asks `suggest`
+again for the same text and keeps the list as it was meanwhile.
+
+A suggestion's `count`, such as how many records a value matches, shows after its
+label and is read with it.
+
+A chip whose name is still loading takes `loading`, which marks it busy. It can
+still be removed.
+
 ### With locked chips
 
 A chip the page sets, such as the event a list is scoped to, is `locked`. It

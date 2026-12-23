@@ -63,6 +63,20 @@ it.each<[string, (mounted: boolean) => ReactNode, string[]]>([
     []
   ],
   [
+    'nothing for a hidden stand-in the client replaces',
+    (mounted) => (
+      <div key={`${mounted}`} style={mounted ? {} : { visibility: 'hidden' }}>
+        {box('day')}
+      </div>
+    ),
+    []
+  ],
+  [
+    'a slot the server showed, replaced in its own box',
+    (mounted) => <div key={`${mounted}`}>{box('day')}</div>,
+    ['day was removed']
+  ],
+  [
     'a slot pushed down',
     (mounted) => room(mounted && box('late'), box('body')),
     ['body moved 0, 40']
@@ -76,6 +90,22 @@ it.each<[string, (mounted: boolean) => ReactNode, string[]]>([
     'a slot taken away',
     (mounted) => room(box('body'), !mounted && box('placeholder')),
     ['placeholder was removed']
+  ],
+  [
+    'nothing for a slot whose sibling takes its place',
+    (mounted) => (
+      <div style={{ display: 'grid' }}>
+        {[!mounted && 'initials', 'image'].map(
+          (slot) =>
+            slot && (
+              <div key={slot} style={{ gridArea: '1/1' }} data-slot={slot}>
+                Mia
+              </div>
+            )
+        )}
+      </div>
+    ),
+    []
   ],
   [
     'a page made taller',

@@ -43,12 +43,14 @@ afterAll(() => style.remove())
 function EventCardView({
   node,
   updateAttributes,
-  deleteNode
+  deleteNode,
+  editable
 }: EditorNodeViewProps) {
   return (
     <NodeViewWrapper data-slot='event-card'>
       <input
         aria-label='Event'
+        readOnly={!editable}
         value={String(node.attrs.eventId ?? '')}
         onChange={(event) => updateAttributes({ eventId: event.target.value })}
       />
@@ -84,6 +86,8 @@ const nodeMapping = {
     <aside>Event {String(attrs.eventId)}</aside>
   )
 }
+
+const extensions = [eventCard]
 
 const lastValue = (onValueChange: ReturnType<typeof vi.fn>) =>
   onValueChange.mock.lastCall![0] as EditorValue
@@ -260,6 +264,34 @@ describe('Editor extensions', () => {
         renderEditorValue(lastValue(onValueChange), { nodeMapping })
       )
     ).toContain('<aside>Event <!-- -->okw-2026</aside>')
+  })
+
+  it('tells an app’s block’s view whether it can be edited, as that changes', async () => {
+    const page = (readOnly: boolean) => (
+      <Editor
+        aria-label={LABEL}
+        preset='blocks'
+        readOnly={readOnly}
+        extensions={extensions}
+        defaultValue={{
+          version: 1,
+          preset: 'blocks',
+          doc: {
+            type: 'doc',
+            content: [{ type: 'eventCard', attrs: { eventId: '42' } }]
+          }
+        }}
+      />
+    )
+    const { rerender } = render(page(true))
+    const field = await screen.findByRole('textbox', { name: 'Event' })
+    expect(field).toHaveAttribute('readonly')
+
+    rerender(page(false))
+    await waitFor(() => expect(field).not.toHaveAttribute('readonly'))
+
+    rerender(page(true))
+    await waitFor(() => expect(field).toHaveAttribute('readonly'))
   })
 
   it('undoes and redoes typing in an app’s block’s field', async () => {

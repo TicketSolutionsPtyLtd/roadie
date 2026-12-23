@@ -348,6 +348,26 @@ describe('RadioGroup invalid', () => {
     expectDangerCircles()
   })
 
+  it('gives every card of an invalid group the look of an invalid checkbox card', () => {
+    render(
+      <>
+        <Checkbox emphasis='normal' label='Rock' invalid />
+        <RadioGroup emphasis='normal' invalid defaultValue='floor'>
+          {items}
+        </RadioGroup>
+      </>
+    )
+    const look = (role: string, name: string) => {
+      const { borderColor, backgroundColor } = getComputedStyle(
+        screen.getByRole(role, { name }).closest('label')!
+      )
+      return { borderColor, backgroundColor }
+    }
+    const checkbox = look('checkbox', 'Rock')
+    expect(look('radio', 'Floor')).toEqual(checkbox)
+    expect(look('radio', 'Balcony')).toEqual(checkbox)
+  })
+
   it('colours the focus ring danger, as an invalid field does', () => {
     render(
       <>

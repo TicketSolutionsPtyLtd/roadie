@@ -33,10 +33,12 @@ import type { EditorValue } from '../schema'
 const LABEL = 'Page'
 
 let style: HTMLStyleElement
-beforeAll(() => {
+beforeAll(async () => {
   style = document.createElement('style')
   style.textContent = `${roadieCss} body { padding: 64px; }`
   document.head.append(style)
+  // Lazy in the drawer, so a cold load can outlast the first wait for it.
+  await import('./EditorRecordsPicker')
 })
 afterAll(() => style.remove())
 
