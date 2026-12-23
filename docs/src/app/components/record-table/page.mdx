@@ -527,7 +527,7 @@ In the browser, the table counts its own records. With [server data](#server-dat
 
 - A field needs no `options` when its facets list its values. One with both lists its options first, then the rest as given. A value reads as the `label` given, or the field's option, or the value itself.
 - An option your answer leaves out still shows, with no count, as a long list may not count them all. Give it a `count` of 0 to leave it out.
-- Leave `facets` out while the next page loads, and the table keeps the last ones.
+- Leave `facets` out while a load runs, or for another page of the same search, and the table keeps the last ones. When the answer to a new search or filter has none, the table clears them, as they could be wrong. It knows the answer is in when `loading` ends, or when a range returns.
 - A server can ignore the request's `facets`, and the values show with no counts. A field the page's `scope` filters is never asked for, as its counts would reach past the scope.
 - For a long list, answer with its most common values and give the field [`loadOptions`](#looked-up-values), which finds the rest as people type. An option it returns can carry a `count`.
 - Pass `facets={false}` to show no counts and ask for none.

@@ -1,10 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
   type RecordFacets,
   type RecordFilter,
+  type RecordSort,
   type RecordsRequest,
   recordFields,
   resolveRecordQuery
@@ -290,6 +291,86 @@ describe('counts from a server', () => {
     )
     await waitFor(() => expect(options()).toContain('Perth 7'))
     expect(chips()).toContain('City is Cairns City')
+  })
+
+  it('drops the last counts when a new search’s answer has none, not another page’s or sort’s', async () => {
+    const onRequestChange = vi.fn()
+    const answer = (loading: boolean, options: object) => (
+      <Shows
+        rowCount={60}
+        onRequestChange={onRequestChange}
+        onViewChange={() => {}}
+        onPositionChange={() => {}}
+        loading={loading}
+        {...options}
+      />
+    )
+    const view = (search: string, sort: RecordSort[] = []) => ({
+      id: 'all',
+      name: 'All',
+      layout: { type: 'table' as const },
+      query: { search, filters: [], sort }
+    })
+    const shown = { view: view(''), position: { page: 0, pageSize: 20 } }
+    const { rerender } = render(answer(false, { ...shown, facets: given }))
+
+    const paged = { ...shown, position: { page: 1, pageSize: 20 } }
+    rerender(answer(true, paged))
+    rerender(answer(false, paged))
+    await pick('City')
+    await waitFor(() => expect(options()).toContain('Perth 1,204'))
+
+    const sorted = {
+      ...paged,
+      view: view('', [{ field: 'name', direction: 'descending' }])
+    }
+    rerender(answer(true, sorted))
+    rerender(answer(false, sorted))
+    await waitFor(() => expect(options()).toContain('Perth 1,204'))
+
+    const searched = { ...shown, view: view('kazoo') }
+    rerender(answer(false, searched))
+    rerender(answer(true, searched))
+    expect(options()).toContain('Perth 1,204')
+    rerender(answer(false, { ...searched, error: true }))
+    expect(options()).toContain('Perth 1,204')
+    rerender(answer(true, searched))
+    rerender(answer(false, searched))
+    await waitFor(() =>
+      expect(options()).toEqual(['Perth', 'Hobart', 'Darwin'])
+    )
+  })
+
+  it('drops a range’s counts when a new search’s range has none, not a new sort’s', async () => {
+    const loadRange = vi.fn(async () => ({
+      rows: shows,
+      rowCount: 3,
+      ...(loadRange.mock.calls.length === 1 && { facets: given })
+    }))
+    const table = (search: string, sort: RecordSort[] = []) => (
+      <Shows
+        loadRange={loadRange}
+        view={{
+          id: 'all',
+          name: 'All',
+          layout: { type: 'table' },
+          query: { search, filters: [], sort }
+        }}
+        onViewChange={() => {}}
+      />
+    )
+    const { rerender } = render(table(''))
+    await pick('City')
+    await waitFor(() => expect(options()).toContain('Perth 1,204'))
+    rerender(table('', [{ field: 'name', direction: 'descending' }]))
+    await waitFor(() => expect(loadRange).toHaveBeenCalledTimes(2))
+    await act(async () => {})
+    expect(options()).toContain('Perth 1,204')
+    rerender(table('kazoo', [{ field: 'name', direction: 'descending' }]))
+    await waitFor(() => expect(loadRange).toHaveBeenCalledTimes(3))
+    await waitFor(() =>
+      expect(options()).toEqual(['Perth', 'Hobart', 'Darwin'])
+    )
   })
 
   it('takes them from a range, and keeps them when a later range has none', async () => {

@@ -110,8 +110,10 @@ export type UseRecordsOptions<Row extends object> = {
   /**
    * Each option and location field's values and how many records hold them,
    * by field key, shown as people pick a filter. In server mode, answer the
-   * request's `facets` with them; leave them out while the next load runs, and
-   * the list keeps the last. With `loadRange`, a range's result carries them.
+   * request's `facets` with them; leave them out while the next load runs, or
+   * for another page of the same search, and the list keeps the last. An answer
+   * to a new search without them clears them, once `loading` ends. With
+   * `loadRange`, a range's result carries them.
    * Leave them out in the browser, which counts its own records. `false` shows
    * no counts and asks for none.
    */
@@ -580,6 +582,18 @@ export function useRecordsState<Row extends object>({
       [countsFacets, server, fields, scopedFilters]
     )
   )
+  // What the counts are for: not the sort or the page, nor a relative date's clock.
+  const searchKey = useMemo(
+    () =>
+      JSON.stringify([
+        appliedQuery.search,
+        appliedQuery.filters,
+        scopedFilters,
+        windowFilters,
+        shownIds
+      ]),
+    [appliedQuery, scopedFilters, windowFilters, shownIds]
+  )
   // A new page size starts over, as pages asked for at the old one would block it.
   const requestKey = useMemo(
     () => JSON.stringify([resolvedQuery, shownIds]),
@@ -598,6 +612,7 @@ export function useRecordsState<Row extends object>({
           ...rows
         })),
     key,
+    searchKey,
     size: position.pageSize
   })
   const data: readonly (Row | undefined)[] = ranged ? range.rows : dataOption
@@ -714,10 +729,26 @@ export function useRecordsState<Row extends object>({
   const clampedPage = outOfRange ? lastPage : undefined
   // Held by content, as an inline object is new each render, and kept while a load leaves them out.
   const givenFacets = useEqualValue(facetsOption || undefined)
-  const [lastFacets, setLastFacets] = useState(givenFacets)
-  if (givenFacets && givenFacets !== lastFacets) setLastFacets(givenFacets)
+  const [heldFacets, setHeldFacets] = useState({
+    facets: givenFacets,
+    searchKey,
+    loading
+  })
+  const answered = heldFacets.loading && !loading && !error
+  const newFacets = givenFacets && givenFacets !== heldFacets.facets
+  if (heldFacets.loading !== loading || newFacets)
+    setHeldFacets({
+      // An answer to another search with no counts drops the last search's.
+      facets:
+        givenFacets ??
+        (answered && heldFacets.searchKey !== searchKey
+          ? undefined
+          : heldFacets.facets),
+      searchKey: answered || newFacets ? searchKey : heldFacets.searchKey,
+      loading
+    })
   const servedFacets = countsFacets
-    ? ((ranged ? range.facets : undefined) ?? givenFacets ?? lastFacets)
+    ? ((ranged ? range.facets : undefined) ?? givenFacets ?? heldFacets.facets)
     : undefined
   // Without the search, so typing doesn't count them all again.
   const appliedFilters = useEqualValue(applied.resolved.filters)
