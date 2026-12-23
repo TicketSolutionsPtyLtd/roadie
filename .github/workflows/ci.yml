@@ -57,7 +57,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |
-          browsers='[{"browser":"chromium","shard":"1/2"},{"browser":"chromium","shard":"2/2"},{"browser":"webkit","shard":"1/2"},{"browser":"webkit","shard":"2/2"},{"browser":"firefox","shard":"1/4"},{"browser":"firefox","shard":"2/4"},{"browser":"firefox","shard":"3/4"},{"browser":"firefox","shard":"4/4"}]'
+          browsers='[{"browser":"chromium","shard":"1/2"},{"browser":"chromium","shard":"2/2"},{"browser":"webkit","shard":"1/3"},{"browser":"webkit","shard":"2/3"},{"browser":"webkit","shard":"3/3"},{"browser":"firefox","shard":"1/4"},{"browser":"firefox","shard":"2/4"},{"browser":"firefox","shard":"3/4"},{"browser":"firefox","shard":"4/4"}]'
           if [[ -n $PR ]]; then
             labelled=$(gh api "repos/$REPO/pulls/$PR" --jq 'any(.labels[]; .name == "full-browsers")')
             if [[ $labelled != true ]]; then browsers='[{"browser":"chromium","shard":"1/2"},{"browser":"chromium","shard":"2/2"}]'; fi
@@ -245,9 +245,10 @@ jobs:
     # each package's files by size (vitest.browsers.config.ts), not by count.
     # Firefox runs files one at a time, so it is split across four runners: on
     # three, a components change took one shard past 12 minutes. WebKit is
-    # split across two, since on one it ran past 11 minutes. Chromium is split
-    # across two too: on one, its median run took 11.2 of the 12 minutes and
-    # six of nine runs on 24 Nov 2026 hit the limit.
+    # split across three: on two, its shards took 9 to 11 of the 12 minutes and
+    # one hit the limit on main on 24 Dec 2026. Chromium is split across two:
+    # on one, its median run took 11.2 of the 12 minutes and six of nine runs
+    # on 24 Nov 2026 hit the limit.
     # The changes job picks the engines, so the check names stay the same
     # whichever engines run.
     strategy:
