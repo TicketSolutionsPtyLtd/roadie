@@ -7,6 +7,8 @@ export const listSectionClass = [
   // minmax(0,1fr) lets a row shrink below its text, so a long title truncates.
   'grid [&>li]:grid [&>li]:grid-cols-[minmax(0,1fr)] [--list-divider:initial]',
   '[&>li:last-child>*>[data-slot=list-item-content]]:after:bg-transparent',
+  // Rows touch unless a gapped emphasis sets it, whatever list this sits in.
+  '[--sortable-gap:0px]',
   // The divider hides beside a hovered, current or :focus-visible row (which a
   // click doesn't leave behind); child combinators skip nested groups.
   // A static row (`data-static`) never hovers, and a control inside it shows
@@ -31,7 +33,10 @@ export const listVariants = cva(['group/list', listSectionClass], {
         'not-has-[>[data-slot=list-group]]:[--list-row-mx:0px]',
         'not-has-[>[data-slot=list-group]]:[--list-row-radius:0px]',
         // Rows beside groups inherit it; each group's section resets it.
-        'has-[>[data-slot=list-group]]:[--list-divider:transparent]'
+        'has-[>[data-slot=list-group]]:[--list-divider:transparent]',
+        // The card clips a drop line that straddles its own edge.
+        '[&>[data-drop-edge=top]:first-child>[data-slot=sortable-drop-indicator]]:top-0',
+        '[&>[data-drop-edge=bottom]:last-child>[data-slot=sortable-drop-indicator]]:bottom-0'
       ],
       false: ''
     },
@@ -52,7 +57,8 @@ export const listVariants = cva(['group/list', listSectionClass], {
     {
       contained: false,
       emphasis: ['subtle', 'normal'],
-      class: 'gap-1 [&_[data-slot=list-item-content]]:after:bg-transparent'
+      class:
+        'gap-1 [--sortable-gap:--spacing(1)] [&_[data-slot=list-item-content]]:after:bg-transparent'
     }
   ],
   defaultVariants: { contained: false, emphasis: 'subtler' }
@@ -62,8 +68,12 @@ export const listVariants = cva(['group/list', listSectionClass], {
 export const listGroupSectionClass = [
   'group-data-[emphasis=subtle]/list:gap-1',
   'group-data-[emphasis=normal]/list:gap-1',
+  'group-data-[emphasis=subtle]/list:[--sortable-gap:--spacing(1)]',
+  'group-data-[emphasis=normal]/list:[--sortable-gap:--spacing(1)]',
   'group-data-[contained]/list:overflow-hidden',
   'group-data-[contained]/list:rounded-xl',
+  'group-data-[contained]/list:[&>[data-drop-edge=top]:first-child>[data-slot=sortable-drop-indicator]]:top-0',
+  'group-data-[contained]/list:[&>[data-drop-edge=bottom]:last-child>[data-slot=sortable-drop-indicator]]:bottom-0',
   'group-data-[contained]/list:[&_[data-slot=list-item]]:rounded-none',
   'group-data-[contained]/list:[&_[data-slot=list-item]]:border-0',
   'group-data-[contained=subtle]/list:emphasis-subtle',
