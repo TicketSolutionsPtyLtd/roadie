@@ -1,4 +1,4 @@
-import { createRef, useState } from 'react'
+import { StrictMode, createRef, startTransition, use, useState } from 'react'
 
 import {
   act,
@@ -2476,5 +2476,104 @@ describe('QueryField step content', () => {
     await waitFor(() => expect(days()).toBeInTheDocument())
     await userEvent.keyboard('{Escape}')
     expect(days()).not.toBeInTheDocument()
+  })
+})
+
+describe('QueryField asking for suggestions', () => {
+  it('asks a server once for each text, in StrictMode too', async () => {
+    const suggest = vi.fn((text: string) => Promise.resolve(suggestFor(text)))
+    render(
+      <StrictMode>
+        <Harness suggest={suggest} />
+      </StrictMode>
+    )
+    await typeInto('ven')
+    await waitFor(() =>
+      expect(optionNames()).toContain('Venue is Iguana Teapot Hall')
+    )
+    expect(suggest.mock.calls.map(([text]) => text)).toEqual([
+      '',
+      'v',
+      've',
+      'ven'
+    ])
+  })
+
+  it('waits for a promise given after suggestions given at once', async () => {
+    const later = Promise.withResolvers<QueryFieldSuggestionGroup[]>()
+    const suggest = vi.fn((text: string) =>
+      text === '1042' ? later.promise : suggestFor(text)
+    )
+    render(<Harness suggest={suggest} />)
+    await typeInto('1042')
+    expect(optionNames()).not.toContain('Order 1042')
+    await act(async () => later.resolve(suggestFor('1042')))
+    expect(optionNames()).toContain('Order 1042')
+    expect(suggest.mock.calls.filter(([text]) => text === '1042')).toHaveLength(
+      1
+    )
+  })
+
+  it('asks again each time it opens', async () => {
+    const suggest = vi.fn(suggestFor)
+    render(<Harness suggest={suggest} />)
+    await typeInto('v')
+    suggest.mockClear()
+    await userEvent.keyboard('{Escape}')
+    // Not that the list has gone, which waits for its exit to finish.
+    expect(input()).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(suggest.mock.calls).toEqual([['v']])
+  })
+
+  // Shows "ve" in a transition that can't commit until the gate opens.
+  async function holdRender(suggest: QueryFieldProps['suggest']) {
+    const gate = Promise.withResolvers<void>()
+    function Beside({ text }: { text: string }) {
+      if (text === 've') use(gate.promise)
+      return null
+    }
+    function Held() {
+      const [text, setText] = useState('')
+      return (
+        <>
+          <Harness
+            suggest={suggest}
+            inputValue={text}
+            onInputValueChange={setText}
+          />
+          <Beside text={text} />
+          <button onClick={() => startTransition(() => setText('ve'))}>
+            Show later
+          </button>
+        </>
+      )
+    }
+    render(<Held />)
+    await typeInto('v')
+    await act(async () => fireEvent.click(screen.getByText('Show later')))
+    expect(input()).toHaveValue('v')
+    return () => act(async () => gate.resolve())
+  }
+
+  it('asks a server only for text that shows', async () => {
+    const suggest = vi.fn((text: string) => Promise.resolve(suggestFor(text)))
+    const release = await holdRender(suggest)
+    expect(suggest).not.toHaveBeenCalledWith('ve')
+    await release()
+    expect(input()).toHaveValue('ve')
+    expect(suggest.mock.calls.filter(([text]) => text === 've')).toHaveLength(1)
+  })
+
+  it('reports no unhandled rejection for a promise a held render dropped', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    onTestFinished(() => void process.off('unhandledRejection', unhandled))
+    const release = await holdRender((text) =>
+      text === 've' ? Promise.reject(new Error('Offline')) : suggestFor(text)
+    )
+    await release()
+    expect(input()).toHaveValue('ve')
+    expect(unhandled).not.toHaveBeenCalled()
   })
 })
