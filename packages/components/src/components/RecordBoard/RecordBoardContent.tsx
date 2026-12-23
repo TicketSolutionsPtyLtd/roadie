@@ -316,7 +316,7 @@ function BoardCards({
       <Sortable.DropZone
         render={<ul role='list' />}
         className={cn(
-          'grid content-start gap-2',
+          'grid content-start gap-2 [--sortable-gap:--spacing(2)]',
           compact ? 'min-h-12' : 'min-h-24'
         )}
       >

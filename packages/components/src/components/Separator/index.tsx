@@ -17,19 +17,28 @@ export const separatorVariants = cva('border-subtle border-solid', {
 })
 
 export interface SeparatorProps
-  extends ComponentProps<'div'>, VariantProps<typeof separatorVariants> {}
+  extends ComponentProps<'div'>, VariantProps<typeof separatorVariants> {
+  /**
+   * Which way the line runs.
+   * @default 'horizontal'
+   */
+  direction?: 'horizontal' | 'vertical'
+  /** @deprecated Use `direction`. Will be removed in v3.0.0. */
+  orientation?: VariantProps<typeof separatorVariants>['orientation']
+}
 
 export function Separator({
   className,
   orientation,
+  direction = orientation ?? 'horizontal',
   ...props
 }: SeparatorProps) {
   return (
     <div
       role='separator'
-      aria-orientation={orientation ?? 'horizontal'}
+      aria-orientation={direction}
       data-slot='separator'
-      className={cn(separatorVariants({ orientation, className }))}
+      className={cn(separatorVariants({ orientation: direction, className }))}
       {...props}
     />
   )

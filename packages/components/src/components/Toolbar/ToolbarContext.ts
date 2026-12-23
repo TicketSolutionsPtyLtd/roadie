@@ -13,12 +13,12 @@ export type ToolbarEmphasis =
 
 export type ToolbarContextValue = {
   size: ToolbarSize
-  orientation: 'horizontal' | 'vertical'
+  direction: 'horizontal' | 'vertical'
 }
 
 export const ToolbarContext = createContext<ToolbarContextValue>({
   size: 'md',
-  orientation: 'horizontal'
+  direction: 'horizontal'
 })
 
 export type ToolbarToggleGroupContextValue = {

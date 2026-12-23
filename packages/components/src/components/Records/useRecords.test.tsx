@@ -1,6 +1,6 @@
 import { Suspense, use, useLayoutEffect } from 'react'
 
-import { act, render, renderHook } from '@testing-library/react'
+import { act, render, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 
 import type {
@@ -461,6 +461,16 @@ describe('useRecords scope', () => {
     expect(result.current.resultCount).toBe(24)
   })
 
+  it('applies its scope by an operator the field leaves out for people', () => {
+    const narrowed = showFields.map((field) =>
+      field.key === 'city' ? { ...field, operators: ['is' as const] } : field
+    )
+    const { result } = setup({ fields: narrowed, scope: [perth] })
+    expect(result.current.resultCount).toBe(24)
+    act(() => result.current.addFilter(perth))
+    expect(result.current.skippedFilters).toEqual([0])
+  })
+
   it('drops picked rows a new scope hides', async () => {
     const { result, rerender } = setup({
       selectable: true,
@@ -826,5 +836,45 @@ describe('useRecords selection set with its query', () => {
       rerender({ view: view({ search: 'Ocean' }), selection: all })
     )
     expect(result.current.selection).toEqual(all)
+  })
+})
+
+describe('useRecords with a view that names its entity', () => {
+  const events = { ...view(), entity: 'events' }
+
+  it('sends the entity with every request', async () => {
+    const onRequestChange = vi.fn()
+    const { result } = setup({
+      rowCount: 120,
+      defaultView: events,
+      onRequestChange
+    })
+    expect(result.current.request.entity).toBe('events')
+    await act(() => result.current.setSearch('w'))
+    await waitFor(() => expect(result.current.request.query.search).toBe('w'))
+    for (const [request] of onRequestChange.mock.calls)
+      expect(request.entity).toBe('events')
+  })
+
+  it('leaves it out when the view names none', () => {
+    expect(setup().result.current.request).not.toHaveProperty('entity')
+  })
+
+  it('loads a range again for another entity', async () => {
+    const loadRange = vi.fn(async () => ({ rows: testShows(1), rowCount: 1 }))
+    const { result, rerender } = setup({
+      data: undefined,
+      loadRange,
+      view: events
+    })
+    const show = () => act(async () => result.current.range!.show(0, 0))
+    await show()
+    expect(loadRange).toHaveBeenCalledTimes(1)
+    rerender({ view: { ...events, entity: 'archive' } })
+    await show()
+    expect(loadRange).toHaveBeenCalledTimes(2)
+    expect(loadRange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ entity: 'archive', start: 0 })
+    )
   })
 })

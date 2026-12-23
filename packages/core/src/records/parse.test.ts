@@ -1675,3 +1675,68 @@ describe('parseRecordValue', () => {
     expect(readValue(key, text)).toEqual(suggested)
   })
 })
+
+describe('reading fields that name their operators', () => {
+  const withOperators = (
+    narrowed: Record<string, RecordFilter['operator'][]>
+  ) =>
+    eventFields.map((field) =>
+      narrowed[field.key] ? { ...field, operators: narrowed[field.key] } : field
+    )
+  const read = (
+    text: string,
+    narrowed: Record<string, RecordFilter['operator'][]>
+  ) =>
+    parseRecordQuery(text, {
+      ...options,
+      fields: withOperators(narrowed),
+      limit: 50
+    }).flatMap((s) =>
+      s.kind === 'filter' ? [[s.value.field, s.value.operator]] : []
+    )
+
+  it('offers no filter by an operator left out', () => {
+    expect(read('capacity > 100', { capacity: ['eq'] })).toEqual([])
+    expect(read('capacity: 100', { capacity: ['eq'] })).toEqual([
+      ['capacity', 'eq']
+    ])
+    expect(read('starts: before 20 oct', { starts: ['within'] })).toEqual([])
+  })
+
+  it('never offers what a dropped negation rules out', () => {
+    const plain = read('status is not sold out', {})
+    expect(plain).toContainEqual(['status', 'is-not'])
+    expect(
+      read('status is not sold out', { status: ['is'] }).filter(
+        ([key]) => key === 'status'
+      )
+    ).toEqual([])
+  })
+
+  it('never offers the last of the joined values a dropped negation rules out', () => {
+    const cities = (text: string) =>
+      read(text, { city: ['is'] }).filter(([key]) => key === 'city')
+    expect(cities('not melb or syd')).toEqual([])
+    expect(cities('city is not melb or syd')).toEqual([])
+    expect(cities('melb or syd')).toEqual([['city', 'is']])
+  })
+
+  it('still reads the opposite where only it is allowed', () => {
+    expect(read('status:!sold', { status: ['is-not'] })).toEqual([
+      ['status', 'is-not']
+    ])
+  })
+
+  it('reads one field’s value the same way', () => {
+    const capacity = eventFields.find(({ key }) => key === 'capacity')!
+    const value = (text: string) =>
+      parseRecordValue(text, {
+        ...options,
+        field: { ...capacity, operators: ['between'] }
+      })
+    expect(value('100')).toEqual([])
+    expect(value('100 and 500')).toEqual([
+      { field: 'capacity', operator: 'between', value: [100, 500] }
+    ])
+  })
+})

@@ -22,6 +22,7 @@ import { Sortable, type SortableMove, type SortableProps } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { releaseDragPointer } from '../../css/testUtils'
 import { Card } from '../Card'
+import { FileUpload } from '../FileUpload'
 import { List } from '../List'
 import { Popover } from '../Popover'
 import { Lanes, type Transfer, listed } from './lanesTestUtils'
@@ -79,7 +80,9 @@ function Columns({
 const handle = (name: string) =>
   screen.getByRole('button', { name: `Reorder ${name}` })
 const item = (name: string) =>
-  handle(name).closest<HTMLElement>('[data-slot="sortable-item"]')!
+  handle(name).closest<HTMLElement>(
+    '[data-slot="sortable-item"], [data-slot="file-upload-item"]'
+  )!
 const order = () =>
   Array.from(document.querySelectorAll('[data-slot="sortable-item"]')).map(
     (element) => element.textContent
@@ -302,13 +305,13 @@ function Row({
         <Sortable
           items={items}
           label='chips'
-          orientation='horizontal'
+          direction='horizontal'
           onReorder={(next, move) => {
             setItems(next)
             onReorder?.(next, move)
           }}
         >
-          <ul className='flex gap-2'>
+          <ul className='flex gap-2 [--sortable-gap:--spacing(2)]'>
             {items.map((value) => (
               <Sortable.Item
                 key={value}
@@ -647,6 +650,148 @@ describe('Sortable Move to another list', () => {
   })
 })
 
+describe('Sortable drop line', () => {
+  const lineOn = async (name: string, edge: string) => {
+    await waitFor(() =>
+      expect(item(name)).toHaveAttribute('data-drop-edge', edge)
+    )
+    return item(name)
+      .querySelector('[data-slot="sortable-drop-indicator"]')!
+      .getBoundingClientRect()
+  }
+
+  it.each<[string, (rows: ReactNode) => ReactNode]>([
+    [
+      'a list with its own gap',
+      (rows) => (
+        <ul className='grid gap-2 [--sortable-gap:--spacing(2)]'>{rows}</ul>
+      )
+    ],
+    ['a subtle List', (rows) => <List emphasis='subtle'>{rows}</List>],
+    ['a List', (rows) => <List>{rows}</List>],
+    [
+      'a group of a subtle List',
+      (rows) => (
+        <List emphasis='subtle'>
+          <List.Group>{rows}</List.Group>
+        </List>
+      )
+    ]
+  ])('is in one place from either side of the gap in %s', async (_, list) => {
+    render(
+      <Sortable items={COLUMNS} onReorder={() => {}}>
+        {list(
+          COLUMNS.map((value) => (
+            <List.Item key={value} value={value} title={value} />
+          ))
+        )}
+      </Sortable>
+    )
+    await startDrag('Date')
+    await hover(item('Price'), 0.5)
+    await hover(item('SKU'), 0.8)
+    const after = await lineOn('SKU', 'bottom')
+    await hover(item('Event'), 0.5)
+    await hover(item('Price'), 0.2)
+    const before = await lineOn('Price', 'top')
+    expect(Math.abs(after.top - before.top)).toBeLessThan(1)
+    const middle =
+      (item('SKU').getBoundingClientRect().bottom +
+        item('Price').getBoundingClientRect().top) /
+      2
+    expect(before.top + 1).toBeCloseTo(middle, 0)
+    await drop()
+  })
+
+  it.each(['ltr', 'rtl'] as const)(
+    'is in the middle of the gap from either side across a row in %s',
+    async (direction) => {
+      render(<Row direction={direction} />)
+      const rtl = direction === 'rtl'
+      const [before, after] = rtl ? ['C', 'B'] : ['B', 'C']
+      // Read with each line, as the row can move once a drag starts.
+      const middle = () =>
+        (item(before).getBoundingClientRect().right +
+          item(after).getBoundingClientRect().left) /
+        2
+      await startDrag(rtl ? 'A' : 'D')
+      await hoverAcross(item(before), 0.8)
+      const right = await lineOn(before, 'right')
+      expect(right.left + 1).toBeCloseTo(middle(), 0)
+      await hoverAcross(item(after), 0.2)
+      const left = await lineOn(after, 'left')
+      expect(left.left + 1).toBeCloseTo(middle(), 0)
+      await drop()
+    }
+  )
+
+  it('sits between the files of an upload inside a list with a gap', async () => {
+    const files = ['a.csv', 'b.csv', 'c.csv'].map((name) => new File([], name))
+    render(
+      <Sortable items={['Uploads']} onReorder={() => {}}>
+        <ul className='grid gap-2 [--sortable-gap:--spacing(2)]'>
+          <Sortable.Item value='Uploads' render={<li />}>
+            <FileUpload maxFiles={3} defaultValue={files}>
+              <FileUpload.List>
+                {({ file }) => (
+                  <FileUpload.Item key={file.name}>{file.name}</FileUpload.Item>
+                )}
+              </FileUpload.List>
+            </FileUpload>
+          </Sortable.Item>
+        </ul>
+      </Sortable>
+    )
+    // Rows pop in, which would move the handle from under the press.
+    await Promise.all(document.getAnimations().map((each) => each.finished))
+    await startDrag('c.csv')
+    await hover(item('a.csv'), 0.6)
+    const after = await lineOn('a.csv', 'bottom')
+    await hover(item('b.csv'), 0.2)
+    const before = await lineOn('b.csv', 'top')
+    expect(Math.abs(after.top - before.top)).toBeLessThan(1)
+    await drop()
+  })
+
+  it.each([
+    ['a card', false],
+    ['a grouped card', true]
+  ])('shows whole at either end of %s', async (_, grouped) => {
+    const rows = COLUMNS.map((value) => (
+      <List.Item key={value} value={value} title={value} />
+    ))
+    render(
+      <Sortable items={COLUMNS} onReorder={() => {}}>
+        <List contained emphasis='normal'>
+          {grouped ? <List.Group>{rows}</List.Group> : rows}
+        </List>
+      </Sortable>
+    )
+    // The card clips at the inside of its border.
+    const card = item('Date').parentElement!
+    const { top: cardTop } = card.getBoundingClientRect()
+    const clip = {
+      top: cardTop + card.clientTop,
+      bottom: cardTop + card.clientTop + card.clientHeight
+    }
+    await startDrag('Event')
+    await hover(item('SKU'), 0.5)
+    await hover(item('Price'), 0.8)
+    const last = await lineOn('Price', 'bottom')
+    expect(last.height).toBe(2)
+    expect(last.bottom).toBeLessThanOrEqual(clip.bottom)
+    // In one step, so the pointer enters the row by its top half.
+    const { left, top, height } = item('Date').getBoundingClientRect()
+    await commands.pointer([
+      { type: 'move', x: left + 80, y: top + height * 0.2 }
+    ])
+    const first = await lineOn('Date', 'top')
+    expect(first.height).toBe(2)
+    expect(first.top).toBeGreaterThanOrEqual(clip.top)
+    await drop()
+  })
+})
+
 describe('Sortable List rows', () => {
   const background = (name: string) =>
     getComputedStyle(
@@ -827,7 +972,7 @@ describe('Sortable handle alignment', () => {
       <Sortable
         items={['A']}
         label='tags'
-        orientation='horizontal'
+        direction='horizontal'
         onReorder={() => {}}
       >
         <Sortable.Item

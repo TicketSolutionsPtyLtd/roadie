@@ -67,3 +67,4 @@ the rule and keep only the why here.
 | [0016](0016-records-group-by.md)                    | Records group by one ordered list in every layout        |
 | [0017](0017-emphasis-state-is-values.md)            | Emphasis state is values one rule swaps                  |
 | [0018](0018-records-picking.md)                     | Choosing records is selection with a limit               |
+| [0019](0019-direction-names-the-layout-axis.md)     | `direction` names the layout axis                        |
