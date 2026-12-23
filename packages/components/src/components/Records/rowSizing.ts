@@ -41,10 +41,13 @@ export const cardSize = (banner: boolean): RowSize => ({
 /** Between grid cards, both ways. */
 export const gridGap = { gapRem: 1, gapClass: 'gap-4' }
 
-/** A grid row of cards; a banner adds less than on a phone, as grid cards are narrower. */
-export const gridRowSize = (banner: boolean): RowSize => ({
-  estimateRem: 10 + (banner ? 9 : 0),
-  heightClass: cardSize(banner).heightClass,
+/**
+ * A grid row of cards. `bannerHeight` is for a 640px wide image; a grid's
+ * cards are about 16rem wide, so a banner adds less than on a phone.
+ */
+export const gridRowSize = (bannerHeight = 0): RowSize => ({
+  estimateRem: 10 + (bannerHeight / 640) * 16,
+  heightClass: cardSize(bannerHeight > 0).heightClass,
   measure: true,
   ...gridGap
 })

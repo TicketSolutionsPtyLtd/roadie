@@ -1593,3 +1593,223 @@ describe('DateRangePicker across the phone breakpoint', () => {
     expect(button).toHaveAttribute('data-popup-open')
   })
 })
+
+describe('DateRangePicker in a form', () => {
+  const submitted = () =>
+    Object.fromEntries(new FormData(document.querySelector('form')!))
+
+  it.each([
+    [
+      { start: '2026-09-01', end: '2026-09-30' },
+      { from: '2026-09-01', to: '2026-09-30' }
+    ],
+    // Mon 28 Sept to Sun 4 Oct, the week before today's.
+    ['last-week', { from: '2026-09-28', to: '2026-10-04' }],
+    [
+      { direction: 'past', amount: 2, unit: 'hour' },
+      { from: '', to: '' }
+    ],
+    [null, { from: '', to: '' }]
+  ] as [DateRangeValue | null, object][])(
+    'submits the dates %j stands for',
+    (value, dates) => {
+      render(
+        <form>
+          <DateRangePicker
+            aria-label='Period'
+            today={TODAY}
+            value={value}
+            startName='from'
+            endName='to'
+          />
+        </form>
+      )
+      expect(submitted()).toEqual(dates)
+    }
+  )
+
+  it('submits a time with its offset', () => {
+    render(
+      <form>
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          granularity='minute'
+          timeZone='Australia/Sydney'
+          value={{ start: '2026-10-06T18:00+11:00', end: '2026-10-07' }}
+          startName='from'
+          endName='to'
+        />
+      </form>
+    )
+    expect(submitted()).toEqual({
+      from: '2026-10-06T18:00+11:00',
+      to: '2026-10-07'
+    })
+  })
+
+  it.each([
+    [
+      'a wall-clock time as its instant',
+      'minute',
+      { start: '2026-10-06T18:00', end: '2026-10-07T09:30' },
+      { from: '2026-10-06T18:00:00+11:00', to: '2026-10-07T09:30:00+11:00' }
+    ],
+    [
+      'the last second of an instant',
+      'minute',
+      { start: '2026-10-06', end: '2026-10-07T23:59:59+11:00' },
+      { from: '2026-10-06', to: '2026-10-07T23:59:59+11:00' }
+    ],
+    [
+      'only days at day granularity',
+      'day',
+      { start: '2026-10-05T18:00:00Z', end: '2026-10-07T09:30:00+11:00' },
+      { from: '2026-10-06', to: '2026-10-07' }
+    ],
+    [
+      'nothing for dates that end before they start',
+      'day',
+      { start: '2026-10-07', end: '2026-10-01' },
+      { from: '', to: '' }
+    ],
+    [
+      'nothing for text that is no date',
+      'day',
+      { start: 'soon', end: '2026-10-07' },
+      { from: '', to: '' }
+    ]
+  ] as const)('submits %s', (_, granularity, value, dates) => {
+    render(
+      <form>
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          granularity={granularity}
+          timeZone='Australia/Sydney'
+          value={value}
+          startName='from'
+          endName='to'
+        />
+      </form>
+    )
+    expect(submitted()).toEqual(dates)
+  })
+
+  it('keeps submitting the range on the button while typed text names no date', async () => {
+    render(
+      <form>
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          defaultValue={{ start: '2026-10-01', end: '2026-10-02' }}
+          startName='from'
+          endName='to'
+        />
+      </form>
+    )
+    await open()
+    const end = screen.getByRole('combobox', { name: 'End' })
+    await userEvent.clear(end)
+    await userEvent.type(end, 'zzz{Enter}')
+    expect(end).toBeInvalid()
+    expect(trigger()).toHaveTextContent('1 to 2 Oct 2026')
+    expect(submitted()).toEqual({ from: '2026-10-01', to: '2026-10-02' })
+  })
+
+  it('submits what is applied, with a form it sits outside', async () => {
+    render(
+      <>
+        <form id='report' />
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          commit='apply'
+          defaultValue={{ start: '2026-10-01', end: '2026-10-02' }}
+          startName='from'
+          endName='to'
+          form='report'
+        />
+      </>
+    )
+    await open()
+    await userEvent.click(screen.getByRole('button', { name: 'Yesterday' }))
+    expect(submitted()).toEqual({ from: '2026-10-01', to: '2026-10-02' })
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(submitted()).toEqual({ from: '2026-10-06', to: '2026-10-06' })
+  })
+
+  it('submits nothing while disabled, or without a name', () => {
+    render(
+      <form>
+        <DateRangePicker aria-label='A' today={TODAY} value='today' />
+        <DateRangePicker
+          aria-label='B'
+          today={TODAY}
+          value='today'
+          startName='from'
+          endName='to'
+          disabled
+        />
+        <Field disabled>
+          <Field.Label>C</Field.Label>
+          <DateRangePicker
+            today={TODAY}
+            value='today'
+            startName='from'
+            endName='to'
+          />
+        </Field>
+      </form>
+    )
+    expect(submitted()).toEqual({})
+  })
+})
+
+describe('DateRangePicker dateStyle', () => {
+  it('writes the button and the fields in it', async () => {
+    render(
+      <DateRangePicker
+        aria-label='Period'
+        today={TODAY}
+        dateStyle='long'
+        value='last-week'
+      />
+    )
+    expect(trigger()).toHaveTextContent(
+      'Last week Mon 28 Sept to Sun 4 Oct 2026'
+    )
+    await open()
+    expect(screen.getByRole('combobox', { name: 'Start' })).toHaveValue(
+      'Mon 28 Sept 2026'
+    )
+  })
+  it.each([
+    ['long', 'Thu 1 Oct 2026', 'Fri 2 Oct 2026'],
+    ['full', 'Thursday, 1 October 2026', 'Friday, 2 October 2026']
+  ] as const)(
+    'reads back dates typed in the %s style',
+    async (dateStyle, shown, typed) => {
+      const onValueChange = vi.fn()
+      render(
+        <DateRangePicker
+          aria-label='Period'
+          today={TODAY}
+          dateStyle={dateStyle}
+          defaultValue={{ start: '2026-10-01', end: '2026-10-04' }}
+          onValueChange={onValueChange}
+        />
+      )
+      await open()
+      const start = screen.getByRole('combobox', { name: 'Start' })
+      expect(start).toHaveValue(shown)
+      await userEvent.clear(start)
+      await userEvent.type(start, `${typed}{Enter}`)
+      expect(start).toHaveValue(typed)
+      expect(onValueChange).toHaveBeenLastCalledWith({
+        start: '2026-10-02',
+        end: '2026-10-04'
+      })
+    }
+  )
+})

@@ -994,6 +994,59 @@ describe('Records server bulk actions that settle after a query change', () => {
     expect(screen.getByTestId('count')).toHaveTextContent('1')
   })
 
+  it('names the entity an action was taken on, and leaves the next entity’s selection alone', async () => {
+    const user = userEvent.setup()
+    let finish = () => {}
+    const onAction = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        })
+    )
+    function Entities() {
+      const [entity, setEntity] = React.useState('events')
+      return (
+        <ShowRecords
+          data={SHOWS.slice(0, 10)}
+          getRowId={(row) => row.id}
+          rowCount={120}
+          selectable
+          view={{ ...EMPTY_VIEW, entity }}
+          defaultPosition={{ pageSize: 10 }}
+          layouts={layouts}
+        >
+          {(records) => (
+            <>
+              <button type='button' onClick={() => setEntity('archive')}>
+                Archive
+              </button>
+              <Records.Content />
+              <Records.BulkActions actions={[{ label: 'Tag', onAction }]} />
+              <output data-testid='count'>{records.selectedCount}</output>
+            </>
+          )}
+        </ShowRecords>
+      )
+    }
+    render(<Entities />)
+    await user.click(screen.getByRole('checkbox', { name: 'Select page' }))
+    await pickFromCount(user, 'Select all 120 records')
+    await user.click(screen.getByRole('button', { name: 'Tag' }))
+    expect(onAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        selection: { allMatching: true, except: [] },
+        request: expect.objectContaining({ entity: 'events' })
+      })
+    )
+    await user.click(screen.getByRole('button', { name: 'Archive' }))
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Select Ocean Alley 1' })
+    )
+    expect(screen.getByTestId('count')).toHaveTextContent('1')
+    await act(async () => finish())
+    expect(screen.getByTestId('count')).toHaveTextContent('1')
+  })
+
   it('clears every pick once an action on all matches settles', async () => {
     const user = userEvent.setup()
     let finish = () => {}
@@ -1249,6 +1302,7 @@ describe('RecordTable server request', () => {
       sort: [],
       timeZone: 'Australia/Perth'
     },
+    facets: ['status'],
     page,
     pageSize: 10
   })

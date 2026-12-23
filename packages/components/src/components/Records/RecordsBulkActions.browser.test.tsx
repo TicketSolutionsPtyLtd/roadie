@@ -6,9 +6,10 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi
 } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import {
   loadBrandFont,
@@ -98,6 +99,61 @@ const settle = async () => {
 }
 
 describe('Records floating bulk actions in a browser', () => {
+  it('shows why an action can’t take the selection', async () => {
+    const onAction = vi.fn()
+    render(
+      <Shows
+        width={360}
+        actions={[
+          {
+            label: 'Compare',
+            disabled: () => 'Pick at least 2 shows',
+            onAction
+          }
+        ]}
+      />
+    )
+    const button = await screen.findByRole('button', { name: 'Compare' })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveAccessibleDescription('Pick at least 2 shows')
+
+    await userEvent.hover(button.parentElement!)
+    await expect
+      .element(page.getByText('Pick at least 2 shows').last())
+      .toBeVisible()
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
+  it('wraps a long reason in More actions, so the menu stays on a phone’s screen', async () => {
+    const reason =
+      'Pick at least 2 shows, or up to 4 on the same night at one venue in October'
+    onTestFinished(() => page.viewport(1920, 1080))
+    await page.viewport(390, 800)
+    render(
+      <Shows
+        width={360}
+        actions={[
+          { label: 'Export every order as a CSV', onAction: vi.fn() },
+          { label: 'Compare', disabled: () => reason, onAction: vi.fn() }
+        ]}
+      />
+    )
+    await settle()
+    await userEvent.click(more()!)
+    const item = await screen.findByRole('menuitem', {
+      name: `Compare ${reason}`
+    })
+    expect(item).toHaveAttribute('aria-disabled', 'true')
+    // Text cut short scrolls inside its label.
+    const label = slot(item, 'menu-item-label')
+    expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth)
+    const menu = screen.getByRole('menu')
+    await expect.poll(() => rect(menu).right).toBeLessThanOrEqual(390)
+    expect(rect(menu).left).toBeGreaterThanOrEqual(0)
+  })
+
   it('keeps the first action out and runs the rest, in order, from More actions last', async () => {
     const actions = bulkActions([
       'Export orders',

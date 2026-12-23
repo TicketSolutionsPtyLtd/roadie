@@ -3,17 +3,21 @@
 import { useSyncExternalStore } from 'react'
 
 import { viewerTimeZone } from '@oztix/roadie-core/datetime'
-import { type RecordField, formatRecordValue } from '@oztix/roadie-core/records'
+import { formatRecordValue } from '@oztix/roadie-core/records'
 import { cn } from '@oztix/roadie-core/utils'
 
 import { Badge } from '../Badge'
+import { skeletonVariants } from '../Skeleton'
+import { looksUp, useValueNames } from './lookups'
+import { MarkedText } from './searchMarks'
+import type { RecordsField } from './types'
 
 export const NOT_AVAILABLE = 'Not available'
 const noSubscription = () => () => {}
 const serverZone = () => 'UTC'
 
 export type RecordValueProps = {
-  field: RecordField
+  field: RecordsField
   row: object
   /** The viewer's zone. Defaults to the browser's. */
   timeZone?: string
@@ -23,7 +27,8 @@ export type RecordValueProps = {
 /**
  * A record's value as its field shows it: a status as a Badge, money and
  * numbers in their format, dates in the house formats, and "Not available"
- * when the record holds nothing.
+ * when the record holds nothing. In a list searched in the browser, a text
+ * value marks the search's words.
  */
 export function RecordValue({
   field,
@@ -71,9 +76,41 @@ export function RecordValue({
       </Badge>
     )
   }
+  if (looksUp(field))
+    return <LookupValue field={field.key} raw={raw} className={className} />
   const unread =
     (field.type === 'number' || field.type === 'money') &&
     typeof raw !== 'number'
-  return <span className={cn(unread && 'text-subtle', className)}>{text}</span>
+  const searched = field.type === 'text' && field.searchable !== false
+  return (
+    <span className={cn(unread && 'text-subtle', className)}>
+      {searched ? <MarkedText>{text}</MarkedText> : text}
+    </span>
+  )
 }
 RecordValue.displayName = 'RecordValue'
+
+/** Ids by the names they're looked up by, or as they are when none is found. */
+function LookupValue({
+  field,
+  raw,
+  className
+}: {
+  field: string
+  raw: unknown
+  className?: string
+}) {
+  const text = useValueNames(field, raw)
+  if (text === null)
+    return (
+      <span aria-busy className={className}>
+        <span
+          aria-hidden
+          data-slot='skeleton'
+          className={cn(skeletonVariants(), 'w-24')}
+        />
+        <span className='sr-only'>Loading</span>
+      </span>
+    )
+  return <span className={className}>{text}</span>
+}

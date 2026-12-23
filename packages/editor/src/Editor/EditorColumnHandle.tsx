@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react'
 
 import {
   ArrowDownIcon,
@@ -17,6 +17,7 @@ import type { Editor as TiptapEditor } from '@tiptap/react'
 
 import { IconButton } from '@oztix/roadie-components/button'
 import { Menu } from '@oztix/roadie-components/menu'
+import { cn } from '@oztix/roadie-core/utils'
 
 import {
   canAddColumn,
@@ -35,6 +36,8 @@ const HANDLE_SIZE = 24
 const DRAG_START = 4
 // Room kept between the grip and the section's toolbar.
 const CLEAR = 4
+// A thumb's target, on a phone or a coarse pointer.
+const TARGET_SIZE = 44
 
 type Flow = 'row' | 'stacked' | 'stacked-reversed'
 
@@ -81,6 +84,15 @@ type EditorColumnHandleProps = {
 const overlaps = (a: DOMRect, b: DOMRect) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
+/** The visible toolbar on the section's top edge, if the column is in one. */
+function sectionToolbar(column: HTMLElement) {
+  const box = column
+    .closest('[data-type="section"]')
+    ?.querySelector(':scope > [data-slot="editor-section-toolbar"] > *')
+    ?.getBoundingClientRect()
+  return box && box.width > 0 ? box : undefined
+}
+
 /**
  * Where the grip goes so the toolbar on its section's top edge doesn't cover
  * it: centred on the column's edge, else before the toolbar, else at the
@@ -88,11 +100,8 @@ const overlaps = (a: DOMRect, b: DOMRect) =>
  * spans the column.
  */
 function clearOfSection(column: HTMLElement, grip: DOMRect, box: DOMRect) {
-  const pill = column
-    .closest('[data-type="section"]')
-    ?.querySelector(':scope > [data-slot="editor-section-toolbar"] > *')
-  const taken = pill?.getBoundingClientRect()
-  if (!taken || taken.width === 0 || !overlaps(taken, grip)) return grip
+  const taken = sectionToolbar(column)
+  if (!taken || !overlaps(taken, grip)) return grip
   const at = (left: number, top = grip.top) =>
     new DOMRect(left, top, HANDLE_SIZE, HANDLE_SIZE)
   return (
@@ -100,6 +109,38 @@ function clearOfSection(column: HTMLElement, grip: DOMRect, box: DOMRect) {
       (place) => place.left >= box.left && !overlaps(taken, place)
     ) ?? at(grip.left, taken.bottom + CLEAR)
   )
+}
+
+/**
+ * How far a thumb's target reaches past the grip, as a CSS inset. It grows up
+ * and out, never down over the column's first line, and stops short of the
+ * section's toolbar and of a column stacked above.
+ */
+function targetInset(column: HTMLElement, grip: DOMRect) {
+  const side = (TARGET_SIZE - HANDLE_SIZE) / 2
+  const reach = { up: side * 2, left: side, right: side }
+  const above = othersOf(column)
+    .map((other) => other.getBoundingClientRect())
+    .filter(
+      (other) =>
+        other.bottom <= grip.bottom &&
+        other.left < grip.right &&
+        other.right > grip.left
+    )
+  for (const other of above) {
+    reach.up = Math.min(reach.up, Math.max(0, grip.top - other.bottom))
+  }
+  const pill = sectionToolbar(column)
+  if (pill && pill.bottom > grip.top - reach.up && pill.top < grip.bottom) {
+    if (pill.left >= grip.right) {
+      reach.right = Math.min(side, pill.left - grip.right)
+    } else if (pill.right <= grip.left) {
+      reach.left = Math.min(side, grip.left - pill.right)
+    } else {
+      reach.up = Math.min(reach.up, Math.max(0, grip.top - pill.bottom))
+    }
+  }
+  return `${-reach.up}px ${-reach.right}px 0 ${-reach.left}px`
 }
 
 /** The row's other columns, in order, with their boxes. */
@@ -188,6 +229,7 @@ export function EditorColumnHandle({
     top: number
     left: number
     flow: Flow
+    target: string
   } | null>(null)
   // The click a drag ends with isn't one that opens the menu.
   const dragged = useRef(false)
@@ -215,11 +257,15 @@ export function EditorColumnHandle({
     const top = clear.top - frame.top
     const left = clear.left - frame.left
     const flow = flowOf(dom)
+    const target = targetInset(dom, clear)
     // After every render, as an edit anywhere above can move the column.
     setPlace((last) =>
-      last?.top === top && last.left === left && last.flow === flow
+      last?.top === top &&
+      last.left === left &&
+      last.flow === flow &&
+      last.target === target
         ? last
-        : { top, left, flow }
+        : { top, left, flow, target }
     )
   })
 
@@ -348,8 +394,18 @@ export function EditorColumnHandle({
               data-slot='editor-column-handle'
               // Over the section's toolbar where they meet, so it's always
               // the grip a press lands on.
-              className='absolute z-2 cursor-grab touch-none active:cursor-grabbing'
-              style={{ top: place.top, left: place.left }}
+              className={cn(
+                'absolute z-2 cursor-grab touch-none active:cursor-grabbing',
+                'max-sm:before:absolute max-sm:before:inset-(--column-grip-target)',
+                'pointer-coarse:before:absolute pointer-coarse:before:inset-(--column-grip-target)'
+              )}
+              style={
+                {
+                  top: place.top,
+                  left: place.left,
+                  '--column-grip-target': place.target
+                } as CSSProperties
+              }
               onPointerDown={onPointerDown}
               // Keeps the editor's focus, and with it the grip and its
               // column, through a drag.

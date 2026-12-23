@@ -86,12 +86,19 @@ export type QueryFieldProps<Value = unknown> = {
   defaultInputValue?: string
   /** Typing changed the text, or taking a suggestion cleared it. */
   onInputValueChange?: (value: string) => void
-  /** Suggestions for the text, in the order shown: filters first, then fields. */
+  /**
+   * Suggestions for the text, in the order shown: filters first, then fields.
+   * Once it returns them directly, it's called while rendering for the next
+   * text, so keep it free of side effects, such as setting state or fetching.
+   * One that always returns a promise is never called while rendering.
+   */
   suggest: (
     inputValue: string
   ) =>
     | readonly QueryFieldSuggestionGroup<Value>[]
     | Promise<readonly QueryFieldSuggestionGroup<Value>[]>
+  /** Asks `suggest` again when it changes, keeping the suggestions shown meanwhile. Change it as more arrive for the same text, such as from a server. */
+  suggestionsKey?: string
   /** A suggestion was taken, or Enter searched the free text (`kind: 'search'`). */
   onAccept?: (suggestion: QueryFieldAccepted<Value>) => void
   /** Shown above the fields while the field is empty. */
@@ -122,6 +129,8 @@ export type QueryFieldProps<Value = unknown> = {
   'aria-label'?: string
   className?: string
 }
+
+const COUNT = new Intl.NumberFormat('en-AU')
 
 const DEFAULT_PLACEHOLDER = 'Search and filter'
 const NO_CHIPS: readonly QueryFieldChip[] = []
@@ -204,6 +213,7 @@ export function QueryField<Value = unknown>({
   defaultInputValue = '',
   onInputValueChange,
   suggest,
+  suggestionsKey,
   onAccept,
   recent,
   placeholder = DEFAULT_PLACEHOLDER,
@@ -364,7 +374,7 @@ export function QueryField<Value = unknown>({
     open,
     pendingChip && `${pendingChip.id}\u0000${operator ?? ''}`,
     // A value taken changes the edited chip, and so which values are ticked.
-    edited && `${edited.id}\u0000${edited.label}`
+    `${edited ? `${edited.id}\u0000${edited.label}` : ''}\u0000${suggestionsKey ?? ''}`
   )
   const listed = listGroups({
     groups: suggestions.groups,
@@ -624,9 +634,10 @@ export function QueryField<Value = unknown>({
       onKeyDown={handleInputKeyDown}
       onSelect={(event) => {
         const { selectionStart, selectionEnd, value } = event.currentTarget
-        setCaretAtEnd(
+        const atEnd =
           selectionStart === selectionEnd && selectionEnd === value.length
-        )
+        // Setting state to the value it holds can still render once more.
+        if (atEnd !== caretAtEnd) setCaretAtEnd(atEnd)
       }}
     />
   )
@@ -670,7 +681,7 @@ export function QueryField<Value = unknown>({
           details.index === last.index
         )
           dropHighlight()
-        // Setting state to the value it holds can still render once more.
+        // As in `onSelect`, setting the value it holds can render once more.
         if (details.index !== last.index) setHighlightIndex(details.index)
         lastHighlighted.current = { index: details.index, key }
       }}
@@ -743,6 +754,7 @@ export function QueryField<Value = unknown>({
                 data-slot='combobox-chip'
                 data-chip-id={chip.id}
                 data-locked={chip.locked ? '' : undefined}
+                aria-busy={chip.loading || undefined}
                 aria-keyshortcuts={selectable ? 'Enter' : undefined}
                 selected={chip.id === editedId}
                 {...orderOf(index)}
@@ -930,11 +942,25 @@ export function QueryField<Value = unknown>({
                           }
                         />
                         <span className='me-auto grid min-w-0 gap-0.5'>
-                          <span
-                            data-slot='query-field-option-label'
-                            className='truncate'
-                          >
-                            {item.label}
+                          <span className='flex min-w-0 gap-2'>
+                            <span
+                              data-slot='query-field-option-label'
+                              className='truncate'
+                            >
+                              {item.label}
+                            </span>
+                            {item.kind !== 'search' &&
+                              item.count !== undefined && (
+                                <>
+                                  {/* Keeps them apart in the option's name. */}{' '}
+                                  <span
+                                    data-slot='query-field-option-count'
+                                    className='text-subtle tabular-nums'
+                                  >
+                                    {COUNT.format(item.count)}
+                                  </span>
+                                </>
+                              )}
                           </span>
                           {item.kind !== 'search' &&
                             hasDescription(item.description) && (

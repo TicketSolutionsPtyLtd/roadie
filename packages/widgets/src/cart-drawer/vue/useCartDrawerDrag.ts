@@ -3,6 +3,7 @@ import {
   type ComputedRef,
   type Ref,
   computed,
+  nextTick,
   onMounted,
   onScopeDispose,
   ref,
@@ -63,6 +64,8 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
   // Animate the ref each frame, not a CSS transition, so `progress` ramps with
   // the spring rather than snapping 0↔1 on toggle.
   let heightAnim: AnimationPlaybackControls | null = null
+  const restingHeight = () =>
+    state.value === 'open' ? maxHeight.value : closedHeight.value
   const stopHeightAnim = () => {
     heightAnim?.stop()
     heightAnim = null
@@ -80,8 +83,23 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
       },
       onComplete: () => {
         heightAnim = null
+        void nextTick(settle)
       }
     })
+  }
+
+  // The docked height or the viewport may have changed on the way. Measured
+  // here too, as the last report can land while the spring is still over its
+  // mark, and be dropped, with no other to follow.
+  const settle = () => {
+    if (isDragging.value || heightAnim) return
+    // Checked once: a shorter header would leave the drawer over its new mark.
+    if (isClosedEnoughToMeasure()) {
+      headerTracker.measure()
+      footerTracker.measure()
+    }
+    const rest = restingHeight()
+    if (rest !== dragHeight.value) animateHeightTo(rest)
   }
 
   const progress = computed(() => {
@@ -93,15 +111,15 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
 
   // Reconcile the rested height to measurement/viewport changes while idle.
   // Toggle (snapTo) and drag own the height otherwise, so skip mid-drag/anim.
-  watch([closedHeight, maxHeight], () => {
+  const reconcile = () => {
     if (isDragging.value || heightAnim) return
-    dragHeight.value =
-      state.value === 'open' ? maxHeight.value : closedHeight.value
-  })
+    dragHeight.value = restingHeight()
+  }
+  watch([closedHeight, maxHeight], reconcile)
 
   const drag = createDrawerDrag()
 
-  const isClosedEnoughToMeasure = () => progress.value < MEASURE_PROGRESS_MAX
+  const isClosedEnoughToMeasure = () => progress.value <= MEASURE_PROGRESS_MAX
 
   const readBlockSize = (entry: ResizeObserverEntry): number => {
     const bbox = entry.borderBoxSize?.[0]?.blockSize
@@ -148,6 +166,12 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
       cancelRaf()
     }
 
+    const measure = () => {
+      if (!observed) return
+      const h = observed.getBoundingClientRect().height
+      if (h > 0) target.value = h
+    }
+
     // (Re)observe ONLY a genuinely new element: re-observing on every render
     // fires the callback and recurses into a freeze. Null teardown is handled
     // by disconnect() in onScopeDispose, so ignoring null calls won't leak.
@@ -159,8 +183,9 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
       if (typeof ResizeObserver === 'undefined') return
       // Seed synchronously so the first paint has a real measurement.
       if (isClosedEnoughToMeasure()) {
-        const h = el.getBoundingClientRect().height
-        if (h > 0) target.value = h
+        measure()
+        // Now, not in the watcher, so the next element's seed sees it docked.
+        reconcile()
       }
       observer = new ResizeObserver((entries) => {
         if (!isClosedEnoughToMeasure()) return
@@ -170,7 +195,7 @@ export function useCartDrawerDrag(opts: Options = {}): UseCartDrawerDragReturn {
       observer.observe(el)
     }
 
-    return { setElement, disconnect }
+    return { setElement, measure, disconnect }
   }
 
   const headerTracker = createHeightTracker(headerHeight)

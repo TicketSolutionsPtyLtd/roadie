@@ -11,7 +11,8 @@ import {
   isFilterable,
   isRecordOptionField,
   momentOf,
-  recordFieldOptions
+  recordFieldOptions,
+  recordFilterOperators
 } from './fields'
 import { recordFilterKey } from './filterKey'
 import { recordOperatorSpec } from './operators'
@@ -257,6 +258,28 @@ function numberFilter(field: RecordField, text: string) {
     filter: { field: field.key, operator, value } as RecordFilter,
     label: `${field.label} is ${words}${value}`
   }
+}
+
+/**
+ * Drops filters a field's `operators` leaves out. It runs once readings are
+ * ranked, so a phrase it drops still claims its words: "not melb" never
+ * offers Melbourne where "is not" is left out.
+ */
+function allowed(
+  candidates: Candidate[],
+  fields: readonly RecordField[]
+): Candidate[] {
+  const narrowed = new Map(
+    fields.flatMap((field) =>
+      field.operators ? [[field.key, recordFilterOperators(field)]] : []
+    )
+  )
+  if (narrowed.size === 0) return candidates
+  return candidates.filter(
+    ({ kind, value }) =>
+      kind === 'field' ||
+      (narrowed.get(value.field)?.includes(value.operator) ?? true)
+  )
 }
 
 type Reading = {
@@ -1043,12 +1066,11 @@ export function parseRecordQuery(
     readText(first, fields, options)
   )
   const read = readText(input, fields, options)
-  return (joined.length > 0 ? rank([...joined, ...read]) : read)
-    .slice(0, limit)
-    .map(strip)
+  const ranked = joined.length > 0 ? rank([...joined, ...read]) : read
+  return allowed(ranked, fields).slice(0, limit).map(strip)
 }
 
-/** Every reading of the whole text, best first. */
+/** Every reading of the whole text, best first, by any operator. */
 function readText(
   input: string,
   fields: readonly RecordField[],
@@ -1072,7 +1094,7 @@ function readText(
   const spans = spanCandidates(words, fields, options)
   // Where other filters read every word to the end, as "melb this weekend".
   // "hall" in "kettle hall" doesn't count: Antler Kettle Hall reads it.
-  const readers = spans.filter(
+  const readers = allowed(spans, fields).filter(
     (c) =>
       c.kind === 'filter' && !(c.partial && spans.some((o) => covers(o, c)))
   )
@@ -1105,7 +1127,8 @@ export function parseRecordValue(
   const read = (part: string) =>
     valueCandidates(field, part, options, [0, 1]) ?? []
   const joined = joinedValues(value, [field], options, read)
-  return rank([...joined, ...read(value)]).flatMap((candidate) =>
+  const ranked = allowed(rank([...joined, ...read(value)]), [field])
+  return ranked.flatMap((candidate) =>
     candidate.kind === 'filter' ? [candidate.value] : []
   )
 }
