@@ -67,6 +67,8 @@ function setup(
       getRowId: (row) => row.id,
       scope,
       defaultView: { query: { filters } },
+      // The events found needn't be in these few rows.
+      facets: false,
       onViewChange
     })
     return (

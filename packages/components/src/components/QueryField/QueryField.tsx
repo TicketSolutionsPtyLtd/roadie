@@ -130,6 +130,8 @@ export type QueryFieldProps<Value = unknown> = {
   className?: string
 }
 
+const COUNT = new Intl.NumberFormat('en-AU')
+
 const DEFAULT_PLACEHOLDER = 'Search and filter'
 const NO_CHIPS: readonly QueryFieldChip[] = []
 const NO_OPERATORS: readonly QueryFieldOperator[] = []
@@ -940,11 +942,25 @@ export function QueryField<Value = unknown>({
                           }
                         />
                         <span className='me-auto grid min-w-0 gap-0.5'>
-                          <span
-                            data-slot='query-field-option-label'
-                            className='truncate'
-                          >
-                            {item.label}
+                          <span className='flex min-w-0 gap-2'>
+                            <span
+                              data-slot='query-field-option-label'
+                              className='truncate'
+                            >
+                              {item.label}
+                            </span>
+                            {item.kind !== 'search' &&
+                              item.count !== undefined && (
+                                <>
+                                  {/* Keeps them apart in the option's name. */}{' '}
+                                  <span
+                                    data-slot='query-field-option-count'
+                                    className='text-subtle tabular-nums'
+                                  >
+                                    {COUNT.format(item.count)}
+                                  </span>
+                                </>
+                              )}
                           </span>
                           {item.kind !== 'search' &&
                             hasDescription(item.description) && (

@@ -507,6 +507,31 @@ render(
 - A looked-up column starts wide enough for a short name, as its ids don't say how long the names are. Set the column's `width` for longer ones.
 - In the browser, search and sort read the ids, not the names. Have your server search and sort by name.
 
+#### Counts beside each value
+
+An option or location field's values show how many records hold them, such as "On sale 42". A count leaves out the field's own filter, so picking one value still shows what the others hold, and keeps every other filter and the page's `scope`. A value no record holds isn't offered, unless a chip holds it already. A place counts the records in every place inside it.
+
+In the browser, the table counts its own records. With [server data](#server-data) or `loadRange`, the request's `facets` names the fields to count. Answer with each field's values, as `facets` on the table or on a range's result:
+
+```tsx
+<RecordTable
+  facets={{
+    status: [
+      { value: 'on_sale', count: 42 },
+      { value: 'sold_out', count: 7 }
+    ],
+    venue: [{ value: 'v1', label: 'Kazoo Hollow Room', count: 12 }]
+  }}
+/>
+```
+
+- A field needs no `options` when its facets list its values. One with both lists its options first, then the rest as given. A value reads as the `label` given, or the field's option, or the value itself.
+- An option your answer leaves out still shows, with no count, as a long list may not count them all. Give it a `count` of 0 to leave it out.
+- Leave `facets` out while a load runs, or for another page of the same search, and the table keeps the last ones. When the answer to a new search or filter has none, the table clears them, as they could be wrong. It knows the answer is in when `loading` ends, or when a range returns.
+- A server can ignore the request's `facets`, and the values show with no counts. A field the page's `scope` filters is never asked for, as its counts would reach past the scope.
+- For a long list, answer with its most common values and give the field [`loadOptions`](#looked-up-values), which finds the rest as people type. An option it returns can carry a `count`.
+- Pass `facets={false}` to show no counts and ask for none.
+
 #### Chips
 
 - A chip with more values than it shows names them all in its tooltip.
@@ -1264,12 +1289,22 @@ function pretendServer(request) {
   const { query, page, pageSize } = request
   const matching = sortRecords(everyShow.filter(compileRecordQuery(query, fields)), query.sort, fields, { timeZone: query.timeZone })
   const start = page * pageSize
+  // Each field's values, counted without its own filters.
+  const facets = Object.fromEntries(
+    (request.facets ?? []).map((key) => {
+      const others = { ...query, filters: query.filters.filter((filter) => filter.field !== key) }
+      const counts = {}
+      for (const show of everyShow.filter(compileRecordQuery(others, fields))) counts[show[key]] = (counts[show[key]] ?? 0) + 1
+      return [key, Object.entries(counts).map(([value, count]) => ({ value, count }))]
+    })
+  )
   return new Promise((resolve) =>
     setTimeout(
       () =>
         resolve({
           rows: matching.slice(start, start + pageSize),
           rowCount: matching.length,
+          facets,
           totals: { values: { sold: matching.reduce((sum, show) => sum + show.sold, 0) } },
           request
         }),
@@ -1302,6 +1337,7 @@ function ServerShows() {
         data={result.rows}
         rowCount={result.rowCount}
         totals={result.totals}
+        facets={result.facets}
         loading={!result.request || result.request !== request}
         fields={fields}
         columns={columns}

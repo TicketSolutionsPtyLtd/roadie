@@ -62,6 +62,14 @@ type FieldLookup = {
   loading: Set<string>
 }
 
+const newLookup = (field: RecordsField): FieldLookup => ({
+  field,
+  labels: labelsFor(field),
+  missing: new Set(),
+  waiting: new Set(),
+  loading: new Set()
+})
+
 const LOADING = 'Loading'
 
 const NO_LABELS: LookupLabels = {
@@ -158,13 +166,7 @@ export function createLookups(
         lookup.field = field
         continue
       }
-      lookups.set(field.key, {
-        field,
-        labels: labelsFor(field),
-        missing: new Set(),
-        waiting: new Set(),
-        loading: new Set()
-      })
+      lookups.set(field.key, newLookup(field))
       more = true
     }
     return more
@@ -200,11 +202,14 @@ export function createLookups(
       queueMicrotask(() => queueMicrotask(flush))
     },
     learn(key, options) {
-      const lookup = lookups.get(key)
-      if (
-        !lookup ||
-        options.every(({ value, label }) => lookup.labels.get(value) === label)
-      )
+      let lookup = lookups.get(key)
+      if (!lookup) {
+        // A field with no lookups still keeps names a server gave its values.
+        lookup = newLookup({ key, label: key, type: 'option' })
+        lookups.set(key, lookup)
+      }
+      const { labels } = lookup
+      if (options.every(({ value, label }) => labels.get(value) === label))
         return
       keep(lookup, options)
       changed()

@@ -273,6 +273,7 @@ describe('useRecords range mode', () => {
         sort: [],
         timeZone: 'Australia/Perth'
       },
+      facets: ['status'],
       start: 0,
       end: 25
     })

@@ -127,6 +127,17 @@ export function RecordsProvider<Row extends object>({
   }
   const data = useHeldData(shared)
   const lookups = useCreateLookups(shared.fields)
+  const { given } = shared.facetCounts
+  // Kept after the facets move on, so a chip still reads as the value's name.
+  useLayoutEffect(() => {
+    for (const [field, facets] of Object.entries(given ?? {}))
+      lookups.learn(
+        field,
+        facets.flatMap(({ value, label }) =>
+          label === undefined ? [] : [{ value, label }]
+        )
+      )
+  }, [lookups, given])
   const all = { ...stable, ...layout, records: shared }
   return (
     <RecordsStableContext value={stable}>

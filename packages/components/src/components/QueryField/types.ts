@@ -58,6 +58,8 @@ export type QueryFieldSuggestion<Value = unknown> = {
   id: string
   label: string
   description?: ReactNode
+  /** How many records it matches, shown after the label. */
+  count?: number
   /** Pass a bold Phosphor icon; it is sized for you. */
   icon?: ReactNode
   /** `filter` adds a chip, `field` starts choosing values, `record` opens one. */
