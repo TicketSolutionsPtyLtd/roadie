@@ -104,8 +104,13 @@ export type RecordCellContext<Row extends object = object> = {
   field: RecordField
 }
 
-/** A card banner's shape: `video` is 16:9, `wide` 21:9, and `portrait` 9:16, as a poster or story is. */
-export type RecordImageRatio = 'video' | 'square' | 'portrait' | 'wide'
+/** A card banner's shape: `video` is 16:9, `wide` 21:9, `portrait` 3:4, as a poster is, and `story` 9:16. */
+export type RecordImageRatio =
+  | 'video'
+  | 'square'
+  | 'portrait'
+  | 'story'
+  | 'wide'
 
 /** How a layout shows one field: a table's column, or one part of a card. */
 export type RecordPart<Row extends object = object> = {

@@ -78,7 +78,8 @@ describe('RecordGrid in a browser', { timeout: 30_000 }, () => {
     [undefined, 16 / 9],
     ['video', 16 / 9],
     ['square', 1],
-    ['portrait', 9 / 16],
+    ['portrait', 3 / 4],
+    ['story', 9 / 16],
     ['wide', 21 / 9]
   ] as const)(
     'draws a card’s banner at the %s ratio, loading or not, with or without an image',

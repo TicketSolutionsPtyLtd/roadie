@@ -25,7 +25,8 @@ export const BANNER: Record<
 > = {
   video: { className: 'aspect-video', height: 360 },
   square: { className: 'aspect-square', height: 640 },
-  portrait: { className: 'aspect-9/16', height: 1138 },
+  portrait: { className: 'aspect-3/4', height: 853 },
+  story: { className: 'aspect-9/16', height: 1138 },
   wide: { className: 'aspect-21/9', height: 274 }
 }
 

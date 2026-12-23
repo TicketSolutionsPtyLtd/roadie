@@ -18,8 +18,9 @@ export type GridImageOption<Row extends object = Record<string, unknown>> =
   | (keyof Row & string)
   | (Exclude<GridPartOption<Row>, string> & {
       /**
-       * The banner's shape: `video` is 16:9, `square` 1:1, `portrait` 9:16 and
-       * `wide` 21:9. An image of another shape fills it, cropped at its edges.
+       * The banner's shape: `video` is 16:9, `square` 1:1, `portrait` 3:4,
+       * `story` 9:16 and `wide` 21:9. An image of another shape fills it,
+       * cropped at its edges.
        *
        * @default 'video'
        */
