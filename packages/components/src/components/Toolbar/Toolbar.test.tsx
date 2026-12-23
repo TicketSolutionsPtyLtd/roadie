@@ -12,7 +12,7 @@ import { Menu } from '../Menu'
 import { Toggle } from '../Toggle'
 import { ToggleGroup } from '../ToggleGroup'
 
-function Formatting(props: { orientation?: 'horizontal' | 'vertical' }) {
+function Formatting(props: { direction?: 'horizontal' | 'vertical' }) {
   return (
     <>
       <button type='button'>Before</button>
@@ -43,12 +43,25 @@ describe('Toolbar', () => {
     expect(toolbar).toHaveAttribute('aria-orientation', 'horizontal')
   })
 
-  it('reports a vertical orientation', () => {
-    render(<Formatting orientation='vertical' />)
+  it('reports a vertical direction', () => {
+    render(<Formatting direction='vertical' />)
     expect(screen.getByRole('toolbar')).toHaveAttribute(
       'aria-orientation',
       'vertical'
     )
+  })
+
+  it('still takes the deprecated orientation, under direction', () => {
+    const { rerender } = render(
+      <Toolbar aria-label='Map' orientation='vertical' />
+    )
+    const toolbar = screen.getByRole('toolbar')
+    expect(toolbar).toHaveAttribute('aria-orientation', 'vertical')
+
+    rerender(
+      <Toolbar aria-label='Map' orientation='vertical' direction='horizontal' />
+    )
+    expect(toolbar).toHaveAttribute('aria-orientation', 'horizontal')
   })
 
   it('takes one Tab stop, with arrows moving across buttons, toggles and links', async () => {
@@ -73,7 +86,7 @@ describe('Toolbar', () => {
 
   it('moves with up and down arrows when vertical', async () => {
     const user = userEvent.setup()
-    render(<Formatting orientation='vertical' />)
+    render(<Formatting direction='vertical' />)
     await user.click(screen.getByRole('button', { name: 'Undo' }))
     await user.keyboard('{ArrowDown}')
     expect(screen.getByRole('link', { name: 'Help' })).toHaveFocus()
@@ -587,7 +600,7 @@ describe('Toolbar', () => {
     expect(separator).toHaveAttribute('aria-orientation', 'vertical')
 
     rerender(
-      <Toolbar aria-label='Editing' orientation='vertical'>
+      <Toolbar aria-label='Editing' direction='vertical'>
         <Toolbar.Separator />
       </Toolbar>
     )

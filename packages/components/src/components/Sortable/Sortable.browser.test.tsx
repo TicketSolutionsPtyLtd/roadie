@@ -305,7 +305,7 @@ function Row({
         <Sortable
           items={items}
           label='chips'
-          orientation='horizontal'
+          direction='horizontal'
           onReorder={(next, move) => {
             setItems(next)
             onReorder?.(next, move)
@@ -972,7 +972,7 @@ describe('Sortable handle alignment', () => {
       <Sortable
         items={['A']}
         label='tags'
-        orientation='horizontal'
+        direction='horizontal'
         onReorder={() => {}}
       >
         <Sortable.Item
