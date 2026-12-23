@@ -10,7 +10,7 @@ import { mergeClassName } from '../../utils/mergeClassName'
 import { followPressedItem } from '../ToggleGroup/followPressedItem'
 import { ToolbarContext, ToolbarToggleGroupContext } from './ToolbarContext'
 
-// The toolbar sets both: its orientation, and focus that loops across all its items.
+// The toolbar sets both: its direction, and focus that loops across all its items.
 export type ToolbarToggleGroupProps = Omit<
   ToggleGroupPrimitive.Props,
   'orientation' | 'loopFocus'
@@ -48,8 +48,8 @@ export function ToolbarToggleGroup({
     <ToolbarToggleGroupContext value={contextValue}>
       <ToggleGroupPrimitive
         data-slot='toolbar-toggle-group'
-        // Inside a toolbar, Base UI leaves it horizontal whatever the toolbar's orientation.
-        orientation={toolbar.orientation}
+        // Inside a toolbar, Base UI leaves it horizontal whatever the toolbar's direction.
+        orientation={toolbar.direction}
         className={mergeClassName(
           [
             'group/toolbar-toggle-group relative flex flex-wrap items-center gap-1',
