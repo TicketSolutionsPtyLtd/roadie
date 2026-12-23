@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { RecordLayout } from '@oztix/roadie-core/records'
+import type { RecordField, RecordLayout } from '@oztix/roadie-core/records'
 
 export type RecordsContentProps = {
   className?: string
@@ -31,10 +31,21 @@ export type RecordLayoutDefinition<Config = unknown> = {
   Settings?: RecordLayoutSettings<Config>
 }
 
-/** A layout's settings. A lazy one can `preload`, which Options calls once the page is idle or its button is reached. */
+/**
+ * A layout's settings. A lazy one can `preload`, which Options calls once the
+ * page is idle or its button is reached. One with nothing to set for some
+ * records says so in `applies`, before it loads, so Options leaves it out.
+ */
 export type RecordLayoutSettings<Config = unknown> = ((props: {
   config: Config
-}) => ReactNode) & { preload?: () => void }
+}) => ReactNode) & {
+  preload?: () => void
+  applies?: (records: {
+    config: Config
+    fields: readonly RecordField[]
+    range: boolean
+  }) => boolean
+}
 
 /** A layout of any config, as `Records` takes them. */
 export type AnyRecordLayout = Omit<

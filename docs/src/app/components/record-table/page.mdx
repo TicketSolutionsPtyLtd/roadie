@@ -480,6 +480,83 @@ Under **is**, **is before**, or **is after**, the dropdown shows a calendar unde
 
 The calendar stays in the dropdown at every screen size, as wide as the field. It shows two months side by side where they fit, and one on a phone, with a month and year select to jump further. Until you type, a hint says you can type a date instead. Dates are whole days, on a timestamp field too. Editing a date chip opens it on its operator, with the calendar on its month and its day or range marked. Picking another day changes the chip.
 
+#### Looked-up values
+
+Some fields hold ids named elsewhere, such as a settlement's event, with too many to list up front. Give the field no `options`, and two functions instead:
+
+- `loadOptions(text, { signal })` finds the options for typed text. Picking the field calls it with empty text, for what to offer first. Typing calls it once you pause for 250ms, and aborts the call before.
+- `resolveLabels(ids, { signal })` names the ids that chips and rows show, in one call for all of them. Leave out an id you can't name, and it reads as the id.
+
+```tsx-live-noinline
+const events = [
+  { value: 'e1', label: 'Ochre Kite Weekender' },
+  { value: 'e2', label: 'Lampshade Disco' },
+  { value: 'e3', label: 'Ochre Teapot Night' }
+]
+// Stands in for your server.
+const answer = (options) => new Promise((resolve) => setTimeout(() => resolve(options), 600))
+
+const fields = [
+  { key: 'reference', label: 'Reference', type: 'text' },
+  {
+    key: 'event',
+    label: 'Event',
+    type: 'option',
+    loadOptions: (text) => answer(events.filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))),
+    resolveLabels: (ids) => answer(events.filter(({ value }) => ids.includes(value)))
+  }
+]
+const column = tableColumns(fields)
+const columns = [column.field('reference'), column.field('event', { narrow: 'description' })]
+const settlements = [
+  { id: 's1', reference: 'S-1041', event: 'e1' },
+  { id: 's2', reference: 'S-1042', event: 'e2' },
+  { id: 's3', reference: 'S-1043', event: 'e3' }
+]
+
+render(
+  <RecordTable
+    caption='Settlements'
+    data={settlements}
+    fields={fields}
+    columns={columns}
+    getRowId={(row) => row.id}
+    defaultView={{ query: { filters: [{ field: 'event', operator: 'is', values: ['e1', 'e2'] }] } }}
+  />
+)
+```
+
+- Filters the text reads at once show first, then a group for each looked-up field that finds something. Three characters search every looked-up field. `event:och` or `event och` searches that field alone or for the rest, from one character.
+- A chip reads Loading until its name arrives, and can be removed meanwhile. If the call fails, it reads as the id.
+- Names last until the page reloads when the function keeps its identity, so write it outside the component. An inline function's last while the list is mounted.
+- A looked-up column starts wide enough for a short name, as its ids don't say how long the names are. Set the column's `width` for longer ones.
+- In the browser, search and sort read the ids, not the names. Have your server search and sort by name.
+
+#### Counts beside each value
+
+An option or location field's values show how many records hold them, such as "On sale 42". A count leaves out the field's own filter, so picking one value still shows what the others hold, and keeps every other filter and the page's `scope`. A value no record holds isn't offered, unless a chip holds it already. A place counts the records in every place inside it.
+
+In the browser, the table counts its own records. With [server data](#server-data) or `loadRange`, the request's `facets` names the fields to count. Answer with each field's values, as `facets` on the table or on a range's result:
+
+```tsx
+<RecordTable
+  facets={{
+    status: [
+      { value: 'on_sale', count: 42 },
+      { value: 'sold_out', count: 7 }
+    ],
+    venue: [{ value: 'v1', label: 'Kazoo Hollow Room', count: 12 }]
+  }}
+/>
+```
+
+- A field needs no `options` when its facets list its values. One with both lists its options first, then the rest as given. A value reads as the `label` given, or the field's option, or the value itself.
+- An option your answer leaves out still shows, with no count, as a long list may not count them all. Give it a `count` of 0 to leave it out.
+- Leave `facets` out while a load runs, or for another page of the same search, and the table keeps the last ones. When the answer to a new search or filter has none, the table clears them, as they could be wrong. It knows the answer is in when `loading` ends, or when a range returns.
+- A server can ignore the request's `facets`, and the values show with no counts. A field the page's `scope` filters is never asked for, as its counts would reach past the scope.
+- For a long list, answer with its most common values and give the field [`loadOptions`](#looked-up-values), which finds the rest as people type. An option it returns can carry a `count`.
+- Pass `facets={false}` to show no counts and ask for none.
+
 #### Chips
 
 - A chip with more values than it shows names them all in its tooltip.
@@ -646,7 +723,7 @@ function Configured() {
 render(<Configured />)
 ```
 
-The button and panel are named "Configure table" for the table. A layout adds its own settings under the sort with a `Settings` component in its definition, as `tableLayout` does for the columns. A lazy one can carry a `preload` function, which is called once the page is idle or the button is reached.
+The button and panel are named "Configure table" for the table. A layout adds its own settings under the sort with a `Settings` component in its definition, as `tableLayout` does for the columns. A lazy one can carry a `preload` function, which is called once the page is idle or the button is reached. One with nothing to set for some records can carry an `applies` function, which gets the layout's `config`, the records' `fields`, and whether they load by `range`. When it returns false, the settings are left out and never preload.
 
 #### View drawer
 
@@ -898,7 +975,7 @@ Keep the views your app stores as `RecordView` JSON, the same shape as the URL r
 
 ### Grouped
 
-A view's `layout.groupBy` groups the rows by up to three fields with options, such as a status, outermost first, in the options' order. Each field after the first groups the rows inside each group before it. Records with no value follow in a "No" group, such as "No status", and an option with no records is left out. Inside a group, rows keep the view's sort. The URL keeps it as `groupBy=status,venue`. To group a table by default, set it in `defaultView` or the saved view, so people can always turn it off. A field that holds a list, or has no options, can't group. People pick the field, or None, from Group by in the table's settings, then Then by and And then by, and changing the columns keeps the grouping. Group by is left out when no shown column's field can group, or when the table loads by range.
+A view's `layout.groupBy` groups the rows by up to three fields with options, such as a status, outermost first, in the options' order. Each field after the first groups the rows inside each group before it. Records with no value follow in a "No" group, such as "No status", and an option with no records is left out. Inside a group, rows keep the view's sort. The URL keeps it as `groupBy=status,venue`. To group a table by default, set it in `defaultView` or the saved view, so people can always turn it off. A field that holds a list, or has no options, can't group. People pick the field, or None, from Group by in the table's settings, then Then by and And then by, and changing the columns keeps the grouping. Group by offers any of the records' fields that can group, shown as a column or not. It's left out when none can, or when the table loads by range.
 
 Each group starts with a row spanning the columns, holding its title and count, with headings in tiers by level as in a [grouped list](/components/record-list#grouped). The title is a button that collapses the group's rows, for the session only, and a field's `groupHeading` adds content under its groups' titles at any level. Narrow, the title stays above its re-flowed rows, its text starting at their edge. Grouping applies to one page of rows at a time, so a group can continue on the next page, and a grouped table renders every row on its page rather than only those near the screen. A table that loads by range stays ungrouped. A Shift range follows the order on screen, across groups, and skips the rows of a collapsed group.
 
@@ -963,6 +1040,19 @@ render(
 ### Selection and actions
 
 `bulkActions` turns on a checkbox for each record and shows the bulk actions once something is selected. An action gets the selection and the query and request it was taken against: the selected ids, or every matching record but some. Selection is session state, like the page, and works controlled with `selection` and `onSelectionChange` or uncontrolled with `defaultSelection`. A search or filter change keeps the selected records it hides: the bar says "2 hidden by search" beside the count, View selected in the count's menu shows only the selected records, and an action acts on every selected record, with its confirm saying how many are hidden. A search or filter change drops a "select all", which named the search it was taken on, and a new `scope` drops the selected records it hides, as people can't bring them back. To choose records as the screen's output instead, such as events to feature, see [Choosing records](/components/record-list#choosing-records), with a limit and every checkbox showing from the start.
+
+An action that needs a certain number of records takes `disabled`, a function of the selection and its count. Return the reason to turn the action off, or `false`. The reason shows as a tooltip on the button, and under the label in the More menu. Select all counts every match, so a maximum turns the action off there too.
+
+```tsx
+bulkActions={[
+  {
+    label: 'Compare',
+    disabled: (selection, count) =>
+      count < 2 ? 'Pick at least 2 shows' : count > 4 ? 'Compare up to 4 shows' : false,
+    onAction: ({ selection }) => compare(selection)
+  }
+]}
+```
 
 `rowActions` returns menu items for a record, shown in a menu on its row named "More actions for" the record. `getRowHref` links each record to its page through the title column. The title stays in strong text and underlines on hover, as a `DataTable` title does. A long title wraps onto a second line, linked or not, and is cut short there so the row keeps its height. Other values stay on one line, and a custom `cell` in the title column lays itself out. When records can be selected, clicking anywhere else on a row selects it, and Shift extends the selection from the last one picked; otherwise the click follows the link. Cmd or Ctrl opens the record in a new tab. Return `undefined` for a record with no page.
 
@@ -1224,12 +1314,22 @@ function pretendServer(request) {
   const { query, page, pageSize } = request
   const matching = sortRecords(everyShow.filter(compileRecordQuery(query, fields)), query.sort, fields, { timeZone: query.timeZone })
   const start = page * pageSize
+  // Each field's values, counted without its own filters.
+  const facets = Object.fromEntries(
+    (request.facets ?? []).map((key) => {
+      const others = { ...query, filters: query.filters.filter((filter) => filter.field !== key) }
+      const counts = {}
+      for (const show of everyShow.filter(compileRecordQuery(others, fields))) counts[show[key]] = (counts[show[key]] ?? 0) + 1
+      return [key, Object.entries(counts).map(([value, count]) => ({ value, count }))]
+    })
+  )
   return new Promise((resolve) =>
     setTimeout(
       () =>
         resolve({
           rows: matching.slice(start, start + pageSize),
           rowCount: matching.length,
+          facets,
           totals: { values: { sold: matching.reduce((sum, show) => sum + show.sold, 0) } },
           request
         }),
@@ -1262,6 +1362,7 @@ function ServerShows() {
         data={result.rows}
         rowCount={result.rowCount}
         totals={result.totals}
+        facets={result.facets}
         loading={!result.request || result.request !== request}
         fields={fields}
         columns={columns}
@@ -1298,7 +1399,7 @@ To build a request away from the table, as for a link or a scheduled export, cal
 
 Pass `loadRange` for one long list with no pages that loads the records on screen as people scroll. The list asks for the rows on screen plus a screen either side, a page per request, each a request with `start` and `end`, `end` exclusive, to POST as it is. Each range is one whole page, page `start / pageSize`, so fetch `pageSize` records from `start`; the last one can run past the end of the list, unless the count is one the server stopped at, where it ends at the count. Resolve with `{ rows, rowCount }`: the range's records, in order, and the total that matches, with `rowCountExact: false` when it is a floor. Leave out `data`; the list holds what it loads. Rows that haven't arrived show as grey placeholders.
 
-The server searches, filters, and sorts, as in server mode, and the search waits for a pause in typing. The list keeps each range's records with the request they answer, drops a response for an older one, and starts over when the search, filters, sort, or zone change, or when a new `now` moves a relative date. It keeps the last total until the new query's first response, so the scrollbar holds its length. The first range brings the count, so a list that opens at a saved row asks for the first page, then the row's. A count that grows, as when a record is added at the end, loads the rows it adds. Every request in this example waits 400ms.
+The server searches, filters, and sorts, as in server mode, and the search waits for a pause in typing. The list keeps each range's records with the request they answer, drops a response for an older one, and starts over when the search, filters, sort, or the `timeZone` you pass change, or when a new `now` moves a relative date. It keeps the last total until the new query's first response, so the scrollbar holds its length. The first range brings the count, so a list that opens at a saved row asks for the first page, then the row's. A count that grows, as when a record is added at the end, loads the rows it adds. Every request in this example waits 400ms.
 
 If `loadRange` rejects, the range shows an error row in place of its records, with Retry, and the records already loaded stay. When nothing has loaded yet, the table shows its error state instead. Range mode stops at 300,000 rows. With range loading, `Records.Pagination` shows the count instead of pages, such as "1,284 shows", or "50+ shows" while the total is unknown, with no page buttons and no rows per page: the list scrolls. Paging stays for paged tables.
 

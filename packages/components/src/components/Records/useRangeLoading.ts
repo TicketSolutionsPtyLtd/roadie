@@ -2,6 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import type { RecordFacets } from '@oztix/roadie-core/records'
+
 import { MAX_RANGE_ROWS, type RecordsRange, rangesToLoad } from './ranges'
 import type { RecordsGivenTotals } from './totals'
 
@@ -15,6 +17,8 @@ export type RecordsRangeResult<Row> = {
   rowCountExact?: boolean
   /** Totals over every match, such as the server's sums. The list keeps the latest for the query. */
   totals?: RecordsGivenTotals
+  /** The values of the fields the request's `facets` names, with counts. The list keeps the latest for the search, so later ranges can leave them out. */
+  facets?: RecordFacets
 }
 
 type Book<Row> = {
@@ -31,12 +35,23 @@ type Book<Row> = {
   rowCount?: number
   rowCountExact: boolean
   totals?: RecordsGivenTotals
+  /** The search and filters this query counts for, which a new sort leaves alone. */
+  searchKey: string
+  /** Held from the last query until a range of another search returns. */
+  facets?: RecordFacets
+  /** The search `facets` answered. */
+  facetsKey?: string
   /** A range of this query has returned, so its count is this query's. */
   counted: boolean
 }
 
-const freshBook = <Row>(key: string, last?: Book<Row>): Book<Row> => ({
+const freshBook = <Row>(
+  key: string,
+  searchKey: string,
+  last?: Book<Row>
+): Book<Row> => ({
   key,
+  searchKey,
   token: {},
   pending: 0,
   settledEnd: 0,
@@ -46,6 +61,8 @@ const freshBook = <Row>(key: string, last?: Book<Row>): Book<Row> => ({
   rowCount: last?.rowCount,
   rowCountExact: last?.rowCountExact ?? true,
   totals: last?.totals,
+  facets: last?.facets,
+  facetsKey: last?.facetsKey,
   counted: false
 })
 
@@ -74,18 +91,21 @@ function readResult<Row>(
 export function useRangeLoading<Row>({
   loadRange,
   key,
+  searchKey,
   size
 }: {
   loadRange?: (range: RecordsRange) => Promise<RecordsRangeResult<Row>>
   key: string
+  /** The part of `key` the facets count for. */
+  searchKey: string
   size: number
 }) {
-  const [stored, setStored] = useState(() => freshBook<Row>(key))
+  const [stored, setStored] = useState(() => freshBook<Row>(key, searchKey))
   // With nothing to load, as while waiting for a search, the count held ends too.
   const book =
     stored.key === key
       ? stored
-      : freshBook<Row>(key, loadRange ? stored : undefined)
+      : freshBook<Row>(key, searchKey, loadRange ? stored : undefined)
   if (stored.key !== key) setStored(book)
   const data = book.rows
   const loadedLength = data.length
@@ -213,7 +233,7 @@ export function useRangeLoading<Row>({
           .then(() => load(range))
           .then((result) => readResult(result, range))
           .then(
-            ({ rows, rowCount, rowCountExact = true, totals }) => {
+            ({ rows, rowCount, rowCountExact = true, totals, facets }) => {
               mine.pending.delete(range.start)
               forBook((current) => ({
                 ...current,
@@ -230,7 +250,12 @@ export function useRangeLoading<Row>({
                     }),
                 ...(totals !== undefined
                   ? { totals }
-                  : !current.counted && { totals: undefined })
+                  : !current.counted && { totals: undefined }),
+                ...(facets !== undefined
+                  ? { facets, facetsKey: current.searchKey }
+                  : current.facetsKey !== current.searchKey && {
+                      facets: undefined
+                    })
               }))
             },
             () => {
@@ -270,6 +295,7 @@ export function useRangeLoading<Row>({
     rowCount: known,
     rowCountExact: book.rowCountExact,
     totals: book.totals,
+    facets: book.facets,
     capped,
     count,
     total,

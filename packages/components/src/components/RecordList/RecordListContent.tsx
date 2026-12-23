@@ -8,7 +8,7 @@ import {
   RecordTableNarrowRows
 } from '../RecordTable/RecordTableNarrowRows'
 import { groupFields } from '../Records/groupBy'
-import { groupRecordsBy } from '../Records/groups'
+import { groupRecordsBy, groupsOnPage } from '../Records/groups'
 import type { RecordsContentProps } from '../Records/layouts'
 import {
   RecordsLayoutFrame,
@@ -41,13 +41,18 @@ export function RecordListContent({
   )
   // A range list loads rows as they scroll into view, so it stays ungrouped
   // until groups can come from the server.
-  const groups = useMemo(
-    () =>
-      grouping.length > 0 && !range
-        ? groupRecordsBy(records.rows, grouping)
-        : undefined,
-    [grouping, range, records.rows]
-  )
+  const { rows, matchingRows } = records
+  // A server sends one page, and a view of another layout, such as a table's,
+  // pages its records before grouping them, so their groups cover that page.
+  const groupsEvery = records.mode === 'browser' && view.layout.type === 'list'
+  const { pageSize } = records.position
+  const start = frame.firstIndex - 1
+  const groups = useMemo(() => {
+    if (grouping.length === 0 || range) return undefined
+    return groupsEvery
+      ? groupsOnPage(groupRecordsBy(matchingRows, grouping), start, pageSize)
+      : groupRecordsBy(rows, grouping)
+  }, [grouping, range, groupsEvery, matchingRows, rows, start, pageSize])
   // Rows have no checkboxes, so the list selects only through Select mode.
   const selecting = useSelectModeLayout(true)
 

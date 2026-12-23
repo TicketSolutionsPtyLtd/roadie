@@ -50,6 +50,11 @@ const pagination = () =>
   document.querySelector('[data-slot="records-pagination"]')
 const field = () => screen.getByRole('combobox', { name: 'Search and filter' })
 const search = (text: string) => userEvent.type(field(), text)
+/** A record's own text, whole though the search marks words in it. */
+const whole = (text: string) => (_: string, element: Element | null) =>
+  element?.textContent === text &&
+  element.tagName !== 'MARK' &&
+  [...element.children].every(({ tagName }) => tagName === 'MARK')
 
 describe('Records with a custom empty state', () => {
   it('shows it when there are no records yet', () => {
@@ -94,7 +99,7 @@ describe('Records that wait for a search', () => {
   it('lists the matches once people search, and waits again once cleared', async () => {
     render(<Shows searchFirst />)
     await search(first!.show)
-    expect(await screen.findByText(first!.show)).toBeVisible()
+    expect(await screen.findByText(whole(first!.show))).toBeVisible()
     expect(pagination()).not.toBeNull()
     await userEvent.clear(field())
     expect(await screen.findByText('Search for shows')).toBeVisible()
@@ -263,7 +268,7 @@ describe('Records that wait for a search, in every layout', () => {
     expect(screen.getByText('Search for shows')).toBeVisible()
     expect(screen.queryByText(first!.show)).toBeNull()
     rerender(<Parts layouts={[layout]} view={view(first!.show)} />)
-    expect((await screen.findAllByText(first!.show))[0]).toBeVisible()
+    expect((await screen.findAllByText(whole(first!.show)))[0]).toBeVisible()
     expect(screen.queryByText('Search for shows')).toBeNull()
   })
 })
@@ -330,7 +335,7 @@ describe('Records going back to waiting', () => {
     rerender(<Shows searchFirst view={NOTHING} actions={actions} />)
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     rerender(<Shows searchFirst view={searching('Alex')} actions={actions} />)
-    expect(await screen.findByText('Alex Lahey 1')).toBeVisible()
+    expect(await screen.findByText(whole('Alex Lahey 1'))).toBeVisible()
     expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(onAction).not.toHaveBeenCalled()
   })
@@ -415,7 +420,7 @@ describe('Records coming out of waiting', () => {
     expect(await screen.findByText('Ball Park Music 1')).toBeVisible()
     commits.length = 0
     await userEvent.click(toggle)
-    expect(await screen.findByText('Ocean Alley 1')).toBeVisible()
+    expect(await screen.findByText(whole('Ocean Alley 1'))).toBeVisible()
     expect(commits.join()).not.toContain('Search for shows')
   })
 

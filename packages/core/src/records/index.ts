@@ -1,4 +1,6 @@
 export type {
+  RecordFacet,
+  RecordFacets,
   RecordField,
   RecordFieldType,
   RecordFilter,
