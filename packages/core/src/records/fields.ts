@@ -16,8 +16,10 @@ export function recordFilterOperators(
   switch (field.type) {
     case 'text':
       return ['contains', 'not-contains', 'is', 'is-not', ...EMPTINESS]
-    case 'option':
+    // A place is in every place around it, so "has all of" reads oddly.
     case 'location':
+      return ['is', 'is-not', ...EMPTINESS]
+    case 'option':
       return field.multiple
         ? ['is', 'is-not', 'has-all', ...EMPTINESS]
         : ['is', 'is-not', ...EMPTINESS]

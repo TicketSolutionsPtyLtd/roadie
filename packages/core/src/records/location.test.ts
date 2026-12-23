@@ -69,6 +69,23 @@ describe('a location field', () => {
     expect(isRecordOptionField(fields[0]!)).toBe(false)
   })
 
+  it('takes no has all, even for a list of places', () => {
+    const places = { ...location, multiple: true }
+    expect(recordFilterOperators(places)).toEqual(
+      recordFilterOperators(location)
+    )
+    const { problems } = validateRecordView(
+      view([
+        { field: 'location', operator: 'has-all', values: ['perth', 'sa'] }
+      ]),
+      [places]
+    )
+    expect(problems[0]).toMatchObject({
+      path: 'query.filters[0].operator',
+      message: expect.stringContaining('Use is, is-not, is-set or is-not-set')
+    })
+  })
+
   it('filters like a single option', () => {
     expect(recordFilterOperators(location)).toEqual([
       'is',
