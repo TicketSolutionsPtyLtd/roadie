@@ -648,6 +648,7 @@ export {
   gridLayout,
   type GridLayoutConfig,
   type GridLayoutDefinition,
+  type GridImageOption,
   type GridPartOption,
   type RecordGridProps
 } from './components/RecordGrid'

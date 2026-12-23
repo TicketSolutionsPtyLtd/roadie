@@ -91,7 +91,7 @@ export const eventFields: RecordField[] = [
 | `type`                            | text, option, location, number, money, date, or boolean. It decides which operators fit.                                                       |
 | `filterable`                      | Defaults to true. Set false to keep a field out of filters and suggestions.                                                                     |
 | `sortable`                        | Defaults to true.                                                                                                                               |
-| `searchable`                      | Free-text search reads it. Defaults to true for text and false otherwise.                                                                       |
+| `searchable`                      | Free-text search reads it, and in the browser a text field marks the words it matched. Defaults to true for text and false otherwise. |
 | `multiple`                        | The row holds a list. Is means has any of, and is not means has none of. An option field also gets has all. A list of dates can't be filtered yet. |
 | `end`                             | For a date range, the key holding the end. Date filters then test overlap.                                                                      |
 | `moment`                          | How a date compares: event, access, timestamp (the default), or date. See [Dates](#dates).                                                      |

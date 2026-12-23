@@ -75,6 +75,87 @@ const framed = <T,>(read: () => T, { timeout = 8000 } = {}) =>
 
 describe('RecordGrid in a browser', { timeout: 30_000 }, () => {
   it.each([
+    [undefined, 16 / 9],
+    ['video', 16 / 9],
+    ['square', 1],
+    ['portrait', 3 / 4],
+    ['story', 9 / 16],
+    ['wide', 21 / 9]
+  ] as const)(
+    'draws a card’s banner at the %s ratio, loading or not, with or without an image',
+    async (ratio, expected) => {
+      const image =
+        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='90'/%3E"
+      const rows = testShows(2).map((show, index) => ({
+        ...show,
+        city: index === 0 ? image : ''
+      }))
+      const Show = ({ loading }: { loading: boolean }) => (
+        <div style={{ width: 320 }}>
+          <ShowRecords
+            data={loading ? undefined : rows}
+            loading={loading}
+            getRowId={(row) => row.id}
+            layouts={[
+              gridLayout<TestShow>({
+                title: 'show',
+                image: { key: 'city', ratio }
+              })
+            ]}
+            caption='Shows'
+          >
+            <Records.Content />
+          </ShowRecords>
+        </div>
+      )
+      const shapes = (selector: string) =>
+        [...document.querySelectorAll(selector)].map((element) => {
+          const { width, height } = rect(element)
+          return width / height
+        })
+      const { rerender } = render(<Show loading />)
+      const placeholder = '[data-slot="record-table-placeholder-media"]'
+      await framed(() => shapes(placeholder).length).toBeGreaterThan(0)
+      expect(shapes(placeholder)[0]).toBeCloseTo(expected, 1)
+
+      rerender(<Show loading={false} />)
+      const media = '[data-slot="record-card-media"]'
+      await framed(() => shapes(media).length).toBe(2)
+      for (const shape of shapes(media)) expect(shape).toBeCloseTo(expected, 1)
+
+      const img = document.querySelector<HTMLElement>(`${media} img`)!
+      expect(getComputedStyle(img).objectFit).toBe('cover')
+      expect(rect(img).height).toBeCloseTo(rect(img.parentElement!).height, 0)
+    }
+  )
+
+  it('keeps the banner’s ratio on the card of a range that didn’t load', async () => {
+    const { container } = render(
+      <div style={{ width: 320 }}>
+        <RecordGrid
+          caption='Shows'
+          maxHeight='600px'
+          fields={showFields}
+          getRowId={(row: TestShow) => row.id}
+          defaultPosition={{ row: 150 }}
+          loadRange={async ({ start, end }) => {
+            if (start > 0) throw new Error('Offline')
+            return { rows: testShows(end), rowCount: 400 }
+          }}
+          card={{ title: 'show', image: { key: 'city', ratio: 'square' } }}
+        />
+      </div>
+    )
+    const banner = () =>
+      container.querySelector(
+        '[data-slot="record-table-range-error"] [data-slot="record-table-placeholder-media"]'
+      )
+    await framed(banner).not.toBeNull()
+    const { width, height } = rect(banner()!)
+    expect(width / height).toBeCloseTo(1, 1)
+  })
+
+  it.each([
     [390, 1],
     [700, 2],
     [1000, 3]

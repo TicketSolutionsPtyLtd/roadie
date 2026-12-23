@@ -62,6 +62,85 @@ describe('RecordTable bulk actions', () => {
     expect(screen.getByRole('status')).toHaveTextContent('1 selected')
   })
 
+  it('turns an action off for a selection it can’t take, and says why', async () => {
+    const user = userEvent.setup()
+    const compare = {
+      label: 'Compare',
+      disabled: vi.fn((_: unknown, count: number) =>
+        count < 2
+          ? 'Pick at least 2 shows'
+          : count > 4
+            ? 'Compare up to 4 shows'
+            : false
+      ),
+      onAction: vi.fn()
+    }
+    render(<Bulk actions={[compare]} />)
+    const button = () =>
+      within(bulkBar()!).getByRole('button', { name: 'Compare' })
+
+    await pick('Ocean Alley 1')
+    expect(button()).toHaveAttribute('aria-disabled', 'true')
+    expect(button()).toHaveAccessibleDescription('Pick at least 2 shows')
+    await user.click(button())
+    expect(compare.onAction).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('checkbox', { name: 'Select page' }))
+    expect(button()).toHaveAccessibleDescription('Compare up to 4 shows')
+    // Every match counts them all, so a limit refuses it too.
+    await pickFromCount(user, 'Select all 120 shows')
+    expect(compare.disabled).toHaveBeenLastCalledWith(
+      { allMatching: true, except: [] },
+      120
+    )
+    expect(button()).toHaveAttribute('aria-disabled', 'true')
+
+    await pickFromCount(user, 'Clear selection')
+    await waitFor(() => expect(bulkBar()).toBeNull())
+    await pick('Ocean Alley 1')
+    await pick('Ocean Alley 2')
+    expect(button()).not.toHaveAccessibleDescription()
+    await user.click(button())
+    expect(compare.onAction).toHaveBeenCalledOnce()
+  })
+
+  it('runs nothing when the selection stops suiting an action while it asks', async () => {
+    const user = userEvent.setup()
+    const onAction = vi.fn()
+    const Controlled = ({ ids }: { ids: string[] }) => (
+      <ShowRecords
+        data={testShows(8)}
+        getRowId={(row) => row.id}
+        selectable
+        selection={{ ids }}
+        onSelectionChange={() => {}}
+        layouts={layouts}
+        caption='Shows'
+      >
+        <Records.Content />
+        <Records.BulkActions
+          actions={[
+            {
+              label: 'Compare',
+              confirm: { title: 'Compare them?' },
+              disabled: (_, count) => count > 1 && 'Compare 1 show',
+              onAction
+            }
+          ]}
+        />
+      </ShowRecords>
+    )
+    const { rerender } = render(<Controlled ids={['show-0']} />)
+    await user.click(
+      within(bulkBar()!).getByRole('button', { name: 'Compare' })
+    )
+    const dialog = await screen.findByRole('alertdialog')
+    rerender(<Controlled ids={['show-0', 'show-1']} />)
+    await user.click(within(dialog).getByRole('button', { name: 'Compare' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(onAction).not.toHaveBeenCalled()
+  })
+
   it('offers every matching row once the page is selected', async () => {
     const user = userEvent.setup()
     render(<Bulk actions={[{ label: 'Export', onAction: vi.fn() }]} />)

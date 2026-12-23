@@ -554,7 +554,7 @@ describe('parseDatePhrase: comparisons', () => {
     expect(parseDatePhrase(text, options)).toEqual(expected)
   })
 
-  it.each(['mar 1-14', '1-14 mar', 'mar 1 - 14', '1st–14th mar'])(
+  it.each(['mar 1-14', '1-14 mar', 'mar 1 - 14', '1st–14th mar', 'mar 1—14'])(
     'reads "%s", days joined by a dash, as the days between',
     (text) => {
       expect(parseDatePhrase(text, SYDNEY)).toEqual(

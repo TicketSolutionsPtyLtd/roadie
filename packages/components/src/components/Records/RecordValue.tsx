@@ -9,6 +9,7 @@ import { cn } from '@oztix/roadie-core/utils'
 import { Badge } from '../Badge'
 import { skeletonVariants } from '../Skeleton'
 import { looksUp, useValueNames } from './lookups'
+import { MarkedText } from './searchMarks'
 import type { RecordsField } from './types'
 
 export const NOT_AVAILABLE = 'Not available'
@@ -26,7 +27,8 @@ export type RecordValueProps = {
 /**
  * A record's value as its field shows it: a status as a Badge, money and
  * numbers in their format, dates in the house formats, and "Not available"
- * when the record holds nothing.
+ * when the record holds nothing. In a list searched in the browser, a text
+ * value marks the search's words.
  */
 export function RecordValue({
   field,
@@ -79,7 +81,12 @@ export function RecordValue({
   const unread =
     (field.type === 'number' || field.type === 'money') &&
     typeof raw !== 'number'
-  return <span className={cn(unread && 'text-subtle', className)}>{text}</span>
+  const searched = field.type === 'text' && field.searchable !== false
+  return (
+    <span className={cn(unread && 'text-subtle', className)}>
+      {searched ? <MarkedText>{text}</MarkedText> : text}
+    </span>
+  )
 }
 RecordValue.displayName = 'RecordValue'
 
