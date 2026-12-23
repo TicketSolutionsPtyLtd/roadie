@@ -639,18 +639,23 @@ describe('useRecords selection', () => {
           query: { sort: [{ field: 'show', direction: 'descending' }] }
         },
         defaultPosition: { pageSize: 2 }
-      }).result.current.matchingRows.map(
-        ({ row }) => `${row.status} ${row.show}`
-      )
-    const sorted = order('table')
-    expect(sorted).toHaveLength(6)
-    const statuses = [...new Set(order('list').map((one) => one.split(' ')[0]))]
-    expect(order('list')).toEqual(
-      statuses.flatMap((status) =>
-        sorted.filter((one) => one.startsWith(`${status} `))
-      )
-    )
-    expect(order('list')).not.toEqual(sorted)
+      }).result.current.matchingRows.map(({ id }) => id)
+    expect(order('list')).toEqual([
+      'show-0',
+      'show-3',
+      'show-1',
+      'show-4',
+      'show-5',
+      'show-2'
+    ])
+    expect(order('table')).toEqual([
+      'show-0',
+      'show-5',
+      'show-2',
+      'show-1',
+      'show-3',
+      'show-4'
+    ])
   })
 
   it('drops all-matching when the search changes, keeping picked ids', async () => {
