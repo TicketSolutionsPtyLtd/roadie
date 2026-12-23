@@ -63,6 +63,20 @@ it.each<[string, (mounted: boolean) => ReactNode, string[]]>([
     []
   ],
   [
+    'nothing for a hidden stand-in the client replaces',
+    (mounted) => (
+      <div key={`${mounted}`} style={mounted ? {} : { visibility: 'hidden' }}>
+        {box('day')}
+      </div>
+    ),
+    []
+  ],
+  [
+    'a slot the server showed, replaced in its own box',
+    (mounted) => <div key={`${mounted}`}>{box('day')}</div>,
+    ['day was removed']
+  ],
+  [
     'a slot pushed down',
     (mounted) => room(mounted && box('late'), box('body')),
     ['body moved 0, 40']

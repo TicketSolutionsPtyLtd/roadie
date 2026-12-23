@@ -1,6 +1,12 @@
 'use client'
 
-import { type ReactNode, type RefObject, useCallback, useRef } from 'react'
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useMemo,
+  useRef
+} from 'react'
 
 import { cn } from '@oztix/roadie-core/utils'
 
@@ -17,6 +23,11 @@ import {
   RecordPlaceholder,
   RecordRangeError
 } from '../Records/RecordPlaceholder'
+import {
+  type GroupedWindow,
+  useGroupRows,
+  useGroupedWindow
+} from '../Records/groupedWindow'
 import type { RecordGroup } from '../Records/groups'
 import {
   VIRTUALISE_AFTER,
@@ -243,7 +254,27 @@ const joinSelected = [
 
 const noList = { current: null }
 
-// Unwindowed: grouping applies to the rows loaded, a page at most.
+/** Whether some of the group's records are on another page, so each here carries its place in the group. */
+const runsOver = ({ count, rows }: RecordGroup) =>
+  count !== undefined && count > rows.length
+
+/** How many of the page's rows come before each innermost group. */
+function rowsBefore(groups: readonly RecordGroup[]) {
+  const before = new Map<RecordGroup, number>()
+  let count = 0
+  const walk = (level: readonly RecordGroup[]) => {
+    for (const group of level) {
+      if (group.groups) walk(group.groups)
+      else {
+        before.set(group, count)
+        count += group.rows.length
+      }
+    }
+  }
+  walk(groups)
+  return { before, count }
+}
+
 function GroupedList({
   groups,
   headings,
@@ -263,18 +294,32 @@ function GroupedList({
   const grouped = { ...shared, onToggle }
   const listRef = useRef<HTMLUListElement>(null)
   useSurface(stickyTop === undefined ? noList : listRef)
-  const leaf: GroupLeaf = (group, titleId) => (
-    <ul
-      role='list'
-      aria-labelledby={titleId}
-      data-slot='list-section'
-      className={cn(listSectionClass, listGroupSectionClass, joinSelected)}
-    >
-      {group.rows.map((record) => (
-        <NarrowRow key={record.id} shared={grouped} record={record} />
-      ))}
-    </ul>
+  const { before, count } = useMemo(() => rowsBefore(shown), [shown])
+  // Titles always render, so headings lead anywhere in the list. Cards size to
+  // their content, so only rows of one height can stand in for the rest. A
+  // calendar's agenda has no scroller to take focus from a row that leaves.
+  const rowWindow = useGroupedWindow(
+    listRef,
+    headings && count > VIRTUALISE_AFTER && shared.layout === 'list',
+    shown
   )
+  const leaf: GroupLeaf = (group, titleId) =>
+    rowWindow ? (
+      <WindowedGroup
+        group={group}
+        titleId={titleId}
+        shared={grouped}
+        rowWindow={rowWindow}
+        before={before.get(group) ?? 0}
+      />
+    ) : (
+      <GroupRows
+        group={group}
+        titleId={titleId}
+        shared={grouped}
+        partial={runsOver(group)}
+      />
+    )
   return (
     <NarrowList
       {...listProps}
@@ -293,6 +338,81 @@ function GroupedList({
         />
       ))}
     </NarrowList>
+  )
+}
+
+type GroupRowsProps = {
+  group: RecordGroup
+  titleId: string
+  shared: NarrowShared
+}
+
+function GroupRows({
+  group,
+  titleId,
+  shared,
+  partial,
+  start = 0,
+  end,
+  listRef,
+  padding
+}: GroupRowsProps & {
+  /** Some of the group's records aren't in the DOM, so each here carries its place. */
+  partial: boolean
+  start?: number
+  end?: number
+  listRef?: RefObject<HTMLUListElement | null>
+  padding?: WindowPadding
+}) {
+  const place = (index: number) => ({
+    posInSet: (group.before ?? 0) + index + 1,
+    setSize: group.count ?? group.rows.length
+  })
+  return (
+    <ul
+      ref={listRef}
+      role='list'
+      aria-labelledby={titleId}
+      data-slot='list-section'
+      className={cn(listSectionClass, listGroupSectionClass, joinSelected)}
+      style={padding}
+    >
+      {group.rows.slice(start, end).map((record, index) => (
+        <NarrowRow
+          key={record.id}
+          shared={shared}
+          record={record}
+          {...(partial && place(start + index))}
+        />
+      ))}
+    </ul>
+  )
+}
+
+/** A group's rows near the screen, with space in place of the rest. */
+function WindowedGroup({
+  rowWindow,
+  before,
+  ...props
+}: GroupRowsProps & { rowWindow: GroupedWindow; before: number }) {
+  const count = props.group.rows.length
+  const { ref, start, end } = useGroupRows(rowWindow, { count, before })
+  const { estimateRem } = listRowSize(props.shared.parts)
+  const rem = (rows: number) => `${rows * estimateRem}rem`
+  return (
+    <GroupRows
+      {...props}
+      partial
+      start={start}
+      end={end}
+      listRef={ref}
+      padding={{
+        paddingBlockStart: rem(start),
+        paddingBlockEnd: rem(count - end),
+        // WebKit clamps the scroll to the shorter list as rows swap.
+        minBlockSize: rem(count)
+      }}
+    />
   )
 }
 

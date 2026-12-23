@@ -160,7 +160,22 @@
   [data-slot='chart-plot-host'][data-range-shape='bands']
     [data-chart-brush]
     .selection {
+    x: var(--range-band-x);
+    width: var(--range-band-width);
     fill-opacity: 0;
+  }
+
+  /* Half of the brush's 24px handle sits each side of the shading's edge. */
+  [data-slot='chart-plot-host'][data-range-shape='bands']
+    [data-chart-brush]
+    .handle--w {
+    x: calc(var(--range-band-x) - 12px);
+  }
+
+  [data-slot='chart-plot-host'][data-range-shape='bands']
+    [data-chart-brush]
+    .handle--e {
+    x: calc(var(--range-band-x) + var(--range-band-width) - 12px);
   }
 
   /* The handles are 24px hit areas, so they only show while in use. */

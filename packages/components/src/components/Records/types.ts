@@ -24,7 +24,7 @@ export type RecordGroupHeading = {
   value: string | null
   /** The group's title, such as "No status" for no value. */
   label: string
-  /** Records in the group. */
+  /** Records in the group: all that match when the list has them in memory, else those on the page. */
   count: number
 }
 
