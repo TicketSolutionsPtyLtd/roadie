@@ -31,10 +31,10 @@ audit:
   ignore:
     # domutils below 4.1.0, under mjml, html-to-text and svgo. The fixes have no
     # 3.x backport, and 4 breaks css-select and cheerio-select, which call isTag
-    # from it. renderEmail never runs domutils: that needs mjml's inline styles,
-    # html attributes or minify, and it uses none. svgo only reads this repo's
-    # SVGs. Drop these when cheerio moves to domutils 4.1, or before using any
-    # of those mjml features.
+    # from it. renderEmail never runs domutils: that needs mjml's inline styles
+    # or html attributes, and it uses neither. svgo only reads this repo's SVGs.
+    # Drop these when no domutils below 4.1.0 is left in the lockfile, or before
+    # using either of those mjml features.
     - GHSA-42h4-gpjh-8xhf # removeSubsets: slow on many or deep nodes
     - GHSA-67qx-9g9r-35qr # getFeed: RSS and Atom only, never called
     - GHSA-qx47-vpjg-465w # find, findAll: slow on deep documents
