@@ -3,6 +3,10 @@
 import { useEffect } from 'react'
 
 import { isDev } from '../../utils/isDev'
+import {
+  type GroupHeadingLevel,
+  GroupHeadingLevelContext
+} from './RecordGroupSection'
 import { RecordsSelectionDock } from './RecordsBulkActions'
 import { ShowingSelected } from './RecordsSelectionCount'
 import { activeLayout, useRecordsData, useRecordsLayoutValue } from './context'
@@ -11,8 +15,16 @@ import { SearchMarks } from './searchMarks'
 
 let warnedNoLayout = false
 
+type RecordsContentPartProps = RecordsContentProps & {
+  /** Heading level of the outermost group titles, with one level down for each group inside, to h6. Set it to one below the heading over the records. @default 2 */
+  groupHeadingLevel?: GroupHeadingLevel
+}
+
 /** Shows the records in the layout the view names, or the first one given. */
-export function RecordsContent(props: RecordsContentProps) {
+export function RecordsContent({
+  groupHeadingLevel = 2,
+  ...props
+}: RecordsContentPartProps) {
   const records = useRecordsData()
   const { layouts, bulkMounted } = useRecordsLayoutValue()
   const layout = activeLayout(layouts, records.view)
@@ -30,7 +42,9 @@ export function RecordsContent(props: RecordsContentProps) {
       search={records.mode === 'browser' ? records.scopedQuery.search : ''}
     >
       {/* Each definition pairs its Content with its own config. */}
-      <layout.Content {...props} config={layout.config as never} />
+      <GroupHeadingLevelContext value={groupHeadingLevel}>
+        <layout.Content {...props} config={layout.config as never} />
+      </GroupHeadingLevelContext>
     </SearchMarks>
   )
   // Always selecting, the selection bar is the count, so it shows without Records.BulkActions.
