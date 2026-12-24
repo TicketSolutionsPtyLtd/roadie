@@ -7,6 +7,7 @@ import {
   type RecordsAction,
   type RecordsViewActionsProps
 } from '../Records'
+import type { GroupHeadingLevel } from '../Records/RecordGroupSection'
 import { type UseRecordsOptions, useRecords } from '../Records/useRecords'
 import { calendarLayout } from './calendarLayout'
 import type { CalendarLayoutConfig } from './types'
@@ -26,6 +27,8 @@ export type RecordCalendarProps<Row extends object> = UseRecordsOptions<Row> & {
   actions?: readonly RecordsAction<Row>[]
   /** Shows the open view's name, marked once it differs from `baseline`, with a menu to save, save as, rename, reset or delete it. The app keeps the views. */
   viewActions?: RecordsViewActionsProps
+  /** Heading level of the days in the phone's agenda. Set it to one below the heading over the records. @default 2 */
+  groupHeadingLevel?: GroupHeadingLevel
   className?: string
 }
 
@@ -38,6 +41,7 @@ export function RecordCalendar<Row extends object>({
   searchFocusShortcut,
   actions,
   viewActions,
+  groupHeadingLevel,
   className,
   ...options
 }: RecordCalendarProps<Row>) {
@@ -57,7 +61,7 @@ export function RecordCalendar<Row extends object>({
         actions={actions}
         viewActions={viewActions}
       />
-      <Records.Content />
+      <Records.Content groupHeadingLevel={groupHeadingLevel} />
       <Records.Status />
     </Records.Root>
   )

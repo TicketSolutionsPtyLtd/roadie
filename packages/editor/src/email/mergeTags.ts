@@ -80,7 +80,7 @@ function tokenFor(
 /**
  * Collects each variable as the email is built, then writes it as its token
  * in `syntax`, or as its value from `values` for a preview. `hold` keeps
- * anything else MJML and html-to-text mustn't read, such as a condition.
+ * anything else MJML and the text converter mustn't read, such as a condition.
  */
 export function mergeTags({ syntax, variables = [], values }: MergeTagOptions) {
   const filled: Filled[] = []

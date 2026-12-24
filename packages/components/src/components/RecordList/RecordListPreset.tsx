@@ -10,6 +10,7 @@ import {
   type RecordsBulkAction,
   type RecordsViewActionsProps
 } from '../Records'
+import type { GroupHeadingLevel } from '../Records/RecordGroupSection'
 import { type UseRecordsOptions, useRecords } from '../Records/useRecords'
 import { listLayout } from './listLayout'
 import type { ListLayoutConfig } from './types'
@@ -37,6 +38,8 @@ export type RecordListProps<Row extends object> = UseRecordsOptions<Row> & {
   maxHeight?: string
   /** Fills its parent's height and scrolls inside, like `maxHeight`. The parent needs a definite height, such as `Pane.Body`. */
   fill?: boolean
+  /** Heading level of the outermost group titles, with one level down for each group inside, to h6. Set it to one below the heading over the records. @default 2 */
+  groupHeadingLevel?: GroupHeadingLevel
   className?: string
 }
 
@@ -53,6 +56,7 @@ export function RecordList<Row extends object>({
   viewActions,
   maxHeight,
   fill,
+  groupHeadingLevel,
   className,
   ...options
 }: RecordListProps<Row>) {
@@ -78,7 +82,11 @@ export function RecordList<Row extends object>({
         actions={actions}
         viewActions={viewActions}
       />
-      <Records.Content maxHeight={maxHeight} fill={fill} />
+      <Records.Content
+        maxHeight={maxHeight}
+        fill={fill}
+        groupHeadingLevel={groupHeadingLevel}
+      />
       <Records.Pagination pageSizes={pageSizes} />
       <Records.Status />
       {hasBulkActions && <Records.BulkActions actions={bulkActions} />}

@@ -9,6 +9,8 @@ import {
 import { shippedSources } from '../core/scripts/package-exports.mjs'
 import { reactCompilerPreset } from '../core/scripts/react-compiler.config.ts'
 import {
+  lodashInUse,
+  nothingOutside,
   vendorEntry,
   vendorLicences,
   vendorStaysApart,
@@ -75,7 +77,12 @@ const email: UserConfig = {
   minify: true,
   outDir: 'dist',
   outExtensions: () => ({ js: '.js' }),
-  plugins: [withoutNode(), vendorLicences('../../pnpm-lock.yaml')],
+  plugins: [
+    withoutNode(),
+    lodashInUse(),
+    nothingOutside(),
+    vendorLicences('../../pnpm-lock.yaml')
+  ],
   deps: { alwaysBundle: [/.*/], onlyBundle: false }
 }
 
