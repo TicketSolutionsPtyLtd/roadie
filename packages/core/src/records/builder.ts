@@ -27,11 +27,13 @@ export type OptionFieldOptions = Common & {
 }
 /**
  * Places are stable ids that nest by `parent`, so a record is in its places'
- * ancestors too. Reserved for distance filters: a `near` operator, valued
- * `{ lat, lng, meters, label }`, and an option naming the record's
- * coordinates.
+ * ancestors too.
  */
-export type LocationFieldOptions = Common & { options?: RecordOption[] }
+export type LocationFieldOptions<Row = Record<string, unknown>> = Common & {
+  options?: RecordOption[]
+  /** The key holding the record's `{ lat, lng }`, or a list of them, for `near`. */
+  coordinatesKey?: KeyOf<Row>
+}
 export type NumberFieldOptions = Common & {
   format?: ValueFormat
 } & ValueFormatOptions
@@ -71,7 +73,7 @@ export function recordFields<Row extends object = Record<string, unknown>>() {
     ): Built<Key> => ({ key, type: 'option', ...options }),
     location: <Key extends KeyOf<Row>>(
       key: Key,
-      options: LocationFieldOptions
+      options: LocationFieldOptions<Row>
     ): Built<Key> => ({ key, type: 'location', ...options }),
     number: <Key extends KeyOf<Row>>(
       key: Key,

@@ -126,7 +126,7 @@ describe('recordsRequestJsonSchema', () => {
     ['an id that is not a string', { ...request, ids: [1] }],
     ['a facet that is not a string', { ...request, facets: [1] }],
     ['a page without its size', { ...request, pageSize: undefined }],
-    ['an end without its start', { version: 1, query: request.query, end: 50 }]
+    ['an end without its start', { version: 2, query: request.query, end: 50 }]
   ])('rejects a request with %s', (_, value) => {
     expect(
       accepts(recordsRequestJsonSchema(), JSON.parse(JSON.stringify(value)))

@@ -1,4 +1,5 @@
 export type {
+  RecordCoordinates,
   RecordFacet,
   RecordFacets,
   RecordField,
@@ -8,6 +9,7 @@ export type {
   RecordGroupBy,
   RecordLayout,
   RecordMoment,
+  RecordNear,
   RecordOption,
   RecordPlaceKind,
   RecordPosition,
@@ -50,6 +52,7 @@ export type { RecordViewValidation } from './validate'
 export { resolveRecordQuery } from './resolve'
 export type {
   ResolvedRecordFilter,
+  ResolvedRecordNear,
   ResolvedRecordQuery,
   ResolvedRecordRange
 } from './resolve'

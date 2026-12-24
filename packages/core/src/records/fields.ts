@@ -14,14 +14,18 @@ function typeOperators(field: RecordField): RecordFilterOperator[] {
   switch (field.type) {
     case 'text':
       return ['contains', 'not-contains', 'is', 'is-not', ...EMPTINESS]
-    case 'option':
+    // A place is in every place around it, so "has all of" reads oddly.
     case 'location':
+      return field.coordinatesKey === undefined
+        ? ['is', 'is-not', ...EMPTINESS]
+        : ['is', 'is-not', 'near', ...EMPTINESS]
+    case 'option':
       return field.multiple
         ? ['is', 'is-not', 'has-all', ...EMPTINESS]
         : ['is', 'is-not', ...EMPTINESS]
     case 'number':
     case 'money':
-      return ['eq', 'neq', 'lt', 'gt', 'between', ...EMPTINESS]
+      return ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', ...EMPTINESS]
     case 'date':
       return isDateList(field)
         ? []

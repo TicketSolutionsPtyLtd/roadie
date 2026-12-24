@@ -463,6 +463,8 @@ describe('valueSuggestions for text and numbers', () => {
     ['sold', '50', 'eq', { field: 'sold', operator: 'eq', value: 50 }],
     ['sold', '50', 'neq', { field: 'sold', operator: 'neq', value: 50 }],
     ['sold', '50', 'lt', { field: 'sold', operator: 'lt', value: 50 }],
+    ['sold', '50', 'gte', { field: 'sold', operator: 'gte', value: 50 }],
+    ['sold', '50', 'lte', { field: 'sold', operator: 'lte', value: 50 }],
     ['gross', '$1,500', 'gt', { field: 'gross', operator: 'gt', value: 1500 }],
     [
       'sold',
@@ -879,8 +881,10 @@ describe('valueOperators', () => {
     expect(valueOperators(byKey('gross'))).toEqual([
       { value: 'eq', label: '=', 'aria-label': 'is' },
       { value: 'neq', label: '≠', 'aria-label': 'is not' },
-      { value: 'lt', label: '<', 'aria-label': 'is less than' },
       { value: 'gt', label: '>', 'aria-label': 'is more than' },
+      { value: 'gte', label: '≥', 'aria-label': 'is at least' },
+      { value: 'lt', label: '<', 'aria-label': 'is less than' },
+      { value: 'lte', label: '≤', 'aria-label': 'is at most' },
       { value: 'between', label: 'between', 'aria-label': 'is between' },
       { value: 'is-not-set', label: 'is empty' },
       { value: 'is-set', label: 'is not empty' }
@@ -927,6 +931,8 @@ describe('valueText', () => {
     ],
     ['is', { field: 'name', operator: 'is', values: ['OZ-1'] }, 'OZ-1'],
     ['a number', { field: 'sold', operator: 'gt', value: 1500 }, '1500'],
+    ['at least', { field: 'sold', operator: 'gte', value: 1500 }, '1500'],
+    ['at most', { field: 'gross', operator: 'lte', value: 19.95 }, '19.95'],
     [
       'a range',
       { field: 'gross', operator: 'between', value: [20, 50] },
@@ -1280,6 +1286,202 @@ describe('a location field’s value step', () => {
       index: 0,
       filter: { field: 'city', operator: 'is-not', values: ['perth', 'sydney'] }
     })
+  })
+})
+
+describe('a location step under is near', () => {
+  const place = recordFields<{
+    place: string
+    point: { lat: number; lng: number }
+  }>().location('place', {
+    label: 'Place',
+    coordinatesKey: 'point',
+    options: [
+      { value: 'bne', label: 'Brisbane', lat: -27.4698, lng: 153.0251 },
+      { value: 'syd', label: 'Sydney', lat: -33.8688, lng: 151.2093 },
+      { value: 'per', label: 'Perth' },
+      { value: 'bhq', label: 'Broken Hill', lat: -31.9505, lng: 141.4532 }
+    ]
+  })
+  const near = (meters: number, label = 'Brisbane'): RecordFilter => ({
+    field: 'place',
+    operator: 'near',
+    value: { lat: -27.4698, lng: 153.0251, meters, label }
+  })
+  const values = (text: string, edited?: RecordFilter) =>
+    valueSuggestions(
+      place,
+      text,
+      { ...context(), fields: [place] },
+      'near',
+      edited
+    )[0]!.items.map(({ label, selected }) => (selected ? `✓ ${label}` : label))
+
+  it('is offered between is not in and is empty', () => {
+    expect(valueOperators(place).map(({ label }) => label)).toEqual([
+      'is in',
+      'is not in',
+      'is near',
+      'is empty',
+      'is not empty'
+    ])
+  })
+
+  it('lists each place that has coordinates with three distances', () => {
+    expect(values('')).toEqual([
+      '10 km of Brisbane',
+      '50 km of Brisbane',
+      '100 km of Brisbane',
+      '10 km of Sydney',
+      '50 km of Sydney',
+      '100 km of Sydney',
+      '10 km of Broken Hill',
+      '50 km of Broken Hill',
+      '100 km of Broken Hill'
+    ])
+  })
+
+  it.each([
+    ['bris', ['10 km of Brisbane', '50 km of Brisbane', '100 km of Brisbane']],
+    [
+      '30 km of bris',
+      [
+        '30 km of Brisbane',
+        '10 km of Brisbane',
+        '50 km of Brisbane',
+        '100 km of Brisbane'
+      ]
+    ],
+    [
+      'bris 50km',
+      ['50 km of Brisbane', '10 km of Brisbane', '100 km of Brisbane']
+    ],
+    ['30 km', ['30 km of Brisbane', '30 km of Sydney', '30 km of Broken Hill']],
+    [
+      'within 30 km of',
+      ['30 km of Brisbane', '30 km of Sydney', '30 km of Broken Hill']
+    ],
+    [
+      '1,500 km',
+      ['1,500 km of Brisbane', '1,500 km of Sydney', '1,500 km of Broken Hill']
+    ],
+    [
+      'hill',
+      ['10 km of Broken Hill', '50 km of Broken Hill', '100 km of Broken Hill']
+    ],
+    ['perth', []]
+  ])('reads "%s"', (text, expected) => {
+    expect(values(text)).toEqual(expected)
+  })
+
+  it('ticks the distance an edited chip holds, among the others', () => {
+    const options = { ...context(), fields: [place] }
+    expect(valueText(place, near(30_000), options)).toBe('30 km of Brisbane')
+    expect(values('30 km of Brisbane', near(30_000))).toEqual([
+      '✓ 30 km of Brisbane',
+      '10 km of Brisbane',
+      '50 km of Brisbane',
+      '100 km of Brisbane'
+    ])
+  })
+
+  it('keeps a place the field doesn’t list while its chip is edited', () => {
+    const house = near(10_000, 'My house')
+    expect(values('5 km', house)).toEqual(['5 km of My house'])
+    expect(values('', house)[0]).toBe('✓ 10 km of My house')
+  })
+
+  it.each([[1234], [1_500_000]])(
+    'reads the text of a chip %i metres wide back as it is',
+    (meters) => {
+      const options = { ...context(), fields: [place] }
+      const text = valueText(place, near(meters), options)
+      expect(
+        valueSuggestions(place, text, options, 'near', near(meters))[0]!
+          .items[0]
+      ).toMatchObject({
+        value: { filter: { value: { meters } } },
+        selected: true
+      })
+    }
+  )
+
+  it('tells apart two places that share a name', () => {
+    const richmond = {
+      ...place,
+      options: [
+        { value: 'mel', label: 'Melbourne' },
+        { value: 'syd', label: 'Sydney' },
+        { value: 'a', label: 'Richmond', parent: 'mel', lat: -37.8, lng: 145 },
+        { value: 'b', label: 'Richmond', parent: 'syd', lat: -33.6, lng: 150.8 }
+      ]
+    }
+    const [group] = valueSuggestions(
+      richmond,
+      '5 km',
+      { ...context(), fields: [richmond] },
+      'near'
+    )
+    expect(
+      group!.items.map(({ label, description }) => [label, description])
+    ).toEqual([
+      ['5 km of Richmond', 'In Melbourne'],
+      ['5 km of Richmond', 'In Sydney']
+    ])
+  })
+
+  it('lists ten places at once, however many the text reads', () => {
+    const suburbs = {
+      ...place,
+      options: Array.from({ length: 40 }, (_, index) => ({
+        value: `s${index}`,
+        label: `Suburb ${index}`,
+        lat: -index,
+        lng: 150
+      }))
+    }
+    for (const text of ['', 'sub', '5 km of sub'])
+      expect(
+        new Set(
+          valueSuggestions(
+            suburbs,
+            text,
+            { ...context(), fields: [suburbs] },
+            'near'
+          )[0]!.items.map(({ label }) => label.replace(/^.* of /, ''))
+        ).size
+      ).toBe(10)
+  })
+
+  it.each([['is'], ['is-not']] as const)(
+    'offers no distance under %s',
+    (operator) => {
+      const [group] = valueSuggestions(
+        place,
+        'near bris',
+        { ...context(), fields: [place] },
+        operator
+      )
+      expect(group!.items).toEqual([])
+    }
+  )
+
+  it('says what to type', () => {
+    const hint = (text: string, among = place) =>
+      valueHint(
+        among,
+        text,
+        'near',
+        { ...context(), fields: [among] },
+        valueSuggestions(among, text, { ...context(), fields: [among] }, 'near')
+      )
+    const example = 'Type a place, or a distance like 30 km of Brisbane.'
+    expect(hint('')).toBe(example)
+    expect(hint('nowhere')).toBe(example)
+    expect(hint('bris')).toBeUndefined()
+    expect(hint('', { ...place, options: [] })).toBe(
+      'None of these places can measure a distance yet.'
+    )
   })
 })
 

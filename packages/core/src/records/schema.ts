@@ -11,6 +11,11 @@ export const BOARD_GROUP_LEVELS = 2
 
 function filterSchemas() {
   const field = z.string().min(1)
+  const point = {
+    lat: z.number().min(-90).max(90),
+    lng: z.number().min(-180).max(180),
+    meters: z.number().int('Use whole metres').positive()
+  }
   return {
     field,
     values: z.strictObject({
@@ -27,9 +32,10 @@ function filterSchemas() {
     }),
     compare: z.strictObject({
       field,
-      operator: z.enum(['eq', 'neq', 'lt', 'gt']),
+      operator: z.enum(['eq', 'neq', 'gt', 'gte', 'lt', 'lte']),
       value: z.number().refine(Number.isFinite, 'Use a finite number')
     }),
+    point,
     flag: z.strictObject({
       field,
       operator: z.enum(['is-true', 'is-false', 'is-set', 'is-not-set'])
@@ -42,7 +48,7 @@ function filterSchemas() {
 }
 
 function buildSchema() {
-  const { field, values, text, compare, flag, sort } = filterSchemas()
+  const { field, values, text, compare, point, flag, sort } = filterSchemas()
 
   const { relativeRange } = dateRangeSchemas()
 
@@ -67,6 +73,14 @@ function buildSchema() {
       field,
       operator: z.literal('within'),
       value: relativeRange
+    }),
+    z.strictObject({
+      field,
+      operator: z.literal('near'),
+      value: z.strictObject({
+        ...point,
+        label: z.string().min(1, 'Name the place')
+      })
     }),
     flag
   ])
@@ -121,7 +135,7 @@ function buildSchema() {
 }
 
 function buildRequestSchema() {
-  const { field, values, text, compare, flag, sort } = filterSchemas()
+  const { field, values, text, compare, point, flag, sort } = filterSchemas()
   const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
   const whole = (min: number) => z.number().int().min(min).optional()
 
@@ -155,6 +169,13 @@ function buildRequestSchema() {
           })
           .describe('Epoch milliseconds, inclusive, null for open')
       ])
+    }),
+    z.strictObject({
+      field,
+      operator: z.literal('near'),
+      value: z
+        .strictObject(point)
+        .describe('Within this many metres of the point')
     }),
     flag
   ])

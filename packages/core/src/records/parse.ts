@@ -7,6 +7,7 @@ import {
 } from '../datetime/parse'
 import type { DateRangeValue } from '../datetime/ranges'
 import { describeRecordFilter } from './describe'
+import { recordPoints } from './distance'
 import {
   isFilterable,
   isRecordOptionField,
@@ -91,7 +92,7 @@ const DATE_FIELD_DECAY = 0.95
 const NUMBER = '(-?\\$?(?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?)'
 const amount = (text: string) => Number(text.replace(/[$,]/g, ''))
 const NUMBER_RANGE = new RegExp(`^${NUMBER}(?:-|\\.\\.|to)${NUMBER}$`)
-const NUMBER_COMPARE = new RegExp(`^(>|<|=|!=)?${NUMBER}$`)
+const NUMBER_COMPARE = new RegExp(`^(>=|<=|>|<|=|!=)?${NUMBER}$`)
 const TRUE_WORDS = new Set(['yes', 'true', 'y'])
 const FALSE_WORDS = new Set(['no', 'false', 'n'])
 const NEGATIONS = new Set([
@@ -105,10 +106,10 @@ const NEGATIONS = new Set([
   '≠'
 ])
 // ">=" and "=>" stay whole: read as "=" then ">", they'd drop the number itself.
-const OPERATOR = /(!=|[<>]=|=[<>]|≠|[<>=])/g
-// Comparisons a number reads, and those it doesn't, such as "at least" or "100+".
+const OPERATOR = /(!=|[<>]=|=[<>]|[≠≥≤]|[<>=])/g
+// The comparisons a number reads, and those it doesn't, such as "=>".
 const COMPARING =
-  /^(?:[<>=≥≤≠!]|at (?:least|most)\b|(?:more|less|fewer) than\b|over\b|under\b|between\b|-?\$?[\d,.]+\+(?:\s|$))/
+  /^(?:[<>=≥≤≠!]|at (?:least|most)\b|up to\b|(?:more|less|fewer) than\b|over\b|under\b|between\b|-?\$?[\d,.]+\+(?:\s|$))/
 // A dash before a digit or dollar sign is a minus sign, as in "-5".
 const SIGNED = /^-[$\d]/
 
@@ -147,6 +148,9 @@ const numberText = (text: string) =>
   text
     .replace(/^(?:more than|over)\b/, '>')
     .replace(/^(?:less than|under)\b/, '<')
+    .replace(/^(?:at least\b|≥)/, '>=')
+    .replace(/^(?:(?:at most|up to)\b|≤)/, '<=')
+    .replace(/^([$\d][\d,.]*)\+$/, '>=$1')
     .replace(/^between\s(.+)\sand\s/, '$1-')
     .replace(/\sand\s/, '-')
     // "5 6" stays two numbers, never 56.
@@ -250,10 +254,12 @@ function numberFilter(field: RecordField, text: string) {
     (
       {
         '>': ['gt', 'more than '],
+        '>=': ['gte', 'at least '],
         '<': ['lt', 'less than '],
+        '<=': ['lte', 'at most '],
         '!=': ['neq', 'not ']
       } as const
-    )[compare[1] as '>' | '<' | '!='] ?? (['eq', ''] as const)
+    )[compare[1] as '>' | '>=' | '<' | '<=' | '!='] ?? (['eq', ''] as const)
   return {
     filter: { field: field.key, operator, value } as RecordFilter,
     label: `${field.label} is ${words}${value}`
@@ -326,6 +332,52 @@ function optionReadings(field: RecordField, text: string): Reading[] {
           }
         ]
       : []
+  })
+}
+
+const DISTANCE =
+  '((?:\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d+)?)\\s*(km|kms|kilomet(?:re|er)s?|m|met(?:re|er)s?)'
+const NEAR_PLACE = new RegExp(
+  `^(?:near|close to)\\s+(.+?)(?:\\s+${DISTANCE})?$`
+)
+const DISTANCE_OF_PLACE = new RegExp(
+  `^(?:within\\s+)?${DISTANCE}\\s+(?:of|from)\\s+(.+)$`
+)
+/** How far "near Brisbane" reaches when it doesn't say. */
+const NEAR_METERS = 25_000
+
+function nearPlace(text: string): { place: string; meters: number } | null {
+  const near = NEAR_PLACE.exec(text)
+  const [place, distance, unit] = near
+    ? [near[1], near[2], near[3]]
+    : ((of) => [of?.[3], of?.[1], of?.[2]])(DISTANCE_OF_PLACE.exec(text))
+  if (place === undefined) return null
+  if (distance === undefined) return { place, meters: NEAR_METERS }
+  const meters = Math.round(
+    amount(distance) * (unit!.startsWith('k') ? 1000 : 1)
+  )
+  return Number.isSafeInteger(meters) && meters > 0 ? { place, meters } : null
+}
+
+/** "near bris", "within 10 km of bris", or "10 km from bris", for places with coordinates. */
+function nearReadings(field: RecordField, text: string): Reading[] {
+  if (!recordFilterOperators(field).includes('near')) return []
+  const read = nearPlace(text)
+  if (!read) return []
+  return recordFieldOptions(field).flatMap((option) => {
+    const { label } = option
+    const q = placeQuality(option, read.place)
+    if (q === 0) return []
+    return recordPoints(option).map(({ lat, lng }) => ({
+      filter: {
+        field: field.key,
+        operator: 'near',
+        value: { lat, lng, meters: read.meters, label }
+      },
+      label: `${field.label} is near ${label}`,
+      quality: q,
+      partial: q < 1
+    }))
   })
 }
 
@@ -414,8 +466,9 @@ function typedValueReadings(
   const text = value.toLowerCase()
   switch (field.type) {
     case 'option':
-    case 'location':
       return optionReadings(field, text)
+    case 'location':
+      return [...nearReadings(field, text), ...optionReadings(field, text)]
     case 'text':
       return [
         ...identifierReadings([field], value),
@@ -461,12 +514,14 @@ function negate(readings: readonly Reading[]): Reading[] {
   })
 }
 
-/** Option values and booleans by name, the readings a bare negation can flip. */
+/** Option values and booleans by name, the readings a bare negation can flip, and distances, which it drops. */
 function valueReadings(
   fields: readonly RecordField[],
   text: string
 ): Reading[] {
   return fields.flatMap((field) => {
+    if (field.type === 'location')
+      return [...nearReadings(field, text), ...optionReadings(field, text)]
     if (isRecordOptionField(field)) return optionReadings(field, text)
     if (field.type === 'boolean') return booleanReadings(field, text)
     return []
@@ -525,6 +580,45 @@ const spanWeight = (start: number, end: number, length: number) =>
 const remainderOf = (words: readonly string[], start: number, end: number) =>
   [...words.slice(0, start), ...words.slice(end)].join(' ')
 
+const BEFORE_PLACE = new RegExp(
+  `^(?:near|close to|(?:within\\s+)?${DISTANCE}\\s+(?:of|from)|within)(?:\\s+(?<place>.+))?$`
+)
+
+/**
+ * Whether a word is negated, straight before it or before its distance, as
+ * "st" and "kilda" both are in "not within 10 km of st kilda".
+ */
+function isRuledOut(
+  words: readonly string[],
+  start: number,
+  fields: readonly RecordField[]
+): boolean {
+  if (start > 0 && NEGATIONS.has(plain(words[start - 1]!))) return true
+  const inPlace = (place: string) =>
+    fields.some(
+      (field) =>
+        field.type === 'location' &&
+        recordFieldOptions(field).some(({ label }) =>
+          label.toLowerCase().startsWith(place)
+        )
+    )
+  // "within 10 km of" is the longest, at four words, then a place's own.
+  for (let from = start - 1; from > 0 && from >= start - 4 - MAX_SPAN; from--) {
+    if (!NEGATIONS.has(plain(words[from - 1]!))) continue
+    const before = BEFORE_PLACE.exec(
+      words.slice(from, start).join(' ').toLowerCase()
+    )
+    if (!before) continue
+    const place = before.groups!.place
+    if (
+      place === undefined ||
+      inPlace(`${place} ${words[start]!.toLowerCase()}`)
+    )
+      return true
+  }
+  return false
+}
+
 function spanCandidates(
   words: readonly string[],
   fields: readonly RecordField[],
@@ -538,7 +632,7 @@ function spanCandidates(
   const ranges: [number, number][] = []
   for (let start = 0; start < words.length; start++) {
     // "not melb" and "-melb" never offer Melbourne itself.
-    const ruledOut = start > 0 && NEGATIONS.has(plain(words[start - 1]!))
+    const ruledOut = isRuledOut(words, start, fields)
     // "after today" never offers Today: the longer reading keeps "after".
     const compared = start > 0 && DATE_COMPARISONS.has(plain(words[start - 1]!))
     for (
@@ -1033,8 +1127,9 @@ function valueCandidates(
  * Reads identifiers (a field's `match`, offered as exact), `field:value`,
  * `<field> <value>`, `<field> is <value>` and `<field> contains <value>`, field names, option
  * and status values, booleans by name, and date phrases for each date field.
- * A number field's `field:value` takes `100`, `>100`, `<100`, `!=100`,
- * `100-500`, `over 100`, `under 100` or `100 and 500`, with `$` and thousands
+ * A number field's `field:value` takes `100`, `>100`, `>=100`, `<100`,
+ * `<=100`, `!=100`, `100-500`, `over 100`, `under 100`, `at least 100`,
+ * `100+`, `at most 100`, `up to 100` or `100 and 500`, with `$` and thousands
  * commas allowed; `<field> > 100`, `<field> more than 100`,
  * `<field> between 100 and 500` and `<field> 100-500` read the same. Negation reads as the
  * opposite filter: a `-` before a value (not a number), `not`, `isn't`,
@@ -1044,7 +1139,9 @@ function valueCandidates(
  * `field:!=value` or `field:-value`; a date or a comparison has no
  * opposite, so reads nothing. Option values joined by `or`, as
  * `melb or syd`, read as one filter holding each; joined by `and`, they
- * stay a filter each.
+ * stay a filter each. On a location with a `coordinatesKey`, `near bris`,
+ * `near bris 10 km`, `within 10 km of bris` and `10 km from bris` read as a
+ * distance, 25 km when it doesn't say.
  * Filter labels read as `describeRecordFilter` writes chips. Empty text lists
  * the filterable fields. Free text is left to the caller, as a search.
  */

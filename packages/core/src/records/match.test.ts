@@ -99,6 +99,12 @@ describe('matchesRecordQuery', () => {
     ['lt', [{ field: 'capacity', operator: 'lt', value: 5000 }], ['walrus']],
     ['gt', [{ field: 'capacity', operator: 'gt', value: 400 }], ['festival']],
     [
+      'gte',
+      [{ field: 'capacity', operator: 'gte', value: 400 }],
+      ['walrus', 'festival']
+    ],
+    ['lte', [{ field: 'capacity', operator: 'lte', value: 400 }], ['walrus']],
+    [
       'between: inclusive',
       [{ field: 'capacity', operator: 'between', value: [400, 5000] }],
       ['walrus', 'festival']

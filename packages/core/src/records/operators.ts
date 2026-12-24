@@ -8,6 +8,7 @@ export type RecordOperatorValue =
   | 'range'
   | 'day'
   | 'relative'
+  | 'near'
   | 'none'
 
 type RecordOperatorSpec = {
@@ -35,13 +36,16 @@ export const RECORD_OPERATORS = {
   },
   eq: { value: 'number', label: 'is', opposite: 'neq' },
   neq: { value: 'number', label: 'is not', opposite: 'eq' },
-  lt: { value: 'number', label: 'is less than' },
   gt: { value: 'number', label: 'is more than' },
+  gte: { value: 'number', label: 'is at least' },
+  lt: { value: 'number', label: 'is less than' },
+  lte: { value: 'number', label: 'is at most' },
   between: { value: 'range', label: 'is between' },
   on: { value: 'day', label: 'is on' },
   before: { value: 'day', label: 'is before' },
   after: { value: 'day', label: 'is after' },
   within: { value: 'relative', label: 'is within' },
+  near: { value: 'near', label: 'is near' },
   'is-true': { value: 'none', label: 'is Yes', opposite: 'is-false' },
   'is-false': { value: 'none', label: 'is No', opposite: 'is-true' },
   'is-set': { value: 'none', label: 'is not empty', opposite: 'is-not-set' },

@@ -1,6 +1,6 @@
 import { type RelativeRange, canonicalDateRange } from '../datetime/ranges'
 import { isRecordOperator, recordOperatorSpec } from './operators'
-import type { RecordFilter, RecordSort } from './types'
+import type { RecordFilter, RecordNear, RecordSort } from './types'
 
 const NUMBER = /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i
 const ROLLING = /^(next|past)-(\d+)-(hour|day|week|month)$/
@@ -77,6 +77,34 @@ export function decodeRange(text: string): RelativeRange | string {
   return text
 }
 
+// Four places is about 11 metres, finer than a place is.
+function degrees(value: number) {
+  const rounded = Number(value.toFixed(4))
+  return rounded === 0 ? 0 : rounded
+}
+
+/** A `near` value at the precision a URL keeps, so a link reads back the same. */
+export function canonicalNear(value: RecordNear): RecordNear {
+  return { ...value, lat: degrees(value.lat), lng: degrees(value.lng) }
+}
+
+function isNear(value: unknown): value is RecordNear {
+  const near = (value ?? {}) as Partial<RecordNear>
+  return typeof near.lat === 'number' && typeof near.lng === 'number'
+}
+
+/** Reads `lat,lng,meters,label`, or null when it isn't four parts. */
+export function decodeNear(text: string): RecordNear | null {
+  const [lat, lng, meters, label, ...rest] = splitItems(text)
+  if (label === undefined || rest.length) return null
+  return {
+    lat: toNumber(lat!),
+    lng: toNumber(lng!),
+    meters: toNumber(meters!),
+    label
+  }
+}
+
 /** One chip as `field:operator[:value]`. */
 export function encodeFilter(filter: RecordFilter): string {
   const head = `${escapeKey(filter.field)}:${filter.operator}`
@@ -86,6 +114,11 @@ export function encodeFilter(filter: RecordFilter): string {
     recordOperatorSpec(filter.operator).value === 'none'
   )
     return head
+  if (filter.operator === 'near') {
+    if (!isNear(filter.value)) return head
+    const { lat, lng, meters, label } = canonicalNear(filter.value)
+    return `${head}:${joinItems([lat, lng, meters, label].map(String))}`
+  }
   if ('values' in filter) return `${head}:${joinItems(filter.values)}`
   if (!('value' in filter) || filter.value == null) return head
   const { value } = filter

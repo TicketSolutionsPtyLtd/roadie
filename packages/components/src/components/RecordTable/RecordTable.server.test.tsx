@@ -274,7 +274,7 @@ describe('RecordTable server mode', () => {
       selection: { ids: ['show-0'] },
       query: EMPTY_VIEW.query,
       request: {
-        version: 1,
+        version: 2,
         query: { ...EMPTY_VIEW.query, timeZone: context.timeZone }
       },
       timeZone: expect.any(String),
@@ -1288,7 +1288,7 @@ describe('RecordTable server request', () => {
     values: ['Perth']
   }
   const request = (page: number) => ({
-    version: 1,
+    version: 2,
     query: {
       search: '',
       filters: [

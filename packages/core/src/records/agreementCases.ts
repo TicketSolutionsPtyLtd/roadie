@@ -18,6 +18,10 @@ export function epoch(value: unknown, zone: string): number {
 export const rows: Row[] = [
   ...Object.values(eventRows),
   { id: 'suburb', city: 'fitzroy' },
+  { id: 'at-sydney', point: { lat: -33.8688, lng: 151.2093 } },
+  { id: 'at-parramatta', point: { lat: -33.815, lng: 151.0011 } },
+  { id: 'at-suva', point: { lat: -18.1248, lng: 178.4501 } },
+  { id: 'across-the-date-line', point: { lat: -18.1, lng: -179.9 } },
   { id: 'empty-object', venue: {}, genres: ['jazz'], capacity: 400 },
   { id: 'blank-genre', genres: ['', 'jazz'] },
   { id: 'listed-capacity', capacity: [400, 900], name: 'Two Rooms' },
@@ -110,6 +114,19 @@ export const FILTERS = everyOperator([
   { field: 'city', operator: 'is', values: ['melbourne', 'perth'] },
   { field: 'city', operator: 'is-not', values: ['melbourne'] },
   { field: 'city', operator: 'is', values: ['FITZROY'] },
+  ...[10_000, 25_000, 20_000_000].map(
+    (meters) =>
+      ({
+        field: 'city',
+        operator: 'near',
+        value: { lat: -33.8688, lng: 151.2093, meters, label: 'Sydney' }
+      }) as const
+  ),
+  {
+    field: 'city',
+    operator: 'near',
+    value: { lat: -18.1248, lng: 178.4501, meters: 200_000, label: 'Suva' }
+  },
   { field: 'genres', operator: 'is', values: ['folk', 'comedy'] },
   { field: 'genres', operator: 'is-not', values: ['jazz', 'folk'] },
   { field: 'genres', operator: 'has-all', values: ['jazz', 'folk'] },
@@ -122,6 +139,8 @@ export const FILTERS = everyOperator([
   { field: 'capacity', operator: 'neq', value: 400 },
   { field: 'capacity', operator: 'lt', value: 5000 },
   { field: 'capacity', operator: 'gt', value: 400 },
+  { field: 'capacity', operator: 'gte', value: 400 },
+  { field: 'capacity', operator: 'lte', value: 400 },
   { field: 'capacity', operator: 'between', value: [400, 5000] },
   { field: 'capacity', operator: 'is-set' },
   { field: 'gross', operator: 'eq', value: 0 },

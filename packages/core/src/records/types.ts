@@ -9,13 +9,23 @@ export type StatusDefinition = TableStatus
 
 export type RecordSortDirection = 'ascending' | 'descending'
 
+/** A point on the map, in degrees. */
+export type RecordCoordinates = { lat: number; lng: number }
+
+/** A circle a `near` filter keeps records inside, named for its chip. */
+export type RecordNear = RecordCoordinates & { meters: number; label: string }
+
 export type RecordSort = { field: string; direction: RecordSortDirection }
 
 /** A chip. Chips are ANDed; the values inside one chip are ORed. */
 export type RecordFilter =
   | { field: string; operator: 'is' | 'is-not' | 'has-all'; values: string[] }
   | { field: string; operator: 'contains' | 'not-contains'; value: string }
-  | { field: string; operator: 'eq' | 'neq' | 'lt' | 'gt'; value: number }
+  | {
+      field: string
+      operator: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte'
+      value: number
+    }
   | {
       field: string
       operator: 'between'
@@ -24,6 +34,8 @@ export type RecordFilter =
   /** An ISO date, or a date-time on a `timestamp` field. */
   | { field: string; operator: 'on' | 'before' | 'after'; value: string }
   | { field: string; operator: 'within'; value: RelativeRange }
+  /** Within a distance of a place, on a location with a `coordinatesKey`. */
+  | { field: string; operator: 'near'; value: RecordNear }
   | { field: string; operator: 'is-true' | 'is-false' }
   | { field: string; operator: 'is-set' | 'is-not-set' }
 
@@ -87,8 +99,8 @@ export type RecordSelection =
 /**
  * `location` is a place, such as a suburb, or a list of places. Its options
  * nest by `parent`, so `is` and `is-not` mean is in and is not in: a record is
- * in each of its places and their ancestors. Distance filters are reserved for
- * later as a `near` operator, never `within`, which dates use.
+ * in each of its places and their ancestors. With a `coordinatesKey`, `near`
+ * also keeps the records within a distance of a place.
  */
 export type RecordFieldType =
   | 'text'
@@ -122,6 +134,9 @@ export type RecordOption = {
   parent?: string
   /** A location's place only. Suggestions describe it: "Suburb in Brisbane". */
   kind?: RecordPlaceKind
+  /** With `lng`, a location's place that `near` can measure from. */
+  lat?: number
+  lng?: number
   /** How many records hold it, such as a search over a long list returns. Shown beside the label while a filter's value is picked. */
   count?: number
 }
@@ -163,6 +178,8 @@ export type RecordField = ValueFormatOptions & {
   searchable?: boolean
   /** The row holds a list: `is` means has any of, `is-not` has none of. Date fields cannot be filtered as lists yet. */
   multiple?: boolean
+  /** A location: the row key holding its `{ lat, lng }`, or a list of them. */
+  coordinatesKey?: string
   /** A date range: the key holding the end. Filters test overlap. */
   end?: string
   /** Defaults to `timestamp`. */

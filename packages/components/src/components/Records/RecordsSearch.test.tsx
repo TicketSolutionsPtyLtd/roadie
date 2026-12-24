@@ -1356,6 +1356,8 @@ describe('Records.Search', () => {
       ['is not', '$1500', { field: 'gross', operator: 'neq', value: 1500 }],
       ['is less than', '50', { field: 'gross', operator: 'lt', value: 50 }],
       ['is more than', '50', { field: 'gross', operator: 'gt', value: 50 }],
+      ['is at least', '50', { field: 'gross', operator: 'gte', value: 50 }],
+      ['is at most', '50', { field: 'gross', operator: 'lte', value: 50 }],
       [
         'is between',
         '$20 to $50',
@@ -1379,8 +1381,10 @@ describe('Records.Search', () => {
       expect(operatorNames()).toEqual([
         ['=', 'is'],
         ['≠', 'is not'],
-        ['<', 'is less than'],
         ['>', 'is more than'],
+        ['≥', 'is at least'],
+        ['<', 'is less than'],
+        ['≤', 'is at most'],
         ['between', 'is between'],
         ['is empty', null],
         ['is not empty', null]
@@ -2111,5 +2115,137 @@ describe('Records.Search', () => {
       await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
       expect(chip('Featured')).not.toHaveAttribute('data-selected')
     })
+  })
+})
+
+describe('filtering by distance', () => {
+  const point = (city: string) =>
+    city === 'Melbourne'
+      ? { lat: -37.8136, lng: 144.9631 }
+      : { lat: -33.8688, lng: 151.2093 }
+  const near = {
+    data: shows.map((show) => ({ ...show, point: point(show.city) })),
+    fields: [
+      field.text('show', { label: 'Show' }),
+      {
+        ...field.location('city', {
+          label: 'City',
+          options: [
+            { value: 'Melbourne', label: 'Melbourne', ...point('Melbourne') },
+            { value: 'Sydney', label: 'Sydney', ...point('Sydney') }
+          ]
+        }),
+        coordinatesKey: 'point'
+      }
+    ]
+  }
+  const circle = (meters: number) => ({
+    field: 'city',
+    operator: 'near',
+    value: { ...point('Melbourne'), meters, label: 'Melbourne' }
+  })
+
+  it('adds one as typed, then changes its distance and keeps the place', async () => {
+    const { user, lastView } = setup(near)
+    await user.click(input())
+    await user.keyboard('near melb')
+    await user.click(await option(/City is within 25 km of Melbourne/))
+    expect(lastView().query.filters).toEqual([circle(25_000)])
+    expect(rows()).toHaveLength(6)
+
+    await user.click(
+      screen.getByRole('button', { name: /^City is within 25 km/ })
+    )
+    expect(input()).toHaveValue('25 km of Melbourne')
+    await user.clear(input())
+    await user.keyboard('40 km{Enter}')
+    expect(lastView().query.filters).toEqual([circle(40_000)])
+    expect(chipLabels()).toEqual(['City is within 40 km of Melbourne'])
+    expect(
+      document.querySelector('[data-slot=query-field-pending-chip]')
+    ).toBeNull()
+  })
+
+  it('keeps a typed place as the condition changes, and drops a distance', async () => {
+    const { user } = setup(near)
+    const under = (condition: string) =>
+      user.click(screen.getByRole('button', { name: condition }))
+    await user.click(input())
+    await user.click(await option('City'))
+    await user.keyboard('melb')
+    await under('is near')
+    expect(input()).toHaveValue('melb')
+    expect(await option(/^50 km of Melbourne/)).toBeVisible()
+    await under('is not in')
+    expect(input()).toHaveValue('melb')
+
+    await under('is near')
+    await user.keyboard(' 5 km')
+    await under('is in')
+    expect(input()).toHaveValue('')
+
+    await under('is near')
+    await user.keyboard('melb 5 km')
+    await under('is empty')
+    expect(input()).toHaveValue('')
+    await under('is in')
+    expect(input()).toHaveValue('')
+    expect(await option('Melbourne')).toBeVisible()
+  })
+
+  it('adds nothing on Enter while the text names no place', async () => {
+    const { user, onViewChange } = setup(near)
+    await user.click(input())
+    await user.click(await option('City'))
+    await user.click(screen.getByRole('button', { name: 'is near' }))
+    await user.keyboard('nowhere{Enter}')
+    expect(input()).toHaveValue('nowhere')
+    expect(
+      screen.getByText('Type a place, or a distance like 30 km of Melbourne.')
+    ).toBeVisible()
+    expect(onViewChange).not.toHaveBeenCalled()
+  })
+
+  it('edits a chip whose place the field doesn’t list, with nothing to correct', async () => {
+    const { user } = setup({
+      ...near,
+      defaultView: {
+        query: {
+          filters: [
+            {
+              ...circle(10_000),
+              value: { ...circle(10_000).value, lat: -37.7, label: 'My house' }
+            } as RecordFilter
+          ]
+        }
+      }
+    })
+    await user.click(
+      screen.getByRole('button', { name: 'City is within 10 km of My house' })
+    )
+    expect(input()).toHaveValue('10 km of My house')
+    await waitFor(() => expect(ticked()).toEqual(['10 km of My house']))
+    expect(screen.queryByText(/^Type a place/)).toBeNull()
+  })
+
+  it('moves an is not in chip to is near without losing it until a circle is taken', async () => {
+    const { user, lastView, onViewChange } = setup({
+      ...near,
+      defaultView: {
+        query: {
+          filters: [
+            { field: 'city', operator: 'is-not', values: ['Melbourne'] }
+          ]
+        }
+      }
+    })
+    await user.click(screen.getByRole('button', { name: /^City is not in/ }))
+    await user.click(screen.getByRole('button', { name: 'is near' }))
+    expect(
+      document.querySelector('[data-slot=query-field-pending-chip]')
+    ).toHaveTextContent('City is near')
+    expect(onViewChange).not.toHaveBeenCalled()
+    await user.click(await option(/^50 km of Melbourne/))
+    expect(lastView().query.filters).toEqual([circle(50_000)])
   })
 })

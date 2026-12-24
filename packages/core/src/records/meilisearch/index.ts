@@ -14,8 +14,10 @@
  *   start there.
  * - A location field stores `recordPlaces(field, value)`: the record's
  *   places and their ancestors, so "is in" is a plain term,
- *   `location = "au-qld"`. Distance filters, later, will read `_geo` with
- *   `_geoRadius(lat, lng, meters)` and sort by `_geoPoint`.
+ *   `location = "au-qld"`.
+ * - `near` reads `_geo`, the one attribute Meilisearch measures from, so store
+ *   the `coordinatesKey`'s `{ lat, lng }` there and make `_geo` filterable.
+ *   One location field per index can filter by distance.
  * - `contains` needs Meilisearch's `containsFilter` experimental feature.
  * - `searchableAttributes` lists the fields marked `searchable`.
  */
@@ -208,8 +210,16 @@ function filterExpression(
       return `${name} < ${numberLiteral(filter.value)}`
     case 'gt':
       return `${name} > ${numberLiteral(filter.value)}`
+    case 'gte':
+      return `${name} >= ${numberLiteral(filter.value)}`
+    case 'lte':
+      return `${name} <= ${numberLiteral(filter.value)}`
     case 'between':
       return `${name} ${numberLiteral(filter.value[0])} TO ${numberLiteral(filter.value[1])}`
+    case 'near': {
+      const { lat, lng, meters } = filter.value
+      return `_geoRadius(${[lat, lng, meters].map(numberLiteral).join(', ')})`
+    }
     case 'is-true':
       return `${name} = true`
     case 'is-false':

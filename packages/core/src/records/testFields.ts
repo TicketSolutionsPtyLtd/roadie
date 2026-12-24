@@ -23,6 +23,7 @@ export const eventFields: RecordField[] = [
     key: 'city',
     label: 'City',
     type: 'location',
+    coordinatesKey: 'point',
     options: [
       { value: 'victoria', label: 'Victoria', kind: 'state' },
       { value: 'melbourne', label: 'Melbourne', parent: 'victoria' },
@@ -32,7 +33,7 @@ export const eventFields: RecordField[] = [
         kind: 'suburb',
         parent: 'melbourne'
       },
-      { value: 'sydney', label: 'Sydney' },
+      { value: 'sydney', label: 'Sydney', lat: -33.8688, lng: 151.2093 },
       { value: 'perth', label: 'Perth' }
     ]
   },

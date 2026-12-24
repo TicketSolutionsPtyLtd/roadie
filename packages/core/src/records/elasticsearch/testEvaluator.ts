@@ -98,6 +98,21 @@ function exists(actual: unknown): boolean {
   )
 }
 
+/** Written apart from the matcher's own formula, so the two check each other. */
+function near(
+  [lat, lng]: readonly [number, number],
+  [toLat, toLng]: readonly [number, number],
+  meters: number
+): boolean {
+  const vector = (a: number, b: number) => {
+    const [y, x] = [(a * Math.PI) / 180, (b * Math.PI) / 180]
+    return [Math.cos(y) * Math.cos(x), Math.cos(y) * Math.sin(x), Math.sin(y)]
+  }
+  const to = vector(toLat, toLng)
+  const dot = vector(lat, lng).reduce((sum, v, i) => sum + v * to[i]!, 0)
+  return Math.acos(Math.min(1, dot)) * 6_371_000 <= meters
+}
+
 export function evaluateElasticsearch(clause: Clause, doc: Doc): boolean {
   const [kind, body] = only(clause)
   switch (kind) {
@@ -140,6 +155,19 @@ export function evaluateElasticsearch(clause: Clause, doc: Doc): boolean {
         Bounds & { format?: unknown }
       ]
       return values(doc, path).some((v) => inRange(v, bounds, format))
+    }
+    case 'geo_distance': {
+      const { distance, ...rest } = body as { distance: string }
+      const [path, to] = only(rest) as unknown as [
+        string,
+        { lat: number; lon: number }
+      ]
+      const meters = /^(\d+)m$/.exec(distance)
+      if (!meters) throw new Error(`Unread distance: ${distance}`)
+      return values(doc, path).some((point) => {
+        const { lat, lon } = point as { lat: number; lon: number }
+        return near([lat, lon], [to.lat, to.lon], Number(meters[1]))
+      })
     }
     case 'exists':
       return values(doc, String(body.field)).some(exists)

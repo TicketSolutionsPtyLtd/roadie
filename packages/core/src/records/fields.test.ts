@@ -20,8 +20,14 @@ describe('recordFilterOperators', () => {
     ],
     ['venue', ['is', 'is-not', 'is-set', 'is-not-set']],
     ['genres', ['is', 'is-not', 'has-all', 'is-set', 'is-not-set']],
-    ['capacity', ['eq', 'neq', 'lt', 'gt', 'between', 'is-set', 'is-not-set']],
-    ['gross', ['eq', 'neq', 'lt', 'gt', 'between', 'is-set', 'is-not-set']],
+    [
+      'capacity',
+      ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is-set', 'is-not-set']
+    ],
+    [
+      'gross',
+      ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', 'is-set', 'is-not-set']
+    ],
     [
       'starts',
       ['on', 'before', 'after', 'between', 'within', 'is-set', 'is-not-set']
@@ -94,6 +100,7 @@ describe('recordFilterFits', () => {
     range: { value: [1, 2] },
     day: { value: '2026-10-03' },
     relative: { value: 'today' },
+    near: { value: { lat: 1, lng: 1, meters: 1, label: 'x' } },
     none: {}
   }
 

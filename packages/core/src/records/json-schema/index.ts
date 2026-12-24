@@ -26,7 +26,7 @@ const pairs = {
   end: ['start']
 }
 
-/** The JSON Schema of a `RecordsRequest`, version 1. */
+/** The JSON Schema of a `RecordsRequest`, version 2. */
 export function recordsRequestJsonSchema() {
   return {
     title: 'RecordsRequest',
