@@ -97,9 +97,9 @@
   }
 }
 
-/* An email spaces every block alike, 8px above and below, so the page does
-   too, in place of Prose's article rhythm. Unlayered, over Prose's flow,
-   whose scoped rule wins a tie in the components layer. */
+/* An email spaces its blocks 8px above and below, so the page does too, in
+   place of Prose's article rhythm. Unlayered, over Prose's flow, whose scoped
+   rule wins a tie in the components layer. */
 [data-email] > *,
 [data-email] :is([data-type='section'], [data-type='column']) > * {
   margin-block: 0;
@@ -112,6 +112,42 @@
   :is([data-type='section'], [data-type='column'])
   > :where(:not(.ProseMirror-gapcursor) ~ :not(.ProseMirror-gapcursor)) {
   margin-block-start: calc(var(--spacing) * 4);
+}
+
+/* A heading sits nearer what it names than what came before, as renderEmail
+   spaces it by its level. */
+[data-email] h2 {
+  --email-heading-gap: calc(var(--spacing) * 10);
+}
+
+[data-email] h3 {
+  --email-heading-gap: calc(var(--spacing) * 8);
+}
+
+[data-email] h4 {
+  --email-heading-gap: calc(var(--spacing) * 6);
+}
+
+[data-email] > :where(:not(.ProseMirror-gapcursor) ~ :is(h2, h3, h4)),
+[data-email]
+  :is([data-type='section'], [data-type='column'])
+  > :where(:not(.ProseMirror-gapcursor) ~ :is(h2, h3, h4)) {
+  margin-block-start: var(--email-heading-gap);
+}
+
+/* A divider already sets it apart. */
+[data-email] > :where(hr + :is(h2, h3, h4)),
+[data-email]
+  :is([data-type='section'], [data-type='column'])
+  > :where(hr + :is(h2, h3, h4)) {
+  margin-block-start: calc(var(--spacing) * 4);
+}
+
+[data-email] > :where(:is(h2, h3, h4) + :not([data-type='section'])),
+[data-email]
+  :is([data-type='section'], [data-type='column'])
+  > :where(:is(h2, h3, h4) + :not([data-type='section'])) {
+  margin-block-start: calc(var(--spacing) * 2);
 }
 
 /* An email's spacer has no padding, so only its neighbours' 8px sit beside it. */
@@ -153,6 +189,11 @@
     [data-filled] + .ProseMirror-gapcursor + [data-type='spacer']
   ) {
   margin-block-start: 0;
+}
+
+/* The card starts again after a page section, so a heading there is its first. */
+[data-email] > :where([data-filled]:not([data-look='page']) + :is(h2, h3, h4)) {
+  margin-block-start: calc(var(--email-heading-gap) - var(--spacing) * 2);
 }
 
 /* The editor's own marks on the email (outlines, the caret's halo, the

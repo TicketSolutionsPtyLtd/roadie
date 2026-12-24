@@ -1,21 +1,49 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { commands } from 'vitest/browser'
 
+import { Editor } from '.'
+import roadieCss from '../../vitest.browser.css?inline'
 import type { EditorValue, JSONContent } from '../schema'
 
+const LABEL = 'Newsletter'
+
 const text = (value: string) => [{ type: 'text', text: value }]
+const p = (value: string): JSONContent => ({
+  type: 'paragraph',
+  content: text(value)
+})
 const h = (level: number, value: string): JSONContent => ({
   type: 'heading',
   attrs: { level },
   content: text(value)
 })
+const spacer: JSONContent = { type: 'spacer', attrs: { height: 32 } }
+const divider: JSONContent = { type: 'horizontalRule' }
+const section = (
+  attrs: Record<string, string>,
+  ...content: JSONContent[]
+): JSONContent => ({ type: 'section', attrs, content })
+const column = (...content: JSONContent[]): JSONContent => ({
+  type: 'column',
+  content
+})
+
 const email = (...content: JSONContent[]): EditorValue => ({
   version: 1,
   preset: 'email',
   doc: { type: 'doc', content }
 })
 
+let style: HTMLStyleElement
+beforeAll(() => {
+  style = document.createElement('style')
+  style.textContent = roadieCss
+  document.head.append(style)
+})
+afterAll(() => style.remove())
 afterEach(() => {
+  cleanup()
   document.body.innerHTML = ''
 })
 
@@ -31,6 +59,123 @@ async function openEmail(html: string, width = 600) {
   await loaded
   return frame.contentDocument!
 }
+
+/** The space between two lines of text, or whatever holds them. */
+function gap(root: ParentNode, above: string, below: string, selector: string) {
+  const box = (value: string) =>
+    [...root.querySelectorAll(selector)]
+      .find((element) => element.textContent?.trim() === value)!
+      .getBoundingClientRect()
+  return Math.round(box(below).top - box(above).bottom)
+}
+
+describe('Editor email spacing', () => {
+  const cases: [string, JSONContent[], number][] = [
+    ['a level 2 heading under text', [p('Above'), h(2, 'Below')], 40],
+    ['a level 3 heading under text', [p('Above'), h(3, 'Below')], 32],
+    ['a level 4 heading under text', [p('Above'), h(4, 'Below')], 24],
+    ['text under a heading', [h(2, 'Above'), p('Below')], 8],
+    ['a heading under a heading', [h(2, 'Above'), h(3, 'Below')], 8],
+    ['text under text', [p('Above'), p('Below')], 16],
+    ['a heading after a spacer', [p('Above'), spacer, h(2, 'Below')], 48],
+    ['a spacer after a heading', [h(2, 'Above'), spacer, p('Below')], 48],
+    ['a heading after a divider', [p('Above'), divider, h(2, 'Below')], 33],
+    ['a divider after a heading', [h(2, 'Above'), divider, p('Below')], 25],
+    [
+      'a heading first in a section',
+      [p('Above'), section({}, h(2, 'Below'))],
+      32
+    ],
+    ['a section after a heading', [h(2, 'Above'), section({}, p('Below'))], 32],
+    ['a heading after a section', [section({}, p('Above')), h(2, 'Below')], 56],
+    [
+      'a heading after a tight section',
+      [section({ spacing: 'tight' }, p('Above')), h(2, 'Below')],
+      48
+    ],
+    [
+      'a heading after a roomy section',
+      [section({ spacing: 'roomy' }, p('Above')), h(2, 'Below')],
+      72
+    ],
+    [
+      'a heading after a filled section',
+      [section({ look: 'tint' }, p('Above')), h(2, 'Below')],
+      56
+    ],
+    [
+      'a filled section after a heading',
+      [h(2, 'Above'), section({ look: 'tint' }, p('Below'))],
+      32
+    ],
+    [
+      'a heading inside a filled section',
+      [section({ look: 'accent' }, p('Above'), h(2, 'Below'))],
+      40
+    ],
+    [
+      'a heading inside a column',
+      [
+        {
+          type: 'columns',
+          content: [column(p('Above'), h(2, 'Below')), column(p('Beside'))]
+        }
+      ],
+      40
+    ],
+    [
+      'a heading after columns',
+      [
+        { type: 'columns', content: [column(p('Above')), column(p('Beside'))] },
+        h(2, 'Below')
+      ],
+      40
+    ],
+    [
+      'columns after a heading',
+      [
+        h(2, 'Above'),
+        { type: 'columns', content: [column(p('Below')), column(p('Beside'))] }
+      ],
+      8
+    ]
+  ]
+
+  it.each(cases)('spaces %s as the email sends it', async (_, content, px) => {
+    const value = email(...content)
+    render(<Editor aria-label={LABEL} defaultValue={value} />)
+    const canvas = await screen.findByRole('textbox', { name: LABEL })
+    await screen.findByText('Below')
+    const html = await commands.sentEmail(value)
+    const sent = await openEmail(html)
+
+    const selector = 'h2, h3, h4, p'
+    expect({
+      canvas: gap(canvas, 'Above', 'Below', selector),
+      sent: gap(sent, 'Above', 'Below', selector)
+    }).toEqual({ canvas: px, sent: px })
+  })
+
+  it('starts the card again after a page section, with no extra space', async () => {
+    const value = email(
+      section({ look: 'page' }, p('Logo')),
+      h(2, 'Lineup'),
+      p('Doors 7pm')
+    )
+    render(<Editor aria-label={LABEL} defaultValue={value} />)
+    const canvas = await screen.findByRole('textbox', { name: LABEL })
+    const heading = await screen.findByText('Lineup')
+    const page = canvas.querySelector('[data-look="page"]')!
+    expect(
+      heading.getBoundingClientRect().top - page.getBoundingClientRect().bottom
+    ).toBeCloseTo(8, 0)
+
+    const html = await commands.sentEmail(value)
+    const sent = await openEmail(html)
+    const line = [...sent.querySelectorAll('h2')][0]!
+    expect(getComputedStyle(line.closest('td')!).paddingTop).toBe('8px')
+  })
+})
 
 describe('Sent email layouts', () => {
   const show = (title: string) => ({
@@ -86,7 +231,7 @@ describe('Sent email layouts', () => {
         detail: between(title, detail),
         action: between(detail, button!),
         item: between(button!, images[1]!)
-      }).toEqual({ heading: 16, title: 12, detail: 4, action: 16, item: 40 })
+      }).toEqual({ heading: 8, title: 12, detail: 4, action: 16, item: 40 })
     }
   )
 
@@ -106,7 +251,7 @@ describe('Sent email layouts', () => {
       expect({
         heading: Math.round(top(first!) - heading.bottom),
         row: Math.round(top(second!) - first!.getBoundingClientRect().bottom)
-      }).toEqual({ heading: 16, row: 20 })
+      }).toEqual({ heading: 8, row: 20 })
     }
   )
 })

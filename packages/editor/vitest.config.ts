@@ -23,7 +23,8 @@ import type { EditorValue } from './src/schema/index.ts'
 const reducedMotion: BrowserCommand<[active: boolean]> = ({ page }, active) =>
   page.emulateMedia({ reducedMotion: active ? 'reduce' : 'no-preference' })
 
-// Loaded once, outside the browser's own pipeline, so MJML stays in Node.
+// Loaded once, outside the browser's own pipeline, so MJML stays in Node. In
+// watch mode, restart to see a change to the renderer.
 let loaded: Promise<{ module: typeof import('./src/email/index.ts') }>
 const emailModule = () =>
   (loaded ??= runnerImport(`${ROOT}src/email/index.ts`, { configFile: false }))

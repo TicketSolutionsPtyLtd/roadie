@@ -625,6 +625,49 @@ describe('renderEmail with a data block’s layout', () => {
 })
 
 describe('renderEmail with a data block’s own MJML', () => {
+  it.each<[string, string, EmailBlockOutput]>([
+    [
+      'keeps 8px under',
+      'an image with no padding',
+      {
+        tagName: 'mj-image',
+        attributes: { src: 'https://example.test/show.jpg', padding: '0' }
+      }
+    ],
+    [
+      'keeps 8px under',
+      'a row of its own HTML',
+      { tagName: 'mj-raw', content: '<tr><td>Doors 7pm</td></tr>' }
+    ],
+    [
+      'keeps 8px under',
+      'a spacer',
+      { tagName: 'mj-spacer', attributes: { height: '16px' } }
+    ],
+    [
+      'leaves the space to',
+      'text with the email’s padding',
+      { tagName: 'mj-text', attributes: {}, content: 'Doors 7pm' }
+    ]
+  ])('%s a heading above %s', async (space, _, output) => {
+    const { html } = await renderEmail(
+      email(
+        {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Lineup' }]
+        },
+        card()
+      ),
+      { blocks: { featuredEvent: () => output } }
+    )
+    const cell = html.slice(0, html.indexOf('<h2')).split('<td').at(-1)!
+    expect(cell).toContain('padding:8px 24px;')
+    expect(cell.includes('padding-bottom:0')).toBe(
+      space === 'leaves the space to'
+    )
+  })
+
   it.each([
     ['liquid', '{{ journey.event.name }}'],
     ['ae', '#EventName#']

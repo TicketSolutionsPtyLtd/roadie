@@ -1797,7 +1797,7 @@ exports[`renderEmail > each node > renders headings two to four at their sizes 1
           
               <tr>
                 <td
-                   align="left" style="font-size:0px;padding:8px 24px;word-break:break-word;"
+                   align="left" style="font-size:0px;padding:8px 24px;padding-bottom:0;word-break:break-word;"
                 >
                   
       <div
@@ -1809,7 +1809,7 @@ exports[`renderEmail > each node > renders headings two to four at their sizes 1
             
               <tr>
                 <td
-                   align="left" style="font-size:0px;padding:8px 24px;word-break:break-word;"
+                   align="left" style="font-size:0px;padding:8px 24px;padding-bottom:0;word-break:break-word;"
                 >
                   
       <div
@@ -2637,7 +2637,7 @@ exports[`renderEmail > renders a whole template as an HTML page and its plain te
           
               <tr>
                 <td
-                   align="left" style="font-size:0px;padding:8px 24px;word-break:break-word;"
+                   align="left" style="font-size:0px;padding:8px 24px;padding-bottom:0;word-break:break-word;"
                 >
                   
       <div

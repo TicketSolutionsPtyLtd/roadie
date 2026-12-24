@@ -11,6 +11,7 @@ import {
   textAlign,
   textSize
 } from '../schema/emailAttrs'
+import { headingLevel } from '../schema/headings'
 import { preheaderOf } from '../schema/preheader'
 import type { ShowWhen } from '../schema/showWhen'
 import {
@@ -407,6 +408,58 @@ function withoutBlankItems(node: JSONContent): JSONContent | null {
   return items.length > 0 ? { ...node, content: items } : null
 }
 
+// The space above a heading by its level, in pixels, so it sits nearer what
+// it names than what came before. editor.css spaces the canvas to match.
+const HEADING_GAP = { 2: 40, 3: 32, 4: 24 } as const
+
+/** A block, or a row of columns or section, and what it sends. */
+type Built = { node: JSONContent; nodes: MjmlNode[] }
+
+const isPageSection = ({ type, attrs }: JSONContent) =>
+  type === 'section' && sectionLook(attrs).look === 'page'
+
+// What already sets a heading apart, so it takes no more space of its own.
+// The card starts again after a page section.
+const setsApart = (before: JSONContent) =>
+  ['heading', 'spacer', 'horizontalRule'].includes(before.type ?? '') ||
+  isPageSection(before)
+
+// Whether a block brings the space every block has above it. A section, a
+// spacer, or an app's own MJML may not, so the heading above keeps its own.
+function hasSpaceAbove({ node, nodes }: Built, { resolved, padding }: Context) {
+  if (node.type === 'columns') return true
+  const first = resolved?.has(node)
+    ? nodes[0]
+    : nodes.find(({ tagName }) => tagName !== 'mj-raw')
+  const { padding: own, 'padding-top': top = `${BLOCK_SPACE}px` } =
+    first?.attributes ?? {}
+  return own === padding && top === `${BLOCK_SPACE}px`
+}
+
+// Spaces each heading by the blocks beside it that send something. A block a
+// rule may hide counts, as the sending system applies the rule after this.
+function spacedHeadings(blocks: Built[], context: Context): Built[] {
+  const sent = blocks.filter(({ nodes }) => nodes.length > 0)
+  return sent.map((block, index) => {
+    if (block.node.type !== 'heading') return block
+    const before = sent[index - 1]?.node
+    const after = sent[index + 1]
+    const gap = HEADING_GAP[headingLevel(block.node.attrs?.level)]
+    const space = {
+      ...(before &&
+        !setsApart(before) && { 'padding-top': `${gap - BLOCK_SPACE}px` }),
+      ...(after && hasSpaceAbove(after, context) && { 'padding-bottom': '0' })
+    }
+    return {
+      ...block,
+      nodes: block.nodes.map((node) => ({
+        ...node,
+        attributes: { ...node.attributes, ...space }
+      }))
+    }
+  })
+}
+
 const column = (
   blocks: JSONContent[],
   context: Context,
@@ -415,7 +468,10 @@ const column = (
   mj(
     'mj-column',
     attributes,
-    blocks.flatMap((block) => blockNodes(block, context))
+    spacedHeadings(
+      blocks.map((node) => ({ node, nodes: blockNodes(node, context) })),
+      context
+    ).flatMap(({ nodes }) => nodes)
   )
 
 const percent = (share: number) => `${Number(share.toFixed(2))}%`
@@ -481,53 +537,61 @@ function rows(
   text: TreeContext,
   card: CardFill = {}
 ): MjmlNode[] {
+  const context = { ...text, padding: BLOCK_PADDING }
+  const blocks = nodes.map((node) => ({
+    node,
+    nodes:
+      node.type === 'columns'
+        ? [columns(node, text, card)]
+        : node.type === 'section'
+          ? section(node, text, card)
+          : blockNodes(node, context)
+  }))
   const built: MjmlNode[] = []
-  let run: JSONContent[] = []
+  let run: MjmlNode[] = []
   const endRun = () => {
-    const runColumn = column(run, { ...text, padding: BLOCK_PADDING })
-    if (runColumn.children?.length)
-      built.push(mj('mj-section', card, [runColumn]))
+    if (run.length > 0)
+      built.push(mj('mj-section', card, [mj('mj-column', {}, run)]))
     run = []
   }
-  for (const node of nodes) {
-    if (node.type === 'columns') {
+  for (const { node, nodes } of spacedHeadings(blocks, context)) {
+    if (node.type === 'columns' || node.type === 'section') {
       endRun()
-      built.push(columns(node, text, card))
-    } else if (node.type === 'section') {
-      endRun()
-      const { look, spacing } = sectionLook(node.attrs)
-      const inner = look
-        ? {
-            ...text,
-            theme: lookTheme(text.theme, look),
-            filled: true,
-            accent: look === 'accent'
-          }
-        : text
-      built.push(
-        ...shownNodes(node, text, () => {
-          const built = rows(node.content ?? [], inner)
-          // An empty section's padding is space to send, too.
-          if (built.length === 0) return []
-          const wrapper = mj(
-            'mj-wrapper',
-            {
-              ...(spacing && { padding: SECTION_PADDING[spacing] }),
-              ...card,
-              ...(look && { 'background-color': inner.theme.background })
-            },
-            built
-          )
-          if (look === 'page') PAGE_ROWS.add(wrapper)
-          return [wrapper]
-        })
-      )
+      built.push(...nodes)
     } else {
-      run.push(node)
+      run.push(...nodes)
     }
   }
   endRun()
   return built
+}
+
+function section(node: JSONContent, text: TreeContext, card: CardFill) {
+  const { look, spacing } = sectionLook(node.attrs)
+  const inner = look
+    ? {
+        ...text,
+        theme: lookTheme(text.theme, look),
+        filled: true,
+        accent: look === 'accent'
+      }
+    : text
+  return shownNodes(node, text, () => {
+    const built = rows(node.content ?? [], inner)
+    // An empty section's padding is space to send, too.
+    if (built.length === 0) return []
+    const wrapper = mj(
+      'mj-wrapper',
+      {
+        ...(spacing && { padding: SECTION_PADDING[spacing] }),
+        ...card,
+        ...(look && { 'background-color': inner.theme.background })
+      },
+      built
+    )
+    if (look === 'page') PAGE_ROWS.add(wrapper)
+    return [wrapper]
+  })
 }
 
 function head(
