@@ -37,6 +37,7 @@ import {
   type TestShow,
   groupedShowFields,
   showFields,
+  startSelecting,
   testShows
 } from '../Records/testUtils'
 import type { UseRecordsOptions } from '../Records/useRecords'
@@ -114,7 +115,7 @@ describe('listLayout in a browser', { timeout: 30_000 }, () => {
     expect(descriptionOf(rows()[1]!)).toBe('Melbourne · 37')
   })
 
-  it('is chosen from Configure, saved in the view, and restored from the URL', async () => {
+  it('is chosen from View, saved in the view, and restored from the URL', async () => {
     const user = userEvent.setup()
     const onViewChange = vi.fn()
     const props = { data: testShows(4), fields: showFields, withTable: true }
@@ -125,13 +126,13 @@ describe('listLayout in a browser', { timeout: 30_000 }, () => {
         onViewChange={onViewChange}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Configure table' }))
+    await user.click(screen.getByRole('button', { name: 'View' }))
     const panel = await screen.findByRole('dialog', {
-      name: 'Configure table'
+      name: 'View'
     })
     await user.click(within(panel).getByRole('button', { name: 'List' }))
     const listPanel = await screen.findByRole('dialog', {
-      name: 'Configure list'
+      name: 'View'
     })
     await user.click(
       await within(listPanel).findByRole(
@@ -557,8 +558,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
         onViewChange={onViewChange}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const panel = await screen.findByRole('dialog', { name: 'View' })
     expect(
       within(panel).queryByRole('combobox', { name: 'And then by' })
     ).toBeNull()
@@ -594,7 +595,7 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
         defaultView={grouped}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(user)
     const box = (name: string) => screen.getByRole('checkbox', { name })
     await user.click(box('Select Ocean Alley 1'))
     await user.keyboard('{Shift>}')
@@ -617,7 +618,7 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
         defaultView={grouped}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(user)
     const soldOut = disclosure('Sold out 2')
     await user.click(soldOut)
     const hiddenBox = screen.getByRole('checkbox', {
@@ -652,8 +653,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
         onViewChange={onViewChange}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const panel = await screen.findByRole('dialog', { name: 'View' })
     await pickOption(user, { from: { panel, name: 'Then by' }, option: 'None' })
     expect(onViewChange.mock.lastCall![0].layout).toEqual({
       type: 'list',
@@ -687,8 +688,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
         onViewChange={onViewChange}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const panel = await screen.findByRole('dialog', { name: 'View' })
     await pickOption(user, {
       from: { panel, name: 'Group by' },
       option: 'City'
@@ -703,8 +704,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
     render(
       <ShowList data={testShows(4)} fields={showFields} defaultView={grouped} />
     )
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const panel = await screen.findByRole('dialog', { name: 'View' })
     expect(
       within(panel).getByRole('combobox', { name: 'Group by' })
     ).toBeVisible()
@@ -725,7 +726,7 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
     )
     // Cancelled shows Brisbane (Middle Kids) before Sydney (Julia Jacklin),
     // the reverse of the rows' order.
-    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(user)
     const box = (name: string) => screen.getByRole('checkbox', { name })
     await user.click(box('Select Alex Lahey 1'))
     await user.keyboard('{Shift>}')
@@ -755,7 +756,7 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
     ])
   })
 
-  it('groups from Configure, keeps the row fields, and restores from the URL', async () => {
+  it('groups from View, keeps the row fields, and restores from the URL', async () => {
     const user = userEvent.setup()
     const onViewChange = vi.fn()
     const props = { data: testShows(4), fields: showFields }
@@ -767,8 +768,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
       />
     )
     expect(document.querySelector('[data-slot="list-group"]')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const panel = await screen.findByRole('dialog', { name: 'View' })
     await pickOption(user, {
       from: { panel, name: 'Group by' },
       option: 'Status'
@@ -813,8 +814,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
       />
     )
     expect(groupsShown()).toHaveLength(3)
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const panel = await screen.findByRole('dialog', { name: 'View' })
     await pickOption(user, {
       from: { panel, name: 'Group by' },
       option: 'None'
@@ -831,8 +832,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
         fields={showFields.filter(({ key }) => key !== 'status')}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const panel = await screen.findByRole('dialog', { name: 'View' })
     await within(panel).findAllByRole('button', { name: /^Show / })
     expect(
       within(panel).queryByRole('combobox', { name: 'Group by' })
@@ -853,8 +854,8 @@ describe('listLayout grouped in a browser', { timeout: 30_000 }, () => {
     )
     await expect.poll(() => rows().length).toBeGreaterThan(0)
     expect(groupsShown()).toHaveLength(0)
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
-    const panel = await screen.findByRole('dialog', { name: 'Configure list' })
+    await user.click(screen.getByRole('button', { name: 'View' }))
+    const panel = await screen.findByRole('dialog', { name: 'View' })
     await within(panel).findAllByRole('button', { name: /^Show / })
     expect(
       within(panel).queryByRole('combobox', { name: 'Group by' })

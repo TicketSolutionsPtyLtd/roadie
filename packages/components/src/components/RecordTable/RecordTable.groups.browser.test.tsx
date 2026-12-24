@@ -28,6 +28,7 @@ import {
   type TestShow,
   groupedShowFields,
   showFields,
+  startSelecting,
   testShows
 } from '../Records/testUtils'
 import type { UseRecordsOptions } from '../Records/useRecords'
@@ -500,8 +501,7 @@ describe('tableLayout grouped in a browser', { timeout: 30_000 }, () => {
             />
           </div>
         )
-        if (select && width < 640)
-          await user.click(screen.getByRole('button', { name: 'Select' }))
+        if (select && width < 640) await startSelecting(user)
         await frame()
         const title = screen.getByRole('heading', {
           level: 2,
@@ -511,7 +511,7 @@ describe('tableLayout grouped in a browser', { timeout: 30_000 }, () => {
         expect(Math.abs(textLeft(title) - textLeft(rowTitle))).toBeLessThan(1)
       })
 
-  it('groups from Configure, keeping the columns, and ungroups from None', async () => {
+  it('groups from View, keeping the columns, and ungroups from None', async () => {
     const user = userEvent.setup()
     const onViewChange = vi.fn()
     render(
@@ -525,9 +525,9 @@ describe('tableLayout grouped in a browser', { timeout: 30_000 }, () => {
       />
     )
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Configure table' }))
+    await user.click(screen.getByRole('button', { name: 'View' }))
     const panel = await screen.findByRole('dialog', {
-      name: 'Configure table'
+      name: 'View'
     })
     await pickOption(user, {
       from: { panel, name: 'Group by' },
@@ -574,9 +574,9 @@ describe('tableLayout grouped in a browser', { timeout: 30_000 }, () => {
       )
       .toBeGreaterThan(0)
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Configure table' }))
+    await user.click(screen.getByRole('button', { name: 'View' }))
     const panel = await screen.findByRole('dialog', {
-      name: 'Configure table'
+      name: 'View'
     })
     await within(panel).findAllByRole('button', { name: /^Show / })
     expect(

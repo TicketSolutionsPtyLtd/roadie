@@ -60,8 +60,8 @@ const lastLayout = (onViewChange: ReturnType<typeof vi.fn>) =>
   (onViewChange.mock.lastCall![0] as RecordView).layout
 
 const configure = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getByRole('button', { name: 'Configure board' }))
-  return screen.findByRole('dialog', { name: 'Configure board' })
+  await user.click(screen.getByRole('button', { name: 'View' }))
+  return screen.findByRole('dialog', { name: 'View' })
 }
 const combobox = (panel: HTMLElement, name: string) =>
   within(panel).findByRole('combobox', { name }, { timeout: 5000 })

@@ -7,6 +7,7 @@ import {
   ShowRecords,
   type TestShow,
   showFields,
+  startSelecting,
   testShows
 } from '../Records/testUtils'
 
@@ -27,8 +28,8 @@ const grid = {
 } as const
 
 async function openOptions(user = userEvent.setup()) {
-  await user.click(screen.getByRole('button', { name: 'Configure grid' }))
-  const panel = await screen.findByRole('dialog', { name: 'Configure grid' })
+  await user.click(screen.getByRole('button', { name: 'View' }))
+  const panel = await screen.findByRole('dialog', { name: 'View' })
   // The grid's fields load on first open.
   await within(panel).findByRole(
     'region',
@@ -204,7 +205,7 @@ describe('RecordGrid', { timeout: 15_000 }, () => {
         />
       )
       expect(screen.queryByRole('checkbox')).toBeNull()
-      await user.click(screen.getByRole('button', { name: 'Select' }))
+      await startSelecting(user)
       // Select mode steps the links aside, so a tap selects.
       expect(screen.queryByRole('link')).toBeNull()
       await user.click(

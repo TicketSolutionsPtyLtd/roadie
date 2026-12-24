@@ -12,7 +12,12 @@ import { recordFields } from '@oztix/roadie-core/records'
 
 import { RecordTable, tableColumns } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
-import { type TestShow, showFields, testShows } from '../Records/testUtils'
+import {
+  type TestShow,
+  showFields,
+  startSelecting,
+  testShows
+} from '../Records/testUtils'
 
 let removeStylesheet = () => {}
 beforeAll(async () => {
@@ -221,7 +226,7 @@ describe('RecordTable narrow image columns by role in a browser', () => {
         bulkActions={[{ label: 'Export', onAction: () => {} }]}
       />
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(userEvent)
     const [, , pictured] = screen.getAllByRole('row')
     const checkbox = within(pictured!).getByRole('checkbox')
     expect(checkbox).toBeVisible()

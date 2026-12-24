@@ -18,7 +18,10 @@ import { Drawer } from '../Drawer'
 import { Field } from '../Field'
 import { attempt } from './RecordsConfirm'
 
-export type ViewDialog = 'save-as' | 'rename' | 'delete'
+/** Where focus goes as a dialog closes: a ref, or a function read then. */
+type FinalFocus = RefObject<HTMLElement | null> | (() => HTMLElement | null)
+
+export type ViewDialog = 'save-as' | 'rename' | 'duplicate' | 'delete'
 
 const COPY = {
   'save-as': {
@@ -30,6 +33,11 @@ const COPY = {
     title: 'Rename view',
     submit: 'Rename',
     failed: 'The view wasn’t renamed. Try again.'
+  },
+  duplicate: {
+    title: 'Duplicate view',
+    submit: 'Duplicate',
+    failed: 'The view wasn’t duplicated. Try again.'
   },
   delete: {
     title: '',
@@ -45,7 +53,8 @@ const COPY = {
 const messageOf = (error: unknown, fallback: string) =>
   error instanceof Error && error.message ? error.message : fallback
 
-function useRun(failed: string, onDone: () => void) {
+/** Runs a handler one at a time, holding its message if it fails. */
+export function useRun(failed: string, onDone?: () => void) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const running = useRef(false)
@@ -79,7 +88,7 @@ type SurfaceProps = {
   body?: ReactNode
   actions: ReactNode
   initialFocus?: () => HTMLElement | null
-  finalFocus: RefObject<HTMLElement | null>
+  finalFocus: FinalFocus
   onClose: () => void
 }
 
@@ -158,14 +167,14 @@ function ViewSurface({
 }
 
 export type RecordsViewNameProps = {
-  kind: 'save-as' | 'rename'
+  kind: Exclude<ViewDialog, 'delete'>
   initialName: string
-  finalFocus: RefObject<HTMLElement | null>
+  finalFocus: FinalFocus
   onClose: () => void
   onSubmit: (name: string) => void | Promise<unknown>
 }
 
-/** Asks for a view's name, for Save as new view and Rename view. */
+/** Asks for a view's name, to save, rename or duplicate it. */
 export function RecordsViewName({
   kind,
   initialName,
@@ -239,7 +248,7 @@ export function RecordsViewName({
 
 export type RecordsViewDeleteProps = {
   name: string
-  finalFocus: RefObject<HTMLElement | null>
+  finalFocus: FinalFocus
   onClose: () => void
   onConfirm: () => void | Promise<unknown>
 }

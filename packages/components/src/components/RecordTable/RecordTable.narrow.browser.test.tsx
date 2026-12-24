@@ -38,7 +38,9 @@ import { useNarrow } from '../Records/narrow'
 import {
   ShowRecords,
   type TestShow,
+  actionsMenu,
   showFields,
+  startSelecting,
   testShows
 } from '../Records/testUtils'
 import type { RecordTableNarrowLayout } from './narrow'
@@ -288,7 +290,7 @@ describe('RecordTable narrow list rows in a browser', () => {
       </Boxed>
     )
     await expect.poll(() => tableRows(container).length).toBe(6)
-    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(user)
     await frame()
     for (const row of tableRows(container)) {
       // Chromium reports a width for an outline that is none.
@@ -350,7 +352,7 @@ describe('RecordTable narrow list rows in a browser', () => {
         />
       </Boxed>
     )
-    await user.click(await screen.findByRole('button', { name: 'Select' }))
+    await startSelecting(user)
     await user.click(
       screen.getByRole('checkbox', { name: 'Select Julia Jacklin 1' })
     )
@@ -509,8 +511,6 @@ const itemsOf = () => {
 }
 const inBox = (ui: ReactNode, width = 360) =>
   render(<Boxed width={width}>{ui}</Boxed>)
-const enterSelect = (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(screen.getByRole('button', { name: 'Select' }))
 const statusText = () =>
   document.querySelector('[data-slot="records-status"]')!.textContent
 const scroller = () =>
@@ -669,17 +669,17 @@ describe('RecordTable narrow list rows by role in a browser', () => {
 describe('RecordTable Select mode in a browser', () => {
   it('offers Select only when narrow and selectable', () => {
     const { unmount } = inBox(<RecordTable {...selectSix} />)
-    expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument()
+    expect(actionsMenu()).toBeInTheDocument()
     unmount()
     inBox(<RecordTable {...six} />)
-    expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
+    expect(actionsMenu()).toBeNull()
   })
 
   it('shows checkboxes, Select all and Done once entered', async () => {
     const user = userEvent.setup()
     inBox(<RecordTable {...selectSix} />)
     expect(within(listOf()).queryAllByRole('checkbox')).toHaveLength(0)
-    await enterSelect(user)
+    await startSelecting(user)
     expect(within(listOf()).getAllByRole('checkbox')).toHaveLength(6)
     const bar = screen.getByRole('group', { name: 'Select mode' })
     expect(
@@ -693,7 +693,7 @@ describe('RecordTable Select mode in a browser', () => {
   it('fades and presses Done like Select all, as one row of buttons', async () => {
     const user = userEvent.setup()
     inBox(<RecordTable {...selectSix} />)
-    await enterSelect(user)
+    await startSelecting(user)
     const bar = screen.getByRole('group', { name: 'Select mode' })
     const transition = (name: string) =>
       getComputedStyle(within(bar).getByRole('button', { name }))
@@ -713,7 +713,7 @@ describe('RecordTable Select mode in a browser', () => {
         defaultPosition={{ pageSize: 10 }}
       />
     )
-    await enterSelect(user)
+    await startSelecting(user)
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     expect(
       within(listOf()).getByRole('toolbar', { name: 'Bulk actions' })
@@ -730,7 +730,7 @@ describe('RecordTable Select mode in a browser', () => {
       <RecordTable {...selectSix} getRowHref={(row) => `/shows/${row.id}`} />
     )
     expect(within(listOf()).getAllByRole('link')).toHaveLength(6)
-    await enterSelect(user)
+    await startSelecting(user)
     expect(within(listOf()).queryAllByRole('link')).toHaveLength(0)
     const box = within(listOf()).getByRole('checkbox', {
       name: 'Select Ocean Alley 1'
@@ -749,7 +749,7 @@ describe('RecordTable Select mode in a browser', () => {
         getRowHref={(row) => `/shows/${row.id}`}
       />
     )
-    await enterSelect(user)
+    await startSelecting(user)
     expect(within(listOf()).queryAllByRole('link')).toHaveLength(0)
     const box = within(listOf()).getByRole('checkbox', {
       name: 'Select Ocean Alley 1'
@@ -769,7 +769,7 @@ describe('RecordTable Select mode in a browser', () => {
         rowActions={() => <Menu.Item>Edit</Menu.Item>}
       />
     )
-    await enterSelect(user)
+    await startSelecting(user)
     await user.click(
       within(listOf()).getByRole('button', {
         name: 'More actions for Ocean Alley 1'
@@ -793,7 +793,7 @@ describe('RecordTable Select mode in a browser', () => {
   ])('leaves and clears the selection with %s', async (_, leave) => {
     const user = userEvent.setup()
     inBox(<RecordTable {...selectSix} />)
-    await enterSelect(user)
+    await startSelecting(user)
     await user.click(
       within(listOf()).getByRole('checkbox', { name: 'Select Ocean Alley 1' })
     )
@@ -801,13 +801,13 @@ describe('RecordTable Select mode in a browser', () => {
     await leave(user)
     expect(within(listOf()).queryAllByRole('checkbox')).toHaveLength(0)
     expect(statusText()).not.toContain('selected')
-    expect(screen.getByRole('button', { name: 'Select' })).toHaveFocus()
+    expect(actionsMenu()).toHaveFocus()
   })
 
   it('offers Select outside the toolbar when composed', async () => {
     const user = userEvent.setup()
     inBox(<Composed columns={statusColumns} select />)
-    await enterSelect(user)
+    await user.click(screen.getByRole('button', { name: 'Select' }))
     expect(within(listOf()).getAllByRole('checkbox')).toHaveLength(6)
   })
 
@@ -898,7 +898,7 @@ describe('RecordTable Select mode in a browser', () => {
   it('keeps the selection when Select mode goes wide', async () => {
     const user = userEvent.setup()
     const { container } = inBox(<RecordTable {...selectSix} />)
-    await enterSelect(user)
+    await startSelecting(user)
     await user.click(
       within(listOf()).getByRole('checkbox', { name: 'Select Ocean Alley 1' })
     )

@@ -261,9 +261,9 @@ describe('calendarLayout in a browser', { timeout: 30_000 }, () => {
       )
     }
     render(<Switching />)
-    await user.click(screen.getByRole('button', { name: 'Configure table' }))
+    await user.click(screen.getByRole('button', { name: 'View' }))
     const panel = await screen.findByRole('dialog', {
-      name: 'Configure table'
+      name: 'View'
     })
     await user.click(within(panel).getByRole('button', { name: 'Calendar' }))
     expect(chips('2026-11-13')).toEqual(['Festival of Kazoos'])

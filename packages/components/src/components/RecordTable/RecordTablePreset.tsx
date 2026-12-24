@@ -8,7 +8,7 @@ import {
   Records,
   type RecordsAction,
   type RecordsBulkAction,
-  type RecordsViewActionsProps
+  type RecordsHeaderProps
 } from '../Records'
 import type { GroupHeadingLevel } from '../Records/RecordGroupSection'
 import { type UseRecordsOptions, useRecords } from '../Records/useRecords'
@@ -32,8 +32,8 @@ export type RecordTableProps<Row extends object> = UseRecordsOptions<Row> & {
   bulkActions?: readonly RecordsBulkAction[]
   /** Act on everything the search and filters match, with nothing selected, such as an export. Shown at the end of the toolbar. */
   actions?: readonly RecordsAction<Row>[]
-  /** Shows the open view's name, marked once it differs from `baseline`, with a menu to save, save as, rename, reset or delete it. The app keeps the views. */
-  viewActions?: RecordsViewActionsProps
+  /** Handlers for saved views: a strip saves or resets changes to the `baseline`, and the View drawer renames, duplicates, sets as default or deletes it. The app keeps the views. */
+  viewActions?: RecordsHeaderProps['viewActions']
   /**
    * How the table shows its records under 40rem. Defaults to cards when a column is a `detail`, else list rows.
    * @deprecated Cards leave RecordTable at the next major; for cards, use `RecordGrid`.

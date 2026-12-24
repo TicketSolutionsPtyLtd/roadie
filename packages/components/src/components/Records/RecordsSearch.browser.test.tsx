@@ -79,9 +79,9 @@ describe('Records.Search in a browser', TIMEOUT, () => {
     render(<Shows defaultView={manyFilters} />)
     const field = searchField()
     expect(box(field).height).toBeGreaterThan(40)
-    const configure = screen.getByRole('button', { name: 'Configure table' })
-    expect(box(configure).top).toBe(box(field).top)
-    expect(box(configure).height).toBe(40)
+    const view = screen.getByRole('button', { name: 'View' })
+    expect(box(view).top).toBe(box(field).top)
+    expect(box(view).height).toBe(40)
   })
 
   it('edits an option chip in the list on a phone', async () => {

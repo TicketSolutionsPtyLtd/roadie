@@ -22,7 +22,7 @@ import { tableLayout } from '../RecordTable'
 import { ALL, wideColumns } from '../RecordTable/testUtils'
 import { Records } from './index'
 import type { AnyRecordLayout } from './layouts'
-import { ShowRecords, testShows } from './testUtils'
+import { ShowRecords, startSelecting, testShows } from './testUtils'
 
 let removeStylesheet = () => {}
 beforeAll(async () => {
@@ -89,8 +89,7 @@ const pickFromMenu = (item: string) =>
   pickMenuItem(userEvent, { from: countMenu(), item })
 
 async function selectThenHide(selectMode: boolean) {
-  if (selectMode)
-    await userEvent.click(screen.getByRole('button', { name: 'Select' }))
+  if (selectMode) await startSelecting(userEvent)
   await userEvent.click(box('Ocean Alley 1'))
   const search = screen.getByRole('combobox', { name: 'Search and filter' })
   await userEvent.type(search, 'Julia')

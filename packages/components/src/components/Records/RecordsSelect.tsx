@@ -1,6 +1,6 @@
 'use client'
 
-import { use, useLayoutEffect, useRef } from 'react'
+import { type RefObject, use, useLayoutEffect, useRef } from 'react'
 
 import { cn } from '@oztix/roadie-core/utils'
 
@@ -48,9 +48,22 @@ export function RecordsSelect({ className }: RecordsSelectProps) {
 }
 RecordsSelect.displayName = 'Records.Select'
 
-function SelectControls({ className }: RecordsSelectProps) {
+/** Whether the shown layout selects through Select mode: at any width, only under 40rem of the header, or not. */
+export function useSelectMode(): 'always' | 'narrow' | null {
+  const { selectMode, layouts } = useRecordsLayoutValue()
+  const { selectable, alwaysSelecting, view } = useRecordsData()
+  if (!selectable || alwaysSelecting) return null
+  if (selectMode) return 'always'
+  return selectModeApplies(layouts, view, false) ? 'narrow' : null
+}
+
+export function SelectControls({
+  className,
+  toggleRef: givenRef
+}: RecordsSelectProps & { toggleRef?: RefObject<HTMLButtonElement | null> }) {
   const { records, selectMode, setSelectControls } = useRecordsContext()
-  const toggleRef = useRef<HTMLButtonElement>(null)
+  const ownRef = useRef<HTMLButtonElement>(null)
+  const toggleRef = givenRef ?? ownRef
   const survivor = useSurvivor('selection')
   const leaveSelect = useLeaveSelectOnEscape()
   const selecting = isSelecting(records, true)

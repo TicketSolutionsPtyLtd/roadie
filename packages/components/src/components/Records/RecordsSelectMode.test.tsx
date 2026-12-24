@@ -62,7 +62,9 @@ function Shows({
   })
   return (
     <Records.Root records={records} layouts={layouts}>
-      <Records.Header />
+      <Records.Header>
+        <Records.Select />
+      </Records.Header>
       <Records.Content />
       <Records.BulkActions actions={actions} />
       <Records.Status />
@@ -73,8 +75,8 @@ function Shows({
 const toggle = () => screen.getByRole('button', { name: /^(Select|Done)$/ })
 const floating = () => screen.queryByRole('group', { name: 'Bulk actions' })
 
-describe('Records Select mode', () => {
-  it('offers Select in the toolbar for a layout without checkboxes', async () => {
+describe('Records.Select', () => {
+  it('shows for a layout without checkboxes', async () => {
     const user = userEvent.setup()
     render(<Shows />)
     expect(toggle()).toHaveTextContent('Select')

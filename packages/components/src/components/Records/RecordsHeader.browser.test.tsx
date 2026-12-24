@@ -86,7 +86,7 @@ const slot = (name: string) =>
   document.querySelector<HTMLElement>(`[data-slot="${name}"]`)!
 const box = (element: Element) => element.getBoundingClientRect()
 const searchField = () => slot('query-field')
-const configure = () => screen.getByRole('button', { name: 'Configure table' })
+const viewButton = () => screen.getByRole('button', { name: 'View' })
 
 async function renderAt(
   width: number,
@@ -159,9 +159,11 @@ describe.each([390, 360, 280, 1280])(
       expect(box(searchField()).height).toBe(40)
     })
 
-    it('keeps Configure on the search’s row', TIMEOUT, async () => {
+    it('keeps View on the search’s row', TIMEOUT, async () => {
       await renderAt(width, oneChip)
-      await expect.poll(() => box(configure()).top).toBe(box(searchField()).top)
+      await expect
+        .poll(() => box(viewButton()).top)
+        .toBe(box(searchField()).top)
     })
   }
 )
@@ -184,16 +186,16 @@ describe('Records.Header’s focused search', () => {
     TIMEOUT,
     async () => {
       await renderAt(390, oneChip)
-      await expect.poll(() => configure()).toBeTruthy()
+      await expect.poll(() => viewButton()).toBeTruthy()
       const resting = box(searchField()).width
       expect(resting).toBeLessThan(toolbarRoom() - 40)
       searchInput().focus()
       await expect
-        .poll(() => screen.queryByRole('button', { name: 'Configure table' }))
+        .poll(() => screen.queryByRole('button', { name: 'View' }))
         .toBeNull()
       expect(Math.abs(box(searchField()).width - toolbarRoom())).toBeLessThan(1)
       searchInput().blur()
-      await expect.poll(() => configure()).toBeTruthy()
+      await expect.poll(() => viewButton()).toBeTruthy()
       expect(box(searchField()).width).toBe(resting)
     }
   )
@@ -205,7 +207,7 @@ describe('Records.Header’s focused search', () => {
       await renderAt(390, oneChip)
       await userEvent.click(searchInput())
       await expect
-        .poll(() => screen.queryByRole('button', { name: 'Configure table' }))
+        .poll(() => screen.queryByRole('button', { name: 'View' }))
         .toBeNull()
       const search = slot('records-search')
       for (
@@ -258,7 +260,7 @@ describe('Records.Header’s focused search', () => {
     searchInput().focus()
     await expect.poll(() => document.activeElement).toBe(searchInput())
     await nudgeFrames()
-    expect(configure()).toBeVisible()
+    expect(viewButton()).toBeVisible()
     expect(box(searchField()).width).toBe(resting)
   })
 })

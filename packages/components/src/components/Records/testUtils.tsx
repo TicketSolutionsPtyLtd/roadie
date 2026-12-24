@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { screen, waitFor } from '@testing-library/react'
+
 import { recordFields } from '@oztix/roadie-core/records'
 
 import { Records, useRecords } from '.'
@@ -123,4 +125,23 @@ export function ShowRecords({
       {typeof children === 'function' ? children(records) : children}
     </Wrapper>
   )
+}
+
+/** The standard header's menu, which holds Select where the layout selects through Select mode. */
+export const actionsMenu = () =>
+  screen.queryByRole('button', { name: 'More actions' })
+
+type Press = (element: Element) => Promise<unknown>
+
+/** Starts Select mode from the standard header, with a user's click or a press of the test's own, such as a tap. */
+export async function startSelecting(user: { click: Press } | Press) {
+  const press: Press =
+    typeof user === 'function' ? user : (element) => user.click(element)
+  await press(actionsMenu()!)
+  await press(await screen.findByRole('menuitem', { name: 'Select' }))
+  // The menu hands focus to Done as it closes.
+  await waitFor(() => {
+    const done = screen.getByRole('button', { name: 'Done' })
+    if (document.activeElement !== done) throw new Error('Done has no focus')
+  })
 }

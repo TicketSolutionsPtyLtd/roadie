@@ -87,11 +87,11 @@ function Harness({
 
 const cards = () =>
   document.querySelectorAll('[data-slot="record-grid-card"]').length
-const configure = () => screen.getByRole('button', { name: /^Configure/ })
+const configure = () => screen.getByRole('button', { name: 'View' })
 
 async function openOptions(user = userEvent.setup()) {
   await user.click(configure())
-  const panel = await screen.findByRole('dialog', { name: /^Configure/ })
+  const panel = await screen.findByRole('dialog', { name: 'View' })
   return { user, panel }
 }
 
@@ -143,7 +143,8 @@ describe('Layout switcher', { timeout: 15_000 }, () => {
       within(panel)
         .getAllByRole('heading')
         .map((heading) => heading.textContent)
-        .slice(0, 2)
+        // After the drawer's own title.
+        .slice(1, 3)
     ).toEqual(['Layout', 'Sort'])
     const group = layoutGroup(panel)
     expect(
@@ -179,9 +180,7 @@ describe('Layout switcher', { timeout: 15_000 }, () => {
     expect(within(panel).queryByRole('region', { name: 'Columns' })).toBeNull()
     await user.keyboard('{Escape}')
     await waitFor(() =>
-      expect(
-        screen.getByRole('button', { name: 'Configure grid' })
-      ).toHaveFocus()
+      expect(screen.getByRole('button', { name: 'View' })).toHaveFocus()
     )
   })
 
@@ -215,12 +214,10 @@ describe('Layout switcher', { timeout: 15_000 }, () => {
       />
     )
     expect(
-      screen.getByRole('button', { name: /^View: Cards, unsaved changes/ })
+      screen.getByRole('group', { name: 'Unsaved changes' })
     ).toBeInTheDocument()
     await switchTo('Grid', user)
-    expect(
-      screen.getByRole('button', { name: /^View: Cards$/ })
-    ).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Unsaved changes' })).toBeNull()
     const first = document.querySelector('[data-slot="record-grid-card"]')!
     expect(
       [...first.querySelectorAll('dt')].map((dt) => dt.textContent)
@@ -326,9 +323,7 @@ describe('Layout switcher', { timeout: 15_000 }, () => {
     })
     render(<Harness initialView={read.view} />)
     expect(cards()).toBe(6)
-    expect(
-      screen.getByRole('button', { name: 'Configure grid' })
-    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'View' })).toBeInTheDocument()
   })
 
   it('keeps the selection across a switch, selecting through Select mode in the grid', async () => {

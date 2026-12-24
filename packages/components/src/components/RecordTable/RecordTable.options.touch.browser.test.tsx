@@ -82,8 +82,8 @@ async function openDrawer() {
       columns={columns}
     />
   )
-  await tapOn(screen.getByRole('button', { name: 'Configure table' }))
-  const drawer = await screen.findByRole('dialog', { name: 'Configure table' })
+  await tapOn(screen.getByRole('button', { name: 'View' }))
+  const drawer = await screen.findByRole('dialog', { name: 'View' })
   await within(drawer).findByRole(
     'region',
     { name: 'Columns' },
@@ -93,7 +93,7 @@ async function openDrawer() {
   return drawer
 }
 
-describe('Records.Options tapped on a phone', TIMEOUT, () => {
+describe('RecordTable’s View drawer tapped on a phone', TIMEOUT, () => {
   it('moves a column from the Move menu', async () => {
     await openDrawer()
     await tapOn(handle('Starts'))
@@ -107,9 +107,7 @@ describe('Records.Options tapped on a phone', TIMEOUT, () => {
     await expect
       .poll(headers)
       .toEqual(['Show', 'Starts', 'City', 'Sold', 'Gross', 'Status'])
-    expect(
-      screen.getByRole('dialog', { name: 'Configure table' })
-    ).toBeVisible()
+    expect(screen.getByRole('dialog', { name: 'View' })).toBeVisible()
   })
 
   it('hides a column with its eye', async () => {
@@ -136,9 +134,7 @@ describe('Records.Options tapped on a phone', TIMEOUT, () => {
       // The swipe returns once the browser has handled its lift.
       await commands.swipe(from, { x: from.x, y: from.y - 160 })
       await expect.poll(() => body.scrollTop).toBeGreaterThan(0)
-      expect(
-        screen.getByRole('dialog', { name: 'Configure table' })
-      ).toBeVisible()
+      expect(screen.getByRole('dialog', { name: 'View' })).toBeVisible()
     } finally {
       await page.viewport(390, 844)
     }

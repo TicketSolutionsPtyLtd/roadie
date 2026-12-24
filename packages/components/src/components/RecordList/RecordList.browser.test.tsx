@@ -17,7 +17,7 @@ import {
 
 import { RecordList } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
-import { showFields, testShows } from '../Records/testUtils'
+import { showFields, startSelecting, testShows } from '../Records/testUtils'
 
 let removeStylesheet = () => {}
 beforeAll(async () => {
@@ -67,7 +67,7 @@ describe('RecordList in a browser', { timeout: 30_000 }, () => {
         row={row}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Configure list' }))
+    await user.click(screen.getByRole('button', { name: 'View' }))
     const fields = await screen.findByRole(
       'region',
       { name: 'Row fields' },
@@ -93,7 +93,7 @@ describe('RecordList in a browser', { timeout: 30_000 }, () => {
         row={row}
       />
     )
-    await user.click(screen.getByRole('button', { name: 'Select' }))
+    await startSelecting(user)
     const checkbox = screen.getByRole('checkbox', {
       name: 'Select Ball Park Music 1'
     })

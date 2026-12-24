@@ -58,7 +58,7 @@ render(
 
 ### Layouts
 
-`RecordCalendar` is `Records` with only the calendar. Give `Records` a `calendarLayout` beside the table instead, and people switch between them from Configure. A saved view holds `{ type: 'calendar', dateField }`, so a view can place its records by another date field. Switching to the calendar uses the layout's own `dateField` until a view picks one.
+`RecordCalendar` is `Records` with only the calendar. Give `Records` a `calendarLayout` beside the table instead, and people switch between them in the View drawer. A saved view holds `{ type: 'calendar', dateField }`, so a view can place its records by another date field. Switching to the calendar uses the layout's own `dateField` until a view picks one.
 
 ```tsx
 const layouts = [

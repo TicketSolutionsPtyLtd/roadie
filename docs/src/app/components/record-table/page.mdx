@@ -159,7 +159,7 @@ function Shows() {
 }
 ```
 
-`Records.Header` holds the standard controls: the search and filter field, `Records.Select` for Select mode on narrow rows, with `viewActions` the [saved view's actions](#saved-views) as `Records.ViewActions`, the Configure button, and with `actions`, the table actions as `Records.Actions` at the end. `searchLabel` names the search when its placeholder doesn't. Pass children to replace them, such as a `Records.Search` with your own placeholder or `aria-label` beside other controls. Keep a table's search with its table, in its header, never in `Pane.Search`.
+`Records.Header` holds the standard controls: the search and filter field, the View button, and an actions menu, on one row at every width. The menu holds Select where rows select through Select mode, and with `actions`, the table actions. With `viewActions`, a strip under the row saves or resets changes to a [saved view](#saved-views), and the View drawer manages it. `searchLabel` names the search when its placeholder doesn't. Pass children to replace them, such as a `Records.Search` with your own placeholder or `aria-label` beside other controls. Keep a table's search with its table, in its header, never in `Pane.Search`.
 
 In a header under 40rem, the search takes the whole row while it has focus. The other controls hide from sight and screen readers, and come back once focus leaves the search. Tab out of the search shows them first, so it lands on the next one.
 
@@ -664,7 +664,7 @@ render(<Controlled />)
 
 ### Options
 
-The standard header's Configure button sits after the search and before any table actions, so their More actions menu stays last. It opens a popover below the button, lined up with its end, or a bottom drawer on a phone, and every change applies at once.
+The standard header's View button sits after the search and before any table actions, so their More actions menu stays last. It opens a bottom drawer, and every change applies at once.
 
 - **Sort** lists each level the view sorts by: a field, then its direction in the field's own terms, such as A to Z, Low to high, or Earliest first. Add sort starts with the first sortable field, its natural way, and Add another sort breaks ties with a field not sorted yet. A header click still sorts by that column alone. A level on a field that doesn't sort isn't listed, and changes here leave it in the view. A level that repeats a field sorts nothing, so changes here drop it.
 - **Columns** lists the table's columns in their order. Drag a handle to move a column, or click it, or press Enter on it, for a Move menu. The eye beside each column shows or hides it, and a hidden column stays in the list, dimmed, in its place. Pinned columns always come first and always show, so the list names them rather than offering them. The last shown column can't be hidden.
@@ -723,11 +723,11 @@ function Configured() {
 render(<Configured />)
 ```
 
-The button and panel are named "Configure table" for the table. A layout adds its own settings under the sort with a `Settings` component in its definition, as `tableLayout` does for the columns. A lazy one can carry a `preload` function, which is called once the page is idle or the button is reached. One with nothing to set for some records can carry an `applies` function, which gets the layout's `config`, the records' `fields`, and whether they load by `range`. When it returns false, the settings are left out and never preload.
+A layout adds its own settings under the sort with a `Settings` component in its definition, as `tableLayout` does for the columns. A lazy one can carry a `preload` function, which is called once the page is idle or the button is reached. One with nothing to set for some records can carry an `applies` function, which gets the layout's `config`, the records' `fields`, and whether they load by `range`. When it returns false, the settings are left out and never preload.
 
 #### View drawer
 
-In your own header, put `Records.View` after the search and any `Records.ViewActions`, and before `Records.Actions`. It's an icon button, named View with a tooltip, that opens the same settings in a bottom drawer at every size: the Layout switcher when there's more than one layout, the sort, and the shown layout's own settings, such as the table's columns or the grid's card fields. Every change applies at once, and the button shows only when there's something to set. `label` renames the button, its tooltip, and the drawer.
+The standard header has `Records.View`. In your own header, put it after the search and before `Records.Actions`. It's an icon button, named View with a tooltip, that opens a bottom drawer at every size: the Layout switcher when there's more than one layout, the sort, and the shown layout's own settings, such as the table's columns or the grid's card fields. Every change applies at once, and the button shows only when there's something to set. `label` renames the button, its tooltip, and the drawer.
 
 ```tsx-live-noinline
 const field = recordFields()
@@ -773,11 +773,11 @@ function Viewed() {
 render(<Viewed />)
 ```
 
-`Records.Options` is deprecated: it still works as the standard header's Configure button, warns once in development, and goes in a major release. Use `Records.View` in its place.
+`Records.Options` is deprecated: it still works as a Configure button with its own popover, warns once in development, and goes in a major release. Use `Records.View` in its place.
 
 #### Layouts
 
-Give `Records` more than one layout, such as the table and a grid of cards, and Configure shows a Layout switcher above the sort that writes the view's `layout`. The button and panel follow the layout: "Configure grid" lists the card's fields. See [Layouts on RecordGrid](/components/record-grid#layouts) for an example.
+Give `Records` more than one layout, such as the table and a grid of cards, and the View drawer shows a Layout switcher above the sort that writes the view's `layout`. Its settings follow the layout: the grid's list the card's fields. See [Layouts on RecordGrid](/components/record-grid#layouts) for an example.
 
 ### Saved views
 
@@ -785,17 +785,41 @@ A saved view is a view with a name that people come back to. Apps ship preset vi
 
 Pass the saved view the screen opened as `baseline`. `modified` says whether the view now shows something else, by `equalRecordViews`, which ignores the id, the name, spacing in the search, and the order of chips. `resetView` goes back to the baseline from the first page. The page's `scope` is never part of a view, so it never makes one read as modified.
 
-`viewActions` on `RecordTable` or `Records.Header` takes the handlers below as one object, the props of `Records.ViewActions`, unlike the arrays `actions` and `bulkActions` take. It shows the baseline's name after the search and Select, before Configure, with a dot once the view is modified and a tooltip with the whole name. In your own header, put `Records.ViewActions` in the same place. Its menu offers what your handlers allow:
+`viewActions` on `RecordTable` or `Records.Header` takes the handlers below as one object, unlike the arrays `actions` and `bulkActions` take.
 
-- **Save view** calls `onSave` with the view under the baseline's id and name. It shows while the view is modified.
-- **Reset view** goes back to the baseline. It shows while the view is modified, and needs no handler.
-- **Save as new view** asks for a name, then calls `onSaveAs` with the view, that name, and no id, for your app to assign one.
-- **Rename view** asks for a new name, then calls `onRename` with the baseline under it. Unsaved changes stay unsaved.
-- **Delete view** asks first, then calls `onDelete` with the baseline. Open another view once it resolves.
+A strip under the header shows only while the view is modified:
 
-Leave out the handlers a view doesn't allow. A preset takes `onSaveAs` alone, so people can start their own view from it but can't change it for everyone. With no baseline, the button reads Unsaved view and offers Save as new view, and a baseline with no name reads Untitled view. A baseline with nothing to offer still shows its name, in a button that opens nothing, so focus stays put after a reset. With neither a baseline nor `onSaveAs`, it renders nothing.
+- **Save** calls `onSave` with the view under the baseline's id and name.
+- **Save as new** asks for a name, then calls `onSaveAs` with the view, that name, and no id, for your app to assign one.
+- **Reset** goes back to the baseline, and needs no handler.
 
-Names are asked for in a dialog, or a bottom drawer on a phone, and Delete view asks in an alert dialog on every screen. A handler can return a promise, and the button or the dialog's action stays busy until it settles. Reject to say it failed. The dialog stays open and shows the error's message, so reject with one people can read, such as "You already have a view called Perth". Without a message it says plainly that the view wasn't saved, renamed, or deleted. While a handler runs, the dialog stays open. A failed Save view goes to `reportError`, so show your own toast too.
+The View drawer ends in a section to manage the open view:
+
+- **Rename** asks for a new name, then calls `onRename` with the baseline under it. Unsaved changes stay unsaved.
+- **Duplicate** asks for a name, starting from the view's name and "copy", then calls `onDuplicate` with the baseline under it and no id. Open the new view once it's saved.
+- **Set as default** calls `onSetDefault` with the baseline. Your app decides who it's the default for. Leave the handler out while the view already is the default.
+- **Delete** asks first, then calls `onDelete` with the baseline. Open another view once it resolves.
+
+Leave out the handlers a view doesn't allow. A preset takes `onSaveAs` and `onDuplicate`, so people can start their own view from it but can't change it for everyone. With no baseline there are no changes to save, so the drawer offers Save as new instead. A baseline with no name reads Untitled view. The header doesn't show the open view's name, so title the page or pane with it.
+
+Names are asked for in a dialog, or a bottom drawer on a phone, and Delete asks in an alert dialog on every screen. A handler can return a promise, and its control stays busy until it settles. Reject to say it failed: the strip, the section, or the dialog shows the error's message, so reject with one people can read, such as "You already have a view called Perth". Without a message it says plainly what didn't happen. The drawer closes once a view is duplicated or deleted.
+
+In your own header, put `Records.ViewChanges` last with `onSave` and `onSaveAs`, and give `Records.View` the other handlers:
+
+```tsx
+<Records.Header>
+  <Records.Search className='grow' />
+  <Records.View
+    onRename={onRename}
+    onDuplicate={onDuplicate}
+    onSetDefault={onSetDefault}
+    onDelete={onDelete}
+  />
+  <Records.ViewChanges onSave={onSave} onSaveAs={onSaveAs} />
+</Records.Header>
+```
+
+`Records.ViewActions` is deprecated: its menu still works, warns once in development, and goes in a major release.
 
 Keep the open view in the URL. `recordViewToSearchParams` writes its id as `view`, so a link opens the same view with the same changes. A link to a saved view as it is can carry its id alone, `?view=on-sale`, which `recordViewFromSearchParams` reads as no view, so pass that saved view as the fallback. Then find the baseline by the view's id:
 
@@ -895,7 +919,11 @@ function ViewPane({ baseline, preset, onSave, onSaveAs, onRename, onDelete }) {
         <Pane.Body>
           <Records.Header
             searchPlaceholder='Search events'
-            viewActions={preset ? { onSaveAs } : { onSave, onSaveAs, onRename, onDelete }}
+            viewActions={
+              preset
+                ? { onSaveAs, onDuplicate: onSaveAs }
+                : { onSave, onSaveAs, onDuplicate: onSaveAs, onRename, onDelete }
+            }
           />
           <Records.Content />
           <Records.Status />
@@ -1520,7 +1548,7 @@ render(
 
 ### Column priority
 
-Give columns people can do without a `priority`, so they hide as a wide table narrows, before its rows re-flow. Priority 3 hides below 64rem of the table's own width, 2 below 56rem, and 1 below 48rem, and the header and rows hide together. Pinned columns and the title never hide, so `pin` and `narrow: 'title'` win over `priority`. A column hidden by priority still shows in Configure, and search and exports still include it.
+Give columns people can do without a `priority`, so they hide as a wide table narrows, before its rows re-flow. Priority 3 hides below 64rem of the table's own width, 2 below 56rem, and 1 below 48rem, and the header and rows hide together. Pinned columns and the title never hide, so `pin` and `narrow: 'title'` win over `priority`. A column hidden by priority still shows in the View drawer, and search and exports still include it.
 
 ```tsx
 const columns = [
@@ -1674,9 +1702,9 @@ render(
 
 #### Select mode
 
-A phone has no hover and no room for a checkbox column, so narrow rows that can be selected show a Select button in the header instead. Tap it to enter Select mode: each record shows a checkbox in its leading place, a tap selects the record rather than opening it, and the header offers Select all, or Deselect all once the page is selected, and Done. Done, or Escape, leaves the mode and clears the selection. Going wide leaves the mode too but keeps the selection, and selecting from the wide table and then narrowing it enters Select mode on its own. Once records are selected, the bar in the header row shows the count, the offer to select every matching record, and the bulk actions. With several actions, their labels collapse to icons; a lone action keeps its label.
+A phone has no hover and no room for a checkbox column, so narrow rows that can be selected offer Select in the header's actions menu instead. Tap it to enter Select mode: each record shows a checkbox in its leading place, a tap selects the record rather than opening it, and the header offers Select all, or Deselect all once the page is selected, and Done. Done, or Escape, leaves the mode and clears the selection. Going wide leaves the mode too but keeps the selection, and selecting from the wide table and then narrowing it enters Select mode on its own. Once records are selected, the bar in the header row shows the count, the offer to select every matching record, and the bulk actions. With several actions, their labels collapse to icons; a lone action keeps its label.
 
-`RecordTable` places the Select button for you. When you compose the parts, put `Records.Select` beside the search; it shows only while the layout selects through Select mode. For a table inside `Records.Header`, that's under 40rem of the header, decided in CSS, so the server paints it; anywhere else it shows once the table measures itself narrow.
+The standard header puts Select in its actions menu, then shows Select all and Done in the row until Select mode ends. When you compose the parts, put `Records.Select` beside the search; it shows only while the layout selects through Select mode. For a table inside `Records.Header`, that's under 40rem of the header, decided in CSS, so the server paints it; anywhere else it shows once the table measures itself narrow.
 
 ```tsx-live-noinline
 const customers = ['Mia Tran', 'Jack Ellis', 'Ava Nguyen', 'Noah Smith', 'Isla Brown', 'Leo Wilson']
@@ -1798,10 +1826,10 @@ column.field('location', { pin: true })`}
 
 <Guideline title='Let people copy a preset, not change it'>
   <Guideline.Do
-    code={`viewActions={preset ? { onSaveAs } : { onSave, onSaveAs, onRename, onDelete }}`}
+    code={`viewActions={preset ? { onSaveAs, onDuplicate } : { onSave, onSaveAs, onDuplicate, onRename, onDelete }}`}
   >
-    Give a preset Save as new view alone. People make it their own without
-    changing the screen's starting point for everyone.
+    Give a preset Save as new and Duplicate alone. People make it their own
+    without changing the screen's starting point for everyone.
   </Guideline.Do>
   <Guideline.Dont code={`viewActions={{ onSave: savePreset, onSaveAs }}`}>
     Don't let one person save over a preset. Everyone who opens the screen
@@ -1841,7 +1869,7 @@ column.field('location', { pin: true })`}
   </Guideline.Dont>
 </Guideline>
 
-<Guideline title='Let people arrange columns in Configure'>
+<Guideline title='Let people arrange columns in View'>
   <Guideline.Do
     code={`<Records.Header searchPlaceholder='Search events' />`}
   >
@@ -1917,7 +1945,7 @@ column.field('location', { pin: true })`}
 - `Records.Status` is a live region. It announces Loading, the error, and the result count while a search or filter narrows the list.
 - When the table holds only some of its rows (a page of several, more than 100 rows, or a list loaded by range), it carries `aria-rowcount`, counting every match (up to 300,000 loading by range), the header row, and the totals row when there is one, and each row its `aria-rowindex`, so screen readers announce "row 52 of 121". Loading by range, the count is `-1` until the total is known.
 - Grouped, each group is a `rowgroup` holding a row with one cell spanning the columns, and its rows follow in a `rowgroup` of their own, as rowgroups can't nest. The group's title is an `h2` heading, with `h3` and `h4` for the second and third levels, holding a button named by the title and count, such as "On sale 4", whose `aria-expanded` says whether the group shows and whose `aria-controls` names its rows. Pass `groupHeadingLevel` to start at another level, one below the heading over the records. Content from `groupHeading` follows the heading and hides with the group. A grouped table carries no `aria-rowcount`, as its title rows aren't records. The same markup holds at every width; only deprecated cards group as a list does.
-- The Group by selects in Configure are labelled "Group by", "Then by", and "And then by". Each appears once the one before it holds a field.
+- The Group by selects in the View drawer are labelled "Group by", "Then by", and "And then by". Each appears once the one before it holds a field.
 - Loading by range, the table is `aria-busy` while a range loads, placeholders are hidden from screen readers, and a failed range is announced, such as "Couldn't load more shows". The result count is announced only once the total is known. The header checkbox is named "Select loaded rows".
 - State titles are paragraphs, not headings, since the table can't know the page's outline. Their icon tiles are hidden from screen readers.
 - The search is a combobox named "Search and filter", or by its `aria-label`. Suggestions open as you type, on a click, or with the arrows, not on Tab. While they're open, the rest of the page is hidden from screen readers, as for any combobox. Clear keeps focus in the field and keeps the page's scope. [Keys](#keys) lists what each key does.
@@ -1928,10 +1956,9 @@ column.field('location', { pin: true })`}
 - `Records.Status` also announces the selection, such as "3 selected, 24 results". It announces a search's count once typing settles, not on every keystroke, and against a server once the new count loads.
 - While records are selected, the bulk actions are a toolbar named "Bulk actions" in the header row, beside "Select page", which keeps focus as the bar replaces the column headers. The headers stay in the table for screen readers, and the toolbar sits in a last header with no cells under it. Arrow keys move between its controls. Escape clears the selection and returns focus to "Select page".
 - Each row's actions menu is named "More actions for" the record's title. Table actions past the first sit behind a button named "More actions". A running action's control stays focusable but disabled, with `aria-busy`. A confirmation is an alert dialog.
-- The view button is named "View:" and the view's name, with ", unsaved changes" once the view has changed, as its tooltip shows, and opens a menu. Save view and Reset view sit in a group named "Unsaved changes". Save as new view and Rename view open a dialog of that name with focus in its Name field, the whole name selected to rename, and an empty name says "Enter a name". Delete view asks in an alert dialog. Focus returns to the view button as each closes. While a handler runs, its control stays focusable but disabled, with `aria-busy`.
-- `Records.View` is an icon button named "View", with a tooltip that says so. The drawer it opens is a dialog named "View", with a Close button first and the same controls as Configure; Escape closes it and returns focus to the button.
-- The Configure button is named "Configure table", as is the dialog it opens. Given more than one layout, its Layout switcher is a group named "Layout" of toggle buttons, with the shown layout pressed. Its sort controls are named "Sort by", then "Then by, level 2" and so on, and for each level the field's order, such as "Sold order". Adding a level moves focus to its field, and removing one moves focus to the Remove of the level that takes its place, or of the one before it, or to Add sort. Each column's handle is named "Reorder" and the column, its eye is a toggle button named "Show" and the column, pressed while the column shows (the last shown column's is disabled and says why), and each move is announced, such as "Gross moved to position 1 of 4 columns".
-- In Select mode, a tap anywhere on a record toggles it, and the link steps aside. "Select" and "Done" are one button, which keeps focus as it switches. Select mode's controls are a group named "Select mode", and the bulk actions a toolbar named "Bulk actions" in the header row, or a group of that name where a list floats them. Escape in either leaves Select mode. When the bar goes, focus lands on Select, or on the records.
+- The strip is a group named "Unsaved changes", with Reset, Save as new, and Save. Once it goes, focus in it moves to the View button. Save as new, Rename, and Duplicate open a dialog with focus in its Name field, the whole name selected, and an empty name says "Enter a name". Delete asks in an alert dialog. Focus returns to the button that opened each, or to the View button once another view opens. While a handler runs, its control stays focusable but disabled, with `aria-busy`. A failure is an alert.
+- `Records.View` is an icon button named "View", with a tooltip that says so. The drawer it opens is a dialog named "View", with a Close button first; Escape closes it and returns focus to the button. Given more than one layout, its Layout switcher is a group named "Layout" of toggle buttons, with the shown layout pressed. Its sort controls are named "Sort by", then "Then by, level 2" and so on, and for each level the field's order, such as "Sold order". Adding a level moves focus to its field, and removing one moves focus to the Remove of the level that takes its place, or of the one before it, or to Add sort. Each column's handle is named "Reorder" and the column, its eye is a toggle button named "Show" and the column, pressed while the column shows (the last shown column's is disabled and says why), and each move is announced, such as "Gross moved to position 1 of 4 columns".
+- In Select mode, a tap anywhere on a record toggles it, and the link steps aside. In the standard header, Select in the actions menu moves focus to Done, and Done moves it back to the menu's button. With `Records.Select`, "Select" and "Done" are one button, which keeps focus as it switches. Select mode's controls are a group named "Select mode", and the bulk actions a toolbar named "Bulk actions" in the header row, or a group of that name where a list floats them. Escape in either leaves Select mode. When the bar goes, focus lands on Select, the actions menu that holds it, or the records.
 - Focus follows the record across a switch between the table and the list, onto the same record's link or first control.
 - A row with `getRowHref` holds a real link: it opens in a new tab with Cmd or Ctrl, and works with every other link convention, not just a click handler.
 

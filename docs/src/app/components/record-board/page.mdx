@@ -152,7 +152,7 @@ A view's `groupBy` wins over the layout's, so a view grouped by one field draws 
 
 ### Columns and lanes from settings
 
-People change what the columns and lanes come from in the board's settings, under Configure board, without a view built for it. Columns lists every field with options that holds one value, as a move writes the card's value, and always holds one. Lanes lists the rest, or None, and appears once there's a second such field. Each writes the view's `groupBy`, as Group by does for a table, grid or list, so a saved view keeps it and the URL holds it as `groupBy=status,slice`. Picking the lanes' field for the columns drops the lanes. A third level in the view stays while the lanes do, for the other layouts. Collapsed lanes stay collapsed for the session, so a lane field picked again comes back as it was left, and a card still saving shows where it's going under any grouping.
+People change what the columns and lanes come from in the board's settings, in the View drawer, without a view built for it. Columns lists every field with options that holds one value, as a move writes the card's value, and always holds one. Lanes lists the rest, or None, and appears once there's a second such field. Each writes the view's `groupBy`, as Group by does for a table, grid or list, so a saved view keeps it and the URL holds it as `groupBy=status,slice`. Picking the lanes' field for the columns drops the lanes. A third level in the view stays while the lanes do, for the other layouts. Collapsed lanes stay collapsed for the session, so a lane field picked again comes back as it was left, and a card still saving shows where it's going under any grouping.
 
 ```tsx-live-noinline-expand
 const stories = [
@@ -189,7 +189,7 @@ function Stories() {
   const [data, setData] = useState(stories)
   const [layouts] = useState(() => [
     boardLayout({
-      // By slice until someone picks other columns or lanes from Configure.
+      // By slice until someone picks other columns or lanes from View.
       groupBy: 'slice',
       title: 'story',
       onMove: (story, changes) =>

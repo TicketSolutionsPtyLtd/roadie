@@ -28,8 +28,10 @@ import { Records, type RecordsRangeResult } from '../Records'
 import {
   ShowRecords,
   type TestShow,
+  actionsMenu,
   boxStates,
   showFields,
+  startSelecting,
   stateOffCentre,
   testShows
 } from '../Records/testUtils'
@@ -377,8 +379,8 @@ describe('RecordGrid in a browser', { timeout: 30_000 }, () => {
     ).toHaveFocus()
     await user.tab()
     expect(screen.getByRole('link', { name: 'Julia Jacklin 1' })).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Select' }))
-    // Past Select all and Configure, to the first card's checkbox.
+    await startSelecting(user)
+    // Past Select all and View, to the first card's checkbox.
     for (let step = 0; step < 4; step++) {
       if (document.activeElement?.getAttribute('role') === 'checkbox') break
       await user.tab()
@@ -392,11 +394,11 @@ describe('RecordGrid in a browser', { timeout: 30_000 }, () => {
     ).toMatch(/^1\sselected/)
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('checkbox')).toBeNull()
-    // The checkbox holding focus goes; focus lands on Select.
-    expect(screen.getByRole('button', { name: 'Select' })).toHaveFocus()
+    // The checkbox holding focus goes; focus lands on the menu that holds Select.
+    expect(actionsMenu()).toHaveFocus()
   })
 
-  it('switches from the table to the grid and back from Configure', async () => {
+  it('switches from the table to the grid and back from View', async () => {
     const user = userEvent.setup()
     const column = tableColumns<TestShow>(showFields)
     function Switching() {
@@ -418,9 +420,9 @@ describe('RecordGrid in a browser', { timeout: 30_000 }, () => {
       )
     }
     const { container } = render(<Switching />)
-    await user.click(screen.getByRole('button', { name: 'Configure table' }))
+    await user.click(screen.getByRole('button', { name: 'View' }))
     const panel = await screen.findByRole('dialog', {
-      name: 'Configure table'
+      name: 'View'
     })
     const layout = within(panel).getByRole('group', { name: 'Layout' })
     const gridButton = within(layout).getByRole('button', { name: 'Grid' })
@@ -434,12 +436,15 @@ describe('RecordGrid in a browser', { timeout: 30_000 }, () => {
     const tableButton = within(layout).getByRole('button', { name: 'Table' })
     expect(tableButton).toHaveFocus()
     await user.keyboard('{Enter}')
-    expect(screen.getByRole('table', { name: 'Shows' })).toBeInTheDocument()
+    // The open drawer hides it from assistive tech.
+    expect(
+      screen.getByRole('table', { name: 'Shows', hidden: true })
+    ).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await withFrames(() =>
       expect
         .poll(() => document.activeElement?.getAttribute('aria-label'))
-        .toBe('Configure table')
+        .toBe('View')
     )
   })
 })

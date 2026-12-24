@@ -628,7 +628,9 @@ export {
   type RecordsSetSelecting,
   type RecordsTotals,
   type RecordsViewActionsProps,
-  type RecordsViewHandler
+  type RecordsViewChangesProps,
+  type RecordsViewHandler,
+  type RecordsViewHandlers
 } from './components/Records'
 export {
   boardLayout,

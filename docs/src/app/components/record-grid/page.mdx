@@ -24,7 +24,7 @@ Card parts can hold functions (`alt` and `cell`), as can fields with a `match`, 
 
 ### Default
 
-Describe the records once as fields, then name in `card` the field each part of a card shows. Search, the sort in Configure, and paging come built in. Cards are at least 16rem wide, as many columns fit as the width allows, and a phone shows one.
+Describe the records once as fields, then name in `card` the field each part of a card shows. Search, the sort in View, and paging come built in. Cards are at least 16rem wide, as many columns fit as the width allows, and a phone shows one.
 
 ```tsx-live-noinline-expand
 const venues = ['Kazoo Hollow Room', 'Antler Kettle Hall', 'Echidna Gaslight Theatre', 'Foxglove Tin Pavilion']
@@ -158,7 +158,7 @@ render(
 
 ### Layouts
 
-Give `Records` both a table and a grid, and Configure shows a Layout switcher above the sort. The view's `layout` changes with it, so the URL and a saved view keep the layout, and the search, filters, and sort stay as they are. Each layout comes back with its settings as last shown, such as the table's hidden columns, or the saved view's when it was saved in that layout, so switching back reads as unchanged. Content shows the layout the view names, or the first one given.
+Give `Records` both a table and a grid, and the View drawer shows a Layout switcher above the sort. The view's `layout` changes with it, so the URL and a saved view keep the layout, and the search, filters, and sort stay as they are. Each layout comes back with its settings as last shown, such as the table's hidden columns, or the saved view's when it was saved in that layout, so switching back reads as unchanged. Content shows the layout the view names, or the first one given.
 
 ```tsx-live-noinline-expand
 const venues = ['Kazoo Hollow Room', 'Antler Kettle Hall', 'Echidna Gaslight Theatre', 'Foxglove Tin Pavilion']
@@ -224,7 +224,7 @@ render(<Events />)
 
 ### Card fields
 
-Configure lists the fields a card shows as details. Drag a handle to reorder them, or click it or press Enter for a Move menu. The eye beside each one hides it. Hidden fields are listed apart, in the fields' own order, and showing one again adds it to the end. The fields the card places as its title, description, image, leading, or trailing aren't listed. When the grid defines details, the last one stays shown.
+The View drawer lists the fields a card shows as details. Drag a handle to reorder them, or click it or press Enter for a Move menu. The eye beside each one hides it. Hidden fields are listed apart, in the fields' own order, and showing one again adds it to the end. The fields the card places as its title, description, image, leading, or trailing aren't listed. When the grid defines details, the last one stays shown.
 
 The fields write the view's `layout.fields`, the shown keys in order, left out once back to the grid's `details`, so `equalRecordViews` reads the view as unchanged. A view's keys for fields this grid doesn't have, such as one only some people see, are kept in their places.
 
@@ -341,7 +341,7 @@ render(
 
 ### Selection and actions
 
-Cards have no checkboxes, so a selectable grid offers Select mode, as a narrow table does. Select in the header shows a checkbox on each card, a tap anywhere on a card selects it rather than opening it, and the header offers Select all and Done. Escape or Done leaves the mode and clears the selection. The bulk actions stick to the foot of the scrolling box, with the count, until the cards end. Switching to a table keeps the selection, with a checkbox on each row. To choose cards as the screen's output, with a limit, see [Choosing records](/components/record-list#choosing-records).
+Cards have no checkboxes, so a selectable grid offers Select mode, as a narrow table does. Select in the header's actions menu shows a checkbox on each card, a tap anywhere on a card selects it rather than opening it, and the header offers Select all and Done. Escape or Done leaves the mode and clears the selection. The bulk actions stick to the foot of the scrolling box, with the count, until the cards end. Switching to a table keeps the selection, with a checkbox on each row. To choose cards as the screen's output, with a limit, see [Choosing records](/components/record-list#choosing-records).
 
 ```tsx-live-noinline
 const field = recordFields()
@@ -430,7 +430,7 @@ render(
 
 <Guideline title='Keep details to a few'>
   <Guideline.Do code={`gridLayout({ title: 'name', description: 'venue', details: ['startsAt', 'sold'] })`}>
-    Show two or three details. People add more from Configure when they need
+    Show two or three details. People add more from View when they need
     them.
   </Guideline.Do>
   <Guideline.Dont code={`gridLayout({ title: 'name', details: ['venue', 'location', 'startsAt', 'endsAt', 'sold', 'capacity', 'gross'] })`}>
@@ -446,8 +446,8 @@ render(
 - `caption` names the cards: they are a list named by the caption, each card an item with its place in the whole list (`aria-posinset` and `aria-setsize`) when the list holds only some of them, such as a page of several or more than 100 cards. Loading by range, the size is `-1` until the total is known.
 - A card's title is a paragraph, not a heading, since the grid can't know the page's outline. With `getRowHref` it is a link, and the whole card takes its hover and press; it opens in a new tab with Cmd or Ctrl, like any link.
 - Tab moves through the cards in reading order, row by row. In its own box (`maxHeight` or `fill`), the box is a region named "Events, scrolls" for a caption of Events.
-- In Select mode, each card's checkbox is named "Select" and the card's title, and covers the card, so a tap anywhere on it toggles, and the link steps aside. "Select" and "Done" are one button, which keeps focus as it switches. The bulk actions are a group named "Bulk actions". Escape leaves Select mode, and focus lands on Select.
-- The Configure button is named "Configure grid", as is the dialog it opens. The Layout switcher is a group named "Layout" of toggle buttons, Table and Grid, with the shown one pressed; arrow keys move between them, and focus stays on the one used as the layout switches. Each shown field's handle is named "Reorder" and the field, and its eye is a toggle button named "Show" and the field, pressed while the field shows. Showing or hiding a field moves it between the lists, and focus follows its eye. The last shown detail's eye is disabled when the grid defines details, and says why.
+- In Select mode, each card's checkbox is named "Select" and the card's title, and covers the card, so a tap anywhere on it toggles, and the link steps aside. Select in the actions menu moves focus to Done. The bulk actions are a group named "Bulk actions". Escape or Done leaves Select mode, and focus lands on the menu's button.
+- The View button is named "View", as is the dialog it opens. The Layout switcher is a group named "Layout" of toggle buttons, Table and Grid, with the shown one pressed; arrow keys move between them, and focus stays on the one used as the layout switches. Each shown field's handle is named "Reorder" and the field, and its eye is a toggle button named "Show" and the field, pressed while the field shows. Showing or hiding a field moves it between the lists, and focus follows its eye. The last shown detail's eye is disabled when the grid defines details, and says why.
 - Grouped, the cards are a list named by the caption holding a list per group, each named by its title and count, such as "On sale 4". Titles are `h2` headings, with `h3` and `h4` for the second and third levels, as in a grouped list, and `groupHeadingLevel` starts them at another level. Each group is an Accordion item, a `details` element whose `summary` holds the group's heading, so the title row opens and closes the group and is announced as expanded or collapsed. Content from `groupHeading` follows the summary and hides with the group.
 - The Group by selects are labelled "Group by", "Then by", and "And then by". Each appears once the one before it holds a field.
 - Loading by range, the list is `aria-busy` while a range loads, placeholder cards are hidden from screen readers, and a failed range is announced. `Records.Status` announces Loading, the error, the result count, and the selection.

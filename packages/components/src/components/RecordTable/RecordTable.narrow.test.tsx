@@ -43,7 +43,9 @@ describe('RecordTable Select mode', () => {
       />
     )
     expect(screen.getByRole('table', { name: 'Shows' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Select' })).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'More actions' })
+    ).toBeInTheDocument()
   })
 
   it('keeps the selection and stays quiet when an app enters Select mode on a wide table', async () => {

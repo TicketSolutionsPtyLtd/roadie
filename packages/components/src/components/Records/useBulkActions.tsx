@@ -14,36 +14,55 @@ import type { RecordName, RecordsBulkAction } from './types'
 const SURVIVOR = 'data-records-survivor'
 const SCOPE = 'data-records-scope'
 
-/** Marks an element focus can land on once the bulk actions bar goes. */
-export function useSurvivor(kind: 'selection' | 'rows') {
+type Survivor = 'selection' | 'rows' | 'view'
+
+/** Marks an element focus can land on once the control holding it goes, such as the bulk actions bar. */
+export function useSurvivor(kind: Survivor) {
   const { scope } = useRecordsStable()
   return { [SURVIVOR]: kind, [SCOPE]: scope }
 }
 
 // The first one shown: a table's Select hides in CSS above 40rem, and Select page with the header row below it.
-const findSurvivor = (scope: string, kind: string, from: Document = document) =>
+export const findSurvivor = (
+  scope: string,
+  kind: string,
+  from: Document = document
+) =>
   [
     ...from.querySelectorAll<HTMLElement>(
       `[${SCOPE}="${scope}"][${SURVIVOR}="${kind}"]`
     )
   ].find((survivor) => !hiddenByStyle(survivor))
 
-/** Hands focus to Select, else the rows, when an element holding it unmounts, such as a record's checkbox leaving Select mode. */
-export function useKeepFocusOnLeave(ref: RefObject<HTMLElement | null>) {
+/** The first of `kinds` with one shown. */
+export function firstSurvivor(
+  scope: string,
+  kinds: readonly Survivor[],
+  from?: Document
+) {
+  for (const kind of kinds) {
+    const survivor = findSurvivor(scope, kind, from)
+    if (survivor) return survivor
+  }
+}
+
+const SELECTION_THEN_ROWS: readonly Survivor[] = ['selection', 'rows']
+
+/** Hands focus to the first of `kinds` that shows, Select and then the rows by default, when an element holding it unmounts, such as a record's checkbox leaving Select mode. */
+export function useKeepFocusOnLeave(
+  ref: RefObject<HTMLElement | null>,
+  kinds = SELECTION_THEN_ROWS
+) {
   const { scope } = useRecordsStable()
   useLayoutEffect(() => {
     const element = ref.current
     return () => {
       if (!element?.contains(document.activeElement)) return
-      const from = element.ownerDocument
-      ;(
-        findSurvivor(scope, 'selection', from) ??
-        findSurvivor(scope, 'rows', from)
-      )?.focus({
+      firstSurvivor(scope, kinds, element.ownerDocument)?.focus({
         preventScroll: true
       })
     }
-  }, [ref, scope])
+  }, [ref, scope, kinds])
 }
 
 /** What the floating bar and the header bar share: running, confirming, and where focus goes once the bar unmounts. */
@@ -85,8 +104,7 @@ export function useBulkActions({
   // The bar unmounts once the selection clears, taking any focus it held
   // with it. Land focus on something that survives, so it doesn't fall to <body>.
   // By scope, not by ancestor: under a Provider the parts sit apart.
-  const focusSurvivor = () =>
-    (findSurvivor(scope, 'selection') ?? findSurvivor(scope, 'rows'))?.focus()
+  const focusSurvivor = () => firstSurvivor(scope, SELECTION_THEN_ROWS)?.focus()
   // A bar the selection clears in render, such as a new search, unmounts with
   // focus inside; this runs before its nodes leave.
   const latestFocus = useRef(focusSurvivor)
