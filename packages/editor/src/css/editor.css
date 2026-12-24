@@ -99,36 +99,69 @@
   }
 }
 
-/* An email spaces every block alike, 8px above and below, so the page does
-   too, in place of Prose's article rhythm. Unlayered, over Prose's flow,
-   whose scoped rule wins a tie in the components layer. */
-[data-email] > *,
-[data-email] :is([data-type='section'], [data-type='column']) > * {
+/* An email spaces its blocks 8px above and below, so the page does too, in
+   place of Prose's article rhythm. Unlayered, over Prose's flow, whose scoped
+   rule wins a tie in the components layer. Each rule here has one weight, so
+   the last that matches wins. */
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > * {
   margin-block: 0;
 }
 
 /* The gap cursor is a sibling too, and mustn't move the block beside it. */
-[data-email]
-  > :where(:not(.ProseMirror-gapcursor) ~ :not(.ProseMirror-gapcursor)),
-[data-email]
-  :is([data-type='section'], [data-type='column'])
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(:not(.ProseMirror-gapcursor) ~ :not(.ProseMirror-gapcursor)) {
   margin-block-start: calc(var(--spacing) * 4);
 }
 
+/* A heading sits nearer what it names than what came before, as renderEmail
+   spaces it by its level. */
+@layer components {
+  [data-email] h2 {
+    --email-heading-gap: calc(var(--spacing) * 10);
+  }
+
+  [data-email] h3 {
+    --email-heading-gap: calc(var(--spacing) * 8);
+  }
+
+  [data-email] h4 {
+    --email-heading-gap: calc(var(--spacing) * 6);
+  }
+}
+
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > :where(:not(.ProseMirror-gapcursor) ~ :is(h2, h3, h4)) {
+  margin-block-start: var(--email-heading-gap);
+}
+
+/* A divider already sets it apart. */
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > :where(hr + :is(h2, h3, h4)) {
+  margin-block-start: calc(var(--spacing) * 4);
+}
+
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > :where(:is(h2, h3, h4) + :not([data-type='section'])) {
+  margin-block-start: calc(var(--spacing) * 2);
+}
+
+/* What follows an app's block reads apart from its last item. */
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > :where(
+    [data-app-block] + :not(.ProseMirror-gapcursor),
+    [data-app-block] + .ProseMirror-gapcursor + *
+  ):where(:not(hr, [data-type='section'])) {
+  margin-block-start: max(
+    var(--email-heading-gap, 0px),
+    calc(var(--spacing) * 8)
+  );
+}
+
 /* An email's spacer has no padding, so only its neighbours' 8px sit beside it. */
-[data-email]
-  :is([data-type='section'], [data-type='column'])
-  > :where(:not(.ProseMirror-gapcursor) ~ [data-type='spacer']),
-[data-email] > :where(:not(.ProseMirror-gapcursor) ~ [data-type='spacer']),
-[data-email]
-  :is([data-type='section'], [data-type='column'])
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(
-    [data-type='spacer'] + :not(.ProseMirror-gapcursor),
-    [data-type='spacer'] + .ProseMirror-gapcursor + *
-  ),
-[data-email]
-  > :where(
+    :not(.ProseMirror-gapcursor) ~ [data-type='spacer'],
     [data-type='spacer'] + :not(.ProseMirror-gapcursor),
     [data-type='spacer'] + .ProseMirror-gapcursor + *
   ) {
@@ -138,7 +171,7 @@
 /* A filled section's band holds 8px of each gap beside it, as the email pads
    its first and last block inside the fill, so it sits that much closer to
    its neighbours, and touches a spacer. */
-[data-email]
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(
     :not(.ProseMirror-gapcursor) ~ [data-filled],
     [data-filled] + :not(.ProseMirror-gapcursor),
@@ -147,7 +180,7 @@
   margin-block-start: calc(var(--spacing) * 2);
 }
 
-[data-email]
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(
     [data-type='spacer'] + [data-filled],
     [data-type='spacer'] + .ProseMirror-gapcursor + [data-filled],
@@ -155,6 +188,12 @@
     [data-filled] + .ProseMirror-gapcursor + [data-type='spacer']
   ) {
   margin-block-start: 0;
+}
+
+/* The card starts again after a page section, so a heading there is its first. */
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > :where([data-filled]:not([data-look='page']) + :is(h2, h3, h4)) {
+  margin-block-start: calc(var(--email-heading-gap) - var(--spacing) * 2);
 }
 
 /* The editor's own marks on the email (outlines, the caret's halo, the
@@ -209,6 +248,8 @@
   /* Every block sits 24px in on both sides, columns too, as the email pads
      it, so text wraps where it sends; the block handle sits outside. */
   padding-inline: calc(var(--spacing) * 6);
+  /* The card's first and last blocks sit 32px from its edge, as they send. */
+  padding-block: calc(var(--spacing) * 8);
   border-radius: var(--radius-md);
   background-color: var(--email-background);
   color: var(--email-text);
@@ -287,21 +328,21 @@
   background-color: var(--email-page);
 }
 
-/* At the email's start or end it also covers the canvas's own 12px there,
-   so the card stops at the section, as it sends. */
-[data-email] > [data-look='page']:first-child {
-  box-shadow: 0 calc(var(--spacing) * -3) 0 var(--email-page);
+/* At the email's start or end a page section also covers the rest of the
+   canvas's own space there, so the card stops at the section, as it sends. */
+[data-email] > [data-starts] {
+  box-shadow: 0 calc(var(--spacing) * -6) 0 var(--email-page);
 }
 
-[data-email] > [data-look='page']:last-child {
-  box-shadow: 0 calc(var(--spacing) * 3) 0 var(--email-page);
+[data-email] > [data-ends] {
+  box-shadow: 0 calc(var(--spacing) * 6) 0 var(--email-page);
 }
 
 /* The card rounds where it meets a page section as it does at its top: the
    page fills the corners outside the card's radius, above the section and
    below it. */
-[data-email] > [data-look='page']:not(:first-child)::before,
-[data-email] > [data-look='page']:not(:last-child)::after {
+[data-email] > [data-card-above]::before,
+[data-email] > [data-card-below]::after {
   --corner: var(--radius-md);
 
   content: '';
@@ -311,7 +352,7 @@
   pointer-events: none;
 }
 
-[data-email] > [data-look='page']:not(:first-child)::before {
+[data-email] > [data-card-above]::before {
   bottom: 100%;
   background:
     radial-gradient(
@@ -328,7 +369,7 @@
       right / var(--corner) var(--corner) no-repeat;
 }
 
-[data-email] > [data-look='page']:not(:last-child)::after {
+[data-email] > [data-card-below]::after {
   top: 100%;
   background:
     radial-gradient(
@@ -343,12 +384,6 @@
         var(--email-page) var(--corner)
       )
       right / var(--corner) var(--corner) no-repeat;
-}
-
-/* Two page sections side by side are one stretch of page, with no card
-   between them; each one's corners fall on the other, in its colour. */
-[data-email] > [data-look='page'] + [data-look='page'] {
-  margin-block-start: 0;
 }
 
 [data-email] [data-type='button'].emphasis-subtle {
@@ -721,14 +756,20 @@
   border-top: 2px solid var(--color-accent-9);
 }
 
-/* Centred in an email's 16px gap, or its 8px one after a spacer, rather than
-   over the edge of the block before it. */
+/* Centred in an email's 16px gap, its 8px one after a spacer, or its 32px one
+   after an app's block or a page section, rather than over the edge of the block before it. */
 [data-email] .ProseMirror-gapcursor:not(:first-child):after {
   top: calc(var(--spacing) * 2 - 1px);
 }
 
 [data-email] [data-type='spacer'] + .ProseMirror-gapcursor:after {
   top: calc(var(--spacing) - 1px);
+}
+
+[data-email]
+  :is([data-app-block], [data-look='page'])
+  + .ProseMirror-gapcursor:not(:last-child):after {
+  top: calc(var(--spacing) * 4 - 1px);
 }
 
 @layer components {

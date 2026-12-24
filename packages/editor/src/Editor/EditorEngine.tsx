@@ -48,7 +48,6 @@ import {
   migrate,
   presets
 } from '../schema'
-import { EMAIL_BLOCK } from '../schema/emailPreset'
 import { preheaderOf } from '../schema/preheader'
 import {
   BLOCK_ID,
@@ -87,6 +86,7 @@ import { BlockClick } from './blockClick'
 import { BlockDrag } from './blockDrag'
 import { BlockKeys } from './blockSelection'
 import type { EditorControlUi } from './controls'
+import { asEmailBlock } from './emailAppBlock'
 import { emailCanvasStyle } from './emailCanvas'
 import { withEmailEditing } from './emailEditing'
 import { LOAD_VALUE, frozenAt } from './emailLocks'
@@ -281,13 +281,6 @@ function presetSchema(preset: Preset) {
   }
   return schema
 }
-
-// In an email, an app's block sits where the email's own blocks can, so never
-// in a list item or a quote.
-const asEmailBlock = (block: EditorBlock): EditorBlock => ({
-  ...block,
-  node: block.node.extend({ group: EMAIL_BLOCK })
-})
 
 // Each app block is an id-carrying block too, so UniqueID needs its name.
 function withBlocks(extensions: Extensions, blocks: readonly EditorBlock[]) {

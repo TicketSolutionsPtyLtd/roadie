@@ -4,7 +4,8 @@ import { writeFileSync } from 'node:fs'
 
 import {
   recordViewJsonSchema,
-  recordsRequestJsonSchema
+  recordsRequestJsonSchema,
+  recordsResponseJsonSchema
 } from '../dist/records/json-schema/index.js'
 
 const write = (name, schema) =>
@@ -15,3 +16,4 @@ const write = (name, schema) =>
 
 write('record-view.schema.json', recordViewJsonSchema())
 write('records-request.schema.json', recordsRequestJsonSchema())
+write('records-response.schema.json', recordsResponseJsonSchema())
