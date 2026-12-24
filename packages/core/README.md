@@ -71,7 +71,7 @@ Each helper lives on its own subpath:
 | `@oztix/roadie-core/dashboard-layout`    | Dashboard layout rules without the schema dependency                                      |
 | `@oztix/roadie-core/records`             | Record fields, views, query parsing and matching, and `toRecordsRequest` for servers      |
 | `@oztix/roadie-core/records/meilisearch` | `toMeilisearch`, a records request as Meilisearch search parameters                       |
-| `@oztix/roadie-core/records/json-schema` | JSON Schemas for a records request and a saved view                                       |
+| `@oztix/roadie-core/records/json-schema` | JSON Schemas for a records request, its response, and a saved view                        |
 
 ```ts
 import { formatDateRange } from '@oztix/roadie-core/datetime'
