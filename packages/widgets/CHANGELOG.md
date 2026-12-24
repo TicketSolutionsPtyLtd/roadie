@@ -1,5 +1,21 @@
 # @oztix/roadie-widgets
 
+## 3.8.3
+
+### Patch Changes
+
+- bf62786: The cart drawer closes straight to its docked height. It used to measure its header and footer while they were still shrinking, so `--cart-drawer-height` and `onHeightChange` reported heights it only passed through, and in React the close could take twice as long on a slow device. A Vue drawer first drawn open no longer stops a few pixels off its docked height. `MEASURE_PROGRESS_MAX`, from `@oztix/roadie-widgets/cart`, is now 0 and inclusive, so compare progress with `<=`, not `<`.
+- Updated dependencies [b8e82eb]
+- Updated dependencies [d3bc563]
+- Updated dependencies [a6a0b85]
+- Updated dependencies [66420ea]
+- Updated dependencies [0c2d979]
+- Updated dependencies [5fe0ffc]
+- Updated dependencies [fcf8b23]
+- Updated dependencies [40ac733]
+- Updated dependencies [9bfc13b]
+  - @oztix/roadie-core@2.16.0
+
 ## 3.8.2
 
 ### Patch Changes

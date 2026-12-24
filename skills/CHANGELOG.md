@@ -1,5 +1,11 @@
 # roadie-skills
 
+## 0.7.3
+
+### Patch Changes
+
+- 848385f: `/roadie:audit` flags `orientation` on `Separator`, `Sortable`, and `Toolbar`, and suggests `direction`.
+
 ## 0.7.2
 
 ### Patch Changes

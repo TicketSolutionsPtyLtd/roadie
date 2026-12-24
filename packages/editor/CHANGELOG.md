@@ -1,5 +1,43 @@
 # @oztix/roadie-editor
 
+## 0.6.0
+
+### Minor Changes
+
+- 3e4a2cd: Give an email's card and footer more room. **Emails already designed with 0.5.0 change the next time they're sent.** The first and last blocks sit 32px inside the card's top and bottom edges, up from 14px. A page section, such as a footer, sits its text 32px from the card, up from 24px, or 8px more than before when it's Tight or Roomy.
+
+  A tinted or accent section at the card's edge still runs to its corners, unless it shows only to some. The editor's canvas shows the same spacing. Saved emails need no change.
+
+- 4e643aa: Add data blocks to email designs, filled from an app's data when the email is sent. The `email` preset now takes an app's `extensions`, and `renderEmail` takes `blocks`, a resolver for each block by its node's name, and `recipient`, who the email is for.
+
+  - A block saves only its inputs. It shows in `/` and the Blocks drawer, and uses the same label, content states, and settings as one in the `blocks` preset.
+  - A resolver gets the block's attrs and `{ recipient, values, syntax }`, and can be async. All of them run at once.
+  - It returns `{ layout: 'card' | 'list', items }`, which Roadie draws in the email's theme and spaces so each item reads as one, or MJML's JSON. Text, a heading, a button, an image, or columns after a data block sit at least 32px below it, unless its MJML sets its own padding. Both are escaped, and only an `mj-raw` node sends HTML. A layout tag such as `mj-section` throws.
+  - A block with no resolver is left out of the email.
+
+  New types in `@oztix/roadie-editor/email`: `EmailBlocks`, `EmailBlockResolver`, `EmailBlockOutput`, `EmailBlockLayout`, `EmailBlockItem`, `EmailSendContext`, `EmailRecipient`, and `MjmlJson`. An app block offers no settings while it's in a frozen section.
+
+- 3e4a2cd: Give an email's headings more space above than below, so each reads with what it names. **Emails already designed with 0.5.0 change the next time they're sent.** Every heading was 16px from the blocks either side of it. It now sits 8px above the next block, and 40px (level 2), 32px (level 3), or 24px (level 4) below the one before.
+
+  A heading takes no extra space where it comes first in the email, a section, or a column, or after a spacer, a divider, a page section, or another heading. The editor's canvas shows the same spacing. Saved emails need no change.
+
+- ea64f0c: An app block's React view gets `editable`, false in a read-only or disabled editor, and renders again as it changes. Pass it to the view's controls, as `readOnly={!editable}` on text fields and `disabled={!editable}` on the rest, so they no longer look editable where typing does nothing.
+
+  `editable` is required in `EditorNodeViewProps`, so code that builds those props itself, such as a test that renders a view, gets a type error until it passes one.
+
+### Patch Changes
+
+- 9dea9ec: Bundle the email renderer into the editor, so installing it no longer brings MJML's and html-to-text's older parsers, or the audit advisories they carry. `renderEmail` sends the same HTML.
+
+  - If your Next.js app added `mjml` to its dependencies and to `serverExternalPackages` for `renderEmail`, you can remove both.
+  - `renderEmail` needs no Node modules now. Keep it on your server, as it's about 65 KB gzipped.
+  - The plain-text part comes from the editor's own converter. It reads the same, apart from a few rare list numbers, such as Roman numerals past 3,999, and quotes and lists stop setting in once little width is left.
+  - `renderEmail` refuses an email past a set size or depth, with a `RangeError` whose `code` is `EMAIL_TOO_LARGE`. An email can hold 2,000,000 characters, not counting embedded images. HTML can nest 512 deep. A design can hold 10,000 blocks and runs of text, and nest 100 deep.
+
+- 2aa9a68: On a phone, an email column's grip takes a tap from up to 20px above it and 10px to either side, not only on its 24px button. It stays clear of its own column's text, a column stacked above, and the section's toolbar, but reaches over the foot of the block above the row. An invalid page editor at `emphasis='subtler'` keeps the room its grip needs, where its text moved under the grip.
+- 65c4d6d: Escape from the table toolbar goes back to the cell without closing a dialog around the editor. The Embed button is off in a table cell, where an embed split the table in two, and `setEmbed` does nothing there.
+- 64b41a2: Sortable's drop line sits in the middle of a gap, so it stays put as the pointer crosses from one item to the next. Set `--sortable-gap` to the gap of your own list; `List` and RecordBoard set theirs. In a `contained` List, the line above the first row and below the last shows whole.
+
 ## 0.5.0
 
 ### Minor Changes

@@ -1,5 +1,22 @@
 # @oztix/roadie-charts
 
+## 0.5.2
+
+### Patch Changes
+
+- b8e82eb: A BarChart range's drag handles sit on the outer edges of the shaded bars, and the whole shaded area drags the range along. They sat at the middle of the end bars.
+- b8e82eb: Compact money in another currency ends in the house `k` or `m`, so a chart reads `NZD 1.2m` beside `$1.2m`. It read `NZD 1.2M`. `currencyFormat({ compact: true })` keeps Intl's capital.
+- Updated dependencies [b8e82eb]
+- Updated dependencies [d3bc563]
+- Updated dependencies [a6a0b85]
+- Updated dependencies [66420ea]
+- Updated dependencies [0c2d979]
+- Updated dependencies [5fe0ffc]
+- Updated dependencies [fcf8b23]
+- Updated dependencies [40ac733]
+- Updated dependencies [9bfc13b]
+  - @oztix/roadie-core@2.16.0
+
 ## 0.5.1
 
 ### Patch Changes

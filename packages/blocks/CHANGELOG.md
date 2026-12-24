@@ -1,5 +1,22 @@
 # @oztix/roadie-blocks
 
+## 0.3.3
+
+### Patch Changes
+
+- 97bee01: `onBlockEvent` reports a middle click on a block's link as a `click`, so links opened in a new tab that way are counted.
+- Updated dependencies [b8e82eb]
+- Updated dependencies [d3bc563]
+- Updated dependencies [a6a0b85]
+- Updated dependencies [66420ea]
+- Updated dependencies [0c2d979]
+- Updated dependencies [5fe0ffc]
+- Updated dependencies [fcf8b23]
+- Updated dependencies [40ac733]
+- Updated dependencies [9bfc13b]
+  - @oztix/roadie-core@2.16.0
+  - @oztix/roadie-illustrations@0.2.2
+
 ## 0.3.2
 
 ### Patch Changes

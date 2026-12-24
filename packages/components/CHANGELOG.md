@@ -1,5 +1,76 @@
 # @oztix/roadie-components
 
+## 2.22.0
+
+### Minor Changes
+
+- 2249a5b: A Records bulk action takes `disabled: (selection, count) => string | false`, for one with a minimum or maximum. The string turns the action off and shows as the reason, such as "Compare up to 4 shows".
+- a6a0b85: DateRangePicker submits with a form: `startName` and `endName` name its first and last day, and `form` takes the id of a form it sits outside. `dateStyle` sets how its dates read, as on DatePicker.
+
+  `describeDateRange` takes `dateStyle`.
+
+- 848385f: `Separator`, `Sortable`, and `Toolbar` take `direction`, the name every other component uses for the way its items run. `orientation` still works on all three, is deprecated, and will be removed in v3.0.0. Replace `orientation='vertical'` with `direction='vertical'`. `ScrollArea.Scrollbar` keeps `orientation`.
+- 2e45859: `gridLayout`'s `image` takes a `ratio`: `video` (16:9, the default), `square` (1:1), `portrait` (3:4), `story` (9:16), or `wide` (21:9). Its placeholder and loading card take the same shape.
+- b64daa2: Records.Content, RecordList, RecordGrid, RecordTable, and RecordCalendar take `groupHeadingLevel`, the heading level their group titles start at, so they can follow the page's own headings. Groups inside go one level down each, to h6. Titles still start at h2 without it, and their size doesn't change.
+- d630b14: A grouped RecordList with its records in memory groups every record that matches before it pages them. Each title counts its whole group, and a group that runs onto another page repeats its title there. A list that pages on a server still groups the page it holds.
+- 821d055: `records.matchingRows` follows a grouped list's groups, as its pages do, so a CSV export writes each group's records together. A table, grid, board or calendar, and a list that pages on a server, keep the order they had.
+- 3619427: QueryField renders once for each key typed rather than three times when `suggest` returns its suggestions directly, after the first key. `Records.Search` renders less too.
+
+  **Check your `suggest`:** it now runs during a render. Once a `suggest` has answered without a promise, QueryField calls it while rendering for the next text, so one that sets state gets a React warning. Keep it free of side effects, such as setting state or fetching. A `suggest` that always returns a promise is asked in an effect, as before.
+
+- 0c2d979: A Records field takes `operators`, which narrows how people may filter by it, such as `['is', 'is-not']` for an index that can't search part of a value. The search, typed text and `validateRecordView` all keep to it.
+- 5fe0ffc: Records show how many records hold each value as people pick a filter. In the browser they're counted for you, and a value no record holds is no longer offered. With server data, the request's new `facets` names the fields to count, and `facets` on `useRecords`, `RecordTable`, or a range's result takes the values and counts, so a field needs no `options`. They stay for another page of the same search, and clear when a new search's answer has none. Pass `facets={false}` for no counts.
+
+  `toMeilisearch` takes `except`, as `toElasticsearch` does, to count a field without its own filters. A `RecordOption` and a `QueryField` suggestion take a `count`.
+
+  A counted option's accessible name includes its count, such as "On sale 42", so a test that finds one by its exact name needs updating.
+
+- fcf8b23: A Records field can look up its values elsewhere. On an option or location field, `loadOptions(text, { signal })` finds options as you type in `Records.Search`, and `resolveLabels(ids, { signal })` names the ids in chips and rows, in one call for those shown. Links and saved views keep the ids.
+
+  `describeRecordFilter` takes `labelOf(field, value)` to name such ids. `QueryField` takes `suggestionsKey`, which asks `suggest` again for the same text, and a chip takes `loading`.
+
+- 40ac733: A Records request carries its view's `entity`, so one endpoint can serve several lists. `toRecordsRequest` takes `entity` too. A view of another entity clears the selection. A view that names none sends none, and the request stays version 1.
+- 9bfc13b: `RecordsResponse` types what a server answers a Records request with, and `records/records-response.schema.json` is its JSON Schema, for generating a server's models, also returned by `recordsResponseJsonSchema()` from `records/json-schema`. `RecordsRangeResult` is now another name for it.
+
+  `RecordCellContext` is exported from `record-grid` too.
+
+- 520b532: Records take `empty`, a node shown in place of "No records yet", such as with a button that adds the first one.
+
+  `searchFirst` lists nothing until people search or add a filter, for a list too long or too private to browse. While it waits, `records.idle` is true, the count, paging, totals, and Select all hide, actions on every match are disabled, and `loadRange` isn't called.
+
+- 1280c16: RecordTable, RecordList, RecordGrid and the board layout mark the search's words in text fields when the search runs in the browser. `RecordValue` does it, so a custom cell that uses it gets the marks too.
+- 64b41a2: Sortable's drop line sits in the middle of a gap, so it stays put as the pointer crosses from one item to the next. Set `--sortable-gap` to the gap of your own list; `List` and RecordBoard set theirs. In a `contained` List, the line above the first row and below the last shows whole.
+- 416dc0d: A RecordTable offers Group by when any of its records' fields can group, even one with no column. Before, a table whose columns couldn't group and couldn't move offered no settings. A custom layout's `Settings` can carry an `applies` function, which leaves the settings out when there's nothing to set.
+
+### Patch Changes
+
+- 42a4064: `RecordBoard`: when a card's second move is rejected, the card goes back to where its first move put it, not to where it started.
+- 65790c8: Calendar:
+
+  - A week view with no chosen day waits for the client to know today, as month view does. It showed the month's first week, then jumped to today's.
+  - The view toggle sits beside the arrows at the end of the header, so it stays put as the view changes. With several months it moved.
+  - A key that takes focus into another month is announced once, by the focused day's own label. The arrow buttons, the selects and swiping still say the month.
+
+- d3bc563: In dark mode, a control or card at `emphasis-normal` changes its fill on hover, and again when pressed. Hovering only moved it by a pixel, as its fill already sat on the hover step.
+- 200ce86: An invalid Checkbox or RadioGroup at `emphasis='normal'` shows it on the card: a danger border and tint, whether it's chosen or not. A chosen card kept its accent border and tint around a danger box, and an empty one showed nothing.
+- 2cd7056: A long `contained` List restyles as fast as a plain one, such as when a pane slides in over it. A row's own `className` for its corners, border, or side margin now wins there, as it does elsewhere.
+- 60fae2f: A grouped RecordList with over 100 rows on its page renders only the rows near the screen, and every group's title. An ungrouped RecordList that long now shows its rows as it scrolls in a box set by `maxHeight` or `fill`, where it went blank before.
+- d90e854: A RecordGrid or RecordTable that loads ranges keeps the cells the server painted when the viewer's time zone replaces UTC, unless a date filter is on. It replaced every one.
+- ae135bf: A multiple `Select` counts the labels that fit, such as "Sydney, Perth +2", before the first paint of a server-rendered page, so the count no longer changes as the page loads.
+- ae135bf: A multiple `Select` with a value now shows its "+2" count in the server's first paint, so the summary no longer changes width as the page hydrates. It uses the inline script `Kbd` and `DateTime` use, with the nonce from `RoadieProvider`. Without scripts, the summary truncates as before.
+- 2cd7056: Slider's track draws one edge under forced colours, not two.
+- 8bb091c: A ticket Card's main link takes clicks on the footer in browsers without `corner-shape` too, such as Firefox and older versions of Safari. The footer's own links and buttons still work.
+- Updated dependencies [b8e82eb]
+- Updated dependencies [d3bc563]
+- Updated dependencies [a6a0b85]
+- Updated dependencies [66420ea]
+- Updated dependencies [0c2d979]
+- Updated dependencies [5fe0ffc]
+- Updated dependencies [fcf8b23]
+- Updated dependencies [40ac733]
+- Updated dependencies [9bfc13b]
+  - @oztix/roadie-core@2.16.0
+
 ## 2.21.1
 
 ### Patch Changes
