@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { playwright } from '@vitest/browser-playwright'
 import { fileURLToPath } from 'node:url'
+import { runnerImport } from 'vite'
 import { configDefaults, defineConfig } from 'vitest/config'
 import { BaseSequencer, type BrowserCommand } from 'vitest/node'
 
@@ -16,9 +17,31 @@ import {
   quarantineInclude
 } from '../../vitest.browsers.config.ts'
 import { reactCompilerPreset } from '../core/scripts/react-compiler.config.ts'
+import type { EmailBlockOutput } from './src/email/index.ts'
+import type { EditorValue } from './src/schema/index.ts'
 
 const reducedMotion: BrowserCommand<[active: boolean]> = ({ page }, active) =>
   page.emulateMedia({ reducedMotion: active ? 'reduce' : 'no-preference' })
+
+// Loaded once, outside the browser's own pipeline, so MJML stays in Node.
+let loaded: Promise<{ module: typeof import('./src/email/index.ts') }>
+const emailModule = () =>
+  (loaded ??= runnerImport(`${ROOT}src/email/index.ts`, { configFile: false }))
+
+/** What `renderEmail` sends, as MJML runs only in Node. Each app block sends its output. */
+const sentEmail: BrowserCommand<
+  [value: EditorValue, outputs?: Record<string, EmailBlockOutput>]
+> = async (_, value, outputs = {}) => {
+  const { module } = await emailModule()
+  const blocks = Object.fromEntries(
+    Object.entries(outputs).map(([name, output]) => [name, () => output])
+  )
+  const { html } = await module.renderEmail(
+    { kind: 'design', value },
+    { blocks }
+  )
+  return html
+}
 
 const BROWSER_TESTS = 'src/**/*.browser.test.{ts,tsx}'
 const ROOT = fileURLToPath(new URL('./', import.meta.url))
@@ -100,7 +123,7 @@ export default defineConfig({
             headless: true,
             provider: playwright(),
             viewport: { width: 1280, height: 800 },
-            commands: { pointer, reducedMotion },
+            commands: { pointer, reducedMotion, sentEmail },
             instances: browserInstances
           }
         }

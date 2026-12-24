@@ -62,8 +62,10 @@ type Context = TreeContext & {
 /** A block's inset from the email's sides, in pixels. */
 export const EMAIL_BLOCK_INSET = 24
 
-const BLOCK_PADDING = `8px ${EMAIL_BLOCK_INSET}px`
-const COLUMN_BLOCK_PADDING = '8px 12px'
+// Each block's own space above and below, so two sit twice this apart.
+const BLOCK_SPACE = 8
+const BLOCK_PADDING = `${BLOCK_SPACE}px ${EMAIL_BLOCK_INSET}px`
+const COLUMN_BLOCK_PADDING = `${BLOCK_SPACE}px 12px`
 // With each column's 12px, columns' text sits in as far as any other block's.
 const COLUMNS_PADDING = `0 ${EMAIL_BLOCK_INSET - 12}px`
 
@@ -150,16 +152,26 @@ function nodeDefaults(tagName: string, context: Context) {
   return tagName === 'mj-divider' ? { 'border-color': theme.divider } : {}
 }
 
-function cardNodes(item: LayoutItem, context: Context): MjmlNode[] {
+// The space above each part of a card's item, in pixels: least between the
+// lines of its text, and most between one item and the next.
+const CARD_GAP = { title: 12, detail: 4, action: 16, item: 40 } as const
+
+// Each part's gap is its own top padding, with none below but the last's 8px.
+function cardNodes(
+  item: LayoutItem,
+  context: Context,
+  isFirst: boolean
+): MjmlNode[] {
   const { padding, theme } = context
   const { image, detail, href, action } = item
   const text = { padding, ...nodeDefaults('mj-text', context) }
-  return [
+  const parts = [
     ...(image
       ? [
           mj('mj-image', {
             ...image,
             padding,
+            'padding-top': '0',
             'css-class': ITEM_IMAGE_CLASS,
             ...(href && { href })
           })
@@ -172,28 +184,48 @@ function cardNodes(item: LayoutItem, context: Context): MjmlNode[] {
         'font-size': '20px',
         'line-height': '28px',
         'font-weight': '700',
-        ...(detail && { 'padding-bottom': '0' })
+        'padding-top': `${CARD_GAP.title}px`
       },
       titleHtml(item, theme)
     ),
     ...(detail
-      ? [leaf('mj-text', { ...text, 'padding-top': '4px' }, detail)]
+      ? [
+          leaf(
+            'mj-text',
+            { ...text, 'padding-top': `${CARD_GAP.detail}px` },
+            detail
+          )
+        ]
       : []),
     ...(href && action
       ? [
           leaf(
             'mj-button',
-            { href, padding, ...nodeDefaults('mj-button', context) },
+            {
+              href,
+              padding,
+              'padding-top': `${CARD_GAP.action}px`,
+              ...nodeDefaults('mj-button', context)
+            },
             action
           )
         ]
       : [])
   ]
+  const top = isFirst ? BLOCK_SPACE : CARD_GAP.item - BLOCK_SPACE
+  return parts.map((part, index) => ({
+    ...part,
+    attributes: {
+      ...part.attributes,
+      ...(index === 0 && { 'padding-top': `${top}px` }),
+      ...(index < parts.length - 1 && { 'padding-bottom': '0' })
+    }
+  }))
 }
 
 function layoutNodes({ layout, items }: CheckedLayout, context: Context) {
   if (layout === 'card')
-    return items.flatMap((item) => cardNodes(item, context))
+    return items.flatMap((item, index) => cardNodes(item, context, index === 0))
   if (items.length === 0) return []
   const { padding, theme } = context
   return [

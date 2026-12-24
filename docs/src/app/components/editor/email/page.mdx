@@ -1353,9 +1353,9 @@ const eventsFor = ({ source, eventIds, count }, recipient) => {
 function FeaturedEventsView({ node }) {
   const { layout } = node.attrs
   return (
-    <NodeViewWrapper className='grid gap-4 py-2'>
+    <NodeViewWrapper className={layout === 'list' ? 'grid gap-5' : 'grid gap-10'}>
       {eventsFor(node.attrs).map((event) => (
-        <div key={event.id} className={layout === 'list' ? 'grid grid-cols-[auto_1fr] gap-4' : 'grid gap-2'}>
+        <div key={event.id} className={layout === 'list' ? 'grid grid-cols-[auto_1fr] gap-4' : 'grid gap-3'}>
           <img src={event.image} alt='' className={layout === 'list' ? 'w-18' : 'w-full'} />
           <div className='grid content-start gap-1'>
             <div className='font-bold'>{event.name}</div>
@@ -1539,8 +1539,8 @@ const forSam = await renderEmail({ kind: 'design', value }, { blocks, recipient:
 
 `{ layout, items }` is drawn in the email's [theme](#theme), so every app's
 events look the same. `card` stacks each item's image, title, detail, and
-button. `list` sets each item in a row beside a small image, with its action
-as a link.
+button, with more space between items than inside one. `list` sets each item in
+a row beside a small image, with its action as a link.
 
 | Item key | Sets                                                                       |
 | -------- | -------------------------------------------------------------------------- |
