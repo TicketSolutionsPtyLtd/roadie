@@ -17,12 +17,19 @@ export const vendorStaysApart = () => ({
 
 // MJML reads files only for `mj-include` and `.mjmlconfig`, which
 // `renderEmail` never uses. Without them the file runs in a browser too, as
-// the docs previews need.
+// the docs previews need. Any other Node module may be one it does use.
+const UNUSED = new Set(['fs', 'path'])
 export const withoutNode = () => ({
   name: 'without-node',
   resolveId: {
     order: 'pre',
-    handler: (id) => (isBuiltin(id) ? '\0without-node' : undefined)
+    handler(id) {
+      if (!isBuiltin(id)) return
+      if (UNUSED.has(id.replace(/^node:/, ''))) return '\0without-node'
+      this.error(
+        `The email bundle imports ${id}, which a browser doesn't have.`
+      )
+    }
   },
   load: (id) => (id === '\0without-node' ? 'export default {}' : undefined)
 })
@@ -39,14 +46,27 @@ function packageOf(id) {
   }
 }
 
-/** One entry for each package in the bundle, by name then version. */
+const isOurs = (id) =>
+  id === '\0without-node' ||
+  id === '\0rolldown/runtime.js' ||
+  id === path.resolve(import.meta.dirname, '..', VENDOR)
+
+/**
+ * One entry for each package in the bundle, by name then version, and the
+ * modules that belong to none, which nothing would audit or license.
+ */
 export function bundledPackages(moduleIds) {
   const found = new Map()
+  const unknown = []
   for (const id of moduleIds) {
     const entry = packageOf(id)
     if (entry) found.set(`${entry.name}@${entry.version}`, entry)
+    else if (!isOurs(id)) unknown.push(id)
   }
-  return [...found].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, e]) => e)
+  const packages = [...found]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([, entry]) => entry)
+  return { packages, unknown }
 }
 
 /** What `pnpm audit` can't see: a bundled version the lockfile doesn't hold. */
@@ -71,10 +91,13 @@ export function licenceText({ dir, name, version, license }) {
 export const vendorLicences = (lockfile) => ({
   name: 'vendor-licences',
   generateBundle(_, bundle) {
-    const packages = bundledPackages(
+    const { packages, unknown } = bundledPackages(
       Object.values(bundle).flatMap((chunk) => Object.keys(chunk.modules ?? {}))
     )
-    const missing = unaudited(packages, readFileSync(lockfile, 'utf8'))
+    const missing = [
+      ...unknown,
+      ...unaudited(packages, readFileSync(lockfile, 'utf8'))
+    ]
     if (packages.length === 0 || missing.length > 0) {
       this.error(
         `The email bundle holds ${missing.join(', ') || 'no packages'}, which pnpm-lock.yaml doesn't, so pnpm audit can't check it.`

@@ -1,7 +1,8 @@
 import mjml2html from 'mjml'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { unaudited } from './bundle-vendor.mjs'
+import { bundledPackages, unaudited } from './bundle-vendor.mjs'
 
 const lockfile = `packages:
 
@@ -35,6 +36,19 @@ describe('unaudited', () => {
         lockfile
       )
     ).toEqual(['domutils@3.2.2', 'utils@4.1.2'])
+  })
+})
+
+describe('bundledPackages', () => {
+  it('names a module that belongs to no package', () => {
+    const { packages, unknown } = bundledPackages([
+      '\0rolldown/runtime.js',
+      fileURLToPath(new URL('../src/email/vendor.ts', import.meta.url)),
+      fileURLToPath(import.meta.resolve('mjml')),
+      '/elsewhere/parser.js'
+    ])
+    expect(packages.map(({ name }) => name)).toEqual(['mjml'])
+    expect(unknown).toEqual(['/elsewhere/parser.js'])
   })
 })
 

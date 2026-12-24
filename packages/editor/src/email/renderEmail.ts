@@ -40,8 +40,8 @@ export type RenderedEmail = {
 
 /**
  * Renders a saved email. A design is read into the email preset first; HTML
- * is sent as written, with a plain-text part. Runs on the server only: MJML
- * needs Node.
+ * is sent as written, with a plain-text part. Run it on your server: it
+ * carries MJML, about 170 KB gzipped.
  *
  * In a design, each variable is written as its token in `syntax`, from
  * `variables`, for the sending system to fill, or with `values` as its value
