@@ -19,7 +19,7 @@ const UNLAYERED: Record<string, Record<string, string>> = {
   'editor.css': {
     '[data-email] > ':
       "An email's block spacing must beat Prose's scoped flow, which wins a tie in the components layer",
-    "[data-email] :is([data-type='section'], [data-type='column']) >":
+    ":is([data-email], [data-email] :is([data-type='section'], [data-type='column'])) >":
       "An email's block spacing must beat Prose's scoped flow, which wins a tie in the components layer",
     '[data-email], ':
       "The email's marks must beat the intent-* class a filled section takes",
@@ -42,6 +42,8 @@ const UNLAYERED: Record<string, Record<string, string>> = {
     '[data-email] .ProseMirror-gapcursor:not(:first-child):after':
       "The gap cursor's line must beat the one Tiptap injects unlayered",
     "[data-email] [data-type='spacer'] + .ProseMirror-gapcursor:after":
+      "The gap cursor's line must beat the one Tiptap injects unlayered",
+    '[data-email] [data-app-block] + .ProseMirror-gapcursor':
       "The gap cursor's line must beat the one Tiptap injects unlayered",
     "[data-slot='editor'][aria-invalid='true']":
       "An invalid boxed editor's fill and edge must beat emphasis-field's",

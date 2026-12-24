@@ -44,7 +44,11 @@ const columnsOf = (...content: JSONContent[]): JSONContent => ({
 })
 
 // An app's block, whose view draws the one title its resolver sends.
-const dataBlock = (name: string, title: string): EditorBlock => ({
+const dataBlock = (
+  name: string,
+  title: string,
+  hasView = true
+): EditorBlock => ({
   label: `${name} block`,
   icon: TicketIcon,
   node: Node.create({
@@ -54,22 +58,39 @@ const dataBlock = (name: string, title: string): EditorBlock => ({
     parseHTML: () => [{ tag: `div[data-${name}]` }],
     renderHTML: ({ HTMLAttributes }) => [
       'div',
-      mergeAttributes(HTMLAttributes, { [`data-${name}`]: '' })
+      mergeAttributes(HTMLAttributes, { [`data-${name}`]: '' }),
+      ['p', title]
     ],
-    addNodeView: () =>
-      reactNodeView((_: EditorNodeViewProps) => (
-        <NodeViewWrapper>
-          <p>{title}</p>
-        </NodeViewWrapper>
-      ))
+    ...(hasView && {
+      addNodeView: () =>
+        reactNodeView((_: EditorNodeViewProps) => (
+          <NodeViewWrapper>
+            <p>{title}</p>
+          </NodeViewWrapper>
+        ))
+    })
   })
 })
-const extensions = [dataBlock('events', 'Above'), dataBlock('venue', 'Below')]
+const extensions = [
+  dataBlock('events', 'Above'),
+  dataBlock('plainEvents', 'Above', false),
+  dataBlock('venue', 'Below'),
+  dataBlock('ownHtml', 'Below')
+]
 const list = (title: string) => ({
   layout: 'list' as const,
   items: [{ title }]
 })
-const outputs = { events: list('Above'), venue: list('Below') }
+const outputs = {
+  events: list('Above'),
+  plainEvents: list('Above'),
+  venue: list('Below'),
+  // Opens with a comment, which takes no space.
+  ownHtml: [
+    { tagName: 'mj-raw', content: '<!-- Venue -->' },
+    { tagName: 'mj-raw', content: '<p style="margin:0">Below</p>' }
+  ]
+}
 const events: JSONContent = { type: 'events' }
 
 const email = (...content: JSONContent[]): EditorValue => ({
@@ -183,7 +204,18 @@ describe('Editor email spacing', () => {
       8
     ],
     ['text after a data block', [events, p('Below')], 32],
+    [
+      'text after a data block with no view of its own',
+      [{ type: 'plainEvents' }, p('Below')],
+      32
+    ],
     ['a data block after another', [events, { type: 'venue' }], 32],
+    ['a block’s own HTML after another', [events, { type: 'ownHtml' }], 32],
+    [
+      'a block’s own HTML after a heading',
+      [h(2, 'Above'), { type: 'ownHtml' }],
+      8
+    ],
     ['a data block after text', [p('Above'), { type: 'venue' }], 16],
     ['columns after a data block', [events, columnsOf(p('Below'))], 32],
     [
@@ -196,7 +228,8 @@ describe('Editor email spacing', () => {
       [section({ look: 'tint' }, events, p('Below'))],
       32
     ],
-    ['a heading after a data block', [events, h(2, 'Below')], 40],
+    ['a level 2 heading after a data block', [events, h(2, 'Below')], 40],
+    ['a level 4 heading after a data block', [events, h(4, 'Below')], 32],
     ['a spacer after a data block', [events, spacer, p('Below')], 48],
     ['a divider after a data block', [events, divider, p('Below')], 33],
     ['a section after a data block', [events, section({}, p('Below'))], 32],

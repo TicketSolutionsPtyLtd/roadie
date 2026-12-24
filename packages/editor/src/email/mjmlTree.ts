@@ -88,12 +88,12 @@ const raw = (content: string): MjmlNode => ({
   content
 })
 
-// The markup that opens or closes a block's rule, which takes no space.
-const CONDITIONS = new WeakSet<MjmlNode>()
+// Raw nodes that hold no words, such as the tag that opens a block's rule, so
+// they take no space.
+const SPACELESS = new WeakSet<MjmlNode>()
 
-const condition = (content: string) => {
-  const node = raw(content)
-  CONDITIONS.add(node)
+const spaceless = (node: MjmlNode) => {
+  SPACELESS.add(node)
   return node
 }
 
@@ -109,7 +109,7 @@ function shownNodes(
   const built = build()
   if (shows === false) return []
   if (shows === true || built.length === 0) return built
-  return [condition(shows.open), ...built, condition(shows.close)]
+  return [spaceless(raw(shows.open)), ...built, spaceless(raw(shows.close))]
 }
 
 // A normal or subtle button is neutral, so the accent stays for the one that
@@ -254,28 +254,38 @@ function layoutNodes({ layout, items }: CheckedLayout, context: Context) {
 
 const LIQUID_TAGS = /\{%[\s\S]*?%\}|<!--[\s\S]*?-->/g
 
-// A column is a table, and a browser moves anything outside a row above it.
-function rawRow(content: string, { padding, theme }: Context) {
-  const isRow = /<tr\b/i.test(content)
-  if (isRow || !content.replace(LIQUID_TAGS, '').trim()) return content
-  return `<tr><td style="padding:${padding};font-family:${theme.fontFamily};font-size:16px;line-height:24px;color:${theme.text}">${content}</td></tr>`
-}
-
 const MERGE_TAG = /\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|#\w+#|\[\w+\]/g
 
-// A block's own nodes sit in from the sides as the email's blocks do. A raw
-// one's merge tags are held, so the plain text keeps them for the sender too.
+// The rows Roadie puts an app's own HTML in, which bring a block's padding.
+const PADDED_ROWS = new WeakSet<MjmlNode>()
+
+const rowPadding = (padding: string) => `<tr><td style="padding:${padding};`
+
+// A column is a table, and a browser moves anything outside a row above it.
+// Merge tags are held, so the plain text keeps them for the sender too.
+function rawNode(node: MjmlNode, { padding, theme, hold }: Context) {
+  const { content = '' } = node
+  const held = (html: string) => ({
+    ...node,
+    content: html.replace(MERGE_TAG, (token) =>
+      hold({ html: token, text: token })
+    )
+  })
+  if (!content.replace(LIQUID_TAGS, '').trim()) return spaceless(held(content))
+  if (/<tr\b/i.test(content)) return held(content)
+  const row = held(
+    `${rowPadding(padding)}font-family:${theme.fontFamily};font-size:16px;line-height:24px;color:${theme.text}">${content}</td></tr>`
+  )
+  PADDED_ROWS.add(row)
+  return row
+}
+
+// A block's own nodes sit in from the sides as the email's blocks do.
 function appBlockNodes(block: ResolvedBlock, context: Context): MjmlNode[] {
   if ('layout' in block) return layoutNodes(block, context)
   return block.nodes.map((node) =>
     node.tagName === 'mj-raw'
-      ? {
-          ...node,
-          content: rawRow(node.content ?? '', context).replace(
-            MERGE_TAG,
-            (token) => context.hold({ html: token, text: token })
-          )
-        }
+      ? rawNode(node, context)
       : {
           ...node,
           attributes: {
@@ -438,14 +448,16 @@ const setsApart = (before: JSONContent) =>
 const APP_BLOCK_GAP = 32
 
 const firstNode = ({ nodes }: Built) =>
-  nodes.find((node) => !CONDITIONS.has(node))
+  nodes.find((node) => !SPACELESS.has(node))
 
 // Whether a block brings the space every block has above it. A section, a
 // spacer, or an app's own MJML may not, so the heading above keeps its own.
 function hasSpaceAbove(block: Built, { padding }: Context) {
   if (block.node.type === 'columns') return true
+  const first = firstNode(block)
+  if (first && PADDED_ROWS.has(first)) return true
   const { padding: own, 'padding-top': top = `${BLOCK_SPACE}px` } =
-    firstNode(block)?.attributes ?? {}
+    first?.attributes ?? {}
   return own === padding && top === `${BLOCK_SPACE}px`
 }
 
@@ -462,18 +474,28 @@ const withAttributes = (
   )
 })
 
-function afterAppBlock(block: Built, context: Context) {
+function afterAppBlock(block: Built, context: Context): Built {
   const { type } = block.node
   const spaced = type === 'horizontalRule' || !hasSpaceAbove(block, context)
   if (spaced) return block
   // The row of columns has no space of its own; the blocks in it have.
   const own = type === 'columns' ? 2 * BLOCK_SPACE : BLOCK_SPACE
+  const top = `${APP_BLOCK_GAP - own}px`
   const first = firstNode(block)
-  return withAttributes(
-    block,
-    { 'padding-top': `${APP_BLOCK_GAP - own}px` },
-    (node) => node === first
-  )
+  if (first && PADDED_ROWS.has(first)) {
+    const { padding } = context
+    const content = first.content?.replace(
+      rowPadding(padding),
+      `${rowPadding(padding)}padding-top:${top};`
+    )
+    return {
+      ...block,
+      nodes: block.nodes.map((node) =>
+        node === first ? { ...node, content } : node
+      )
+    }
+  }
+  return withAttributes(block, { 'padding-top': top }, (node) => node === first)
 }
 
 // Spaces each block by those beside it that send something. A block a rule
@@ -482,13 +504,13 @@ function spacedBlocks(blocks: Built[], context: Context): Built[] {
   const sent = blocks.filter(({ nodes }) => nodes.length > 0)
   return sent.map((block, index) => {
     const before = sent[index - 1]?.node
+    const followsApp = before !== undefined && context.resolved?.has(before)
     if (block.node.type !== 'heading') {
-      return before && context.resolved?.has(before)
-        ? afterAppBlock(block, context)
-        : block
+      return followsApp ? afterAppBlock(block, context) : block
     }
     const after = sent[index + 1]
-    const gap = HEADING_GAP[headingLevel(block.node.attrs?.level)]
+    const own = HEADING_GAP[headingLevel(block.node.attrs?.level)]
+    const gap = followsApp ? Math.max(own, APP_BLOCK_GAP) : own
     return withAttributes(
       block,
       {
@@ -496,7 +518,7 @@ function spacedBlocks(blocks: Built[], context: Context): Built[] {
           !setsApart(before) && { 'padding-top': `${gap - BLOCK_SPACE}px` }),
         ...(after && hasSpaceAbove(after, context) && { 'padding-bottom': '0' })
       },
-      (node) => !CONDITIONS.has(node)
+      (node) => !SPACELESS.has(node)
     )
   })
 }

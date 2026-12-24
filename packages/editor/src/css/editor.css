@@ -112,28 +112,20 @@
   margin-block-start: calc(var(--spacing) * 4);
 }
 
-/* What follows an app's block reads apart from its last item. An image has a
-   node view too. */
-:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
-  > :where(
-    .react-renderer:not(.node-image) + :not(.ProseMirror-gapcursor),
-    .react-renderer:not(.node-image) + .ProseMirror-gapcursor + *
-  ):where(:not(hr, [data-type='section'])) {
-  margin-block-start: calc(var(--spacing) * 8);
-}
-
 /* A heading sits nearer what it names than what came before, as renderEmail
    spaces it by its level. */
-[data-email] h2 {
-  --email-heading-gap: calc(var(--spacing) * 10);
-}
+@layer components {
+  [data-email] h2 {
+    --email-heading-gap: calc(var(--spacing) * 10);
+  }
 
-[data-email] h3 {
-  --email-heading-gap: calc(var(--spacing) * 8);
-}
+  [data-email] h3 {
+    --email-heading-gap: calc(var(--spacing) * 8);
+  }
 
-[data-email] h4 {
-  --email-heading-gap: calc(var(--spacing) * 6);
+  [data-email] h4 {
+    --email-heading-gap: calc(var(--spacing) * 6);
+  }
 }
 
 :is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
@@ -150,6 +142,18 @@
 :is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(:is(h2, h3, h4) + :not([data-type='section'])) {
   margin-block-start: calc(var(--spacing) * 2);
+}
+
+/* What follows an app's block reads apart from its last item. */
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > :where(
+    [data-app-block] + :not(.ProseMirror-gapcursor),
+    [data-app-block] + .ProseMirror-gapcursor + *
+  ):where(:not(hr, [data-type='section'])) {
+  margin-block-start: max(
+    var(--email-heading-gap, 0px),
+    calc(var(--spacing) * 8)
+  );
 }
 
 /* An email's spacer has no padding, so only its neighbours' 8px sit beside it. */
@@ -754,14 +758,18 @@
   border-top: 2px solid var(--color-accent-9);
 }
 
-/* Centred in an email's 16px gap, or its 8px one after a spacer, rather than
-   over the edge of the block before it. */
+/* Centred in an email's 16px gap, its 8px one after a spacer, or its 32px one
+   after an app's block, rather than over the edge of the block before it. */
 [data-email] .ProseMirror-gapcursor:not(:first-child):after {
   top: calc(var(--spacing) * 2 - 1px);
 }
 
 [data-email] [data-type='spacer'] + .ProseMirror-gapcursor:after {
   top: calc(var(--spacing) - 1px);
+}
+
+[data-email] [data-app-block] + .ProseMirror-gapcursor:not(:last-child):after {
+  top: calc(var(--spacing) * 4 - 1px);
 }
 
 @layer components {
