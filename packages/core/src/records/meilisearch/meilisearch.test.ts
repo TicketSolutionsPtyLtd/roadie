@@ -84,6 +84,8 @@ describe('toMeilisearch', () => {
     [{ field: 'capacity', operator: 'neq', value: 400 }, 'capacity != 400'],
     [{ field: 'capacity', operator: 'lt', value: 400 }, 'capacity < 400'],
     [{ field: 'gross', operator: 'gt', value: -2.5 }, 'gross > -2.5'],
+    [{ field: 'capacity', operator: 'gte', value: 400 }, 'capacity >= 400'],
+    [{ field: 'capacity', operator: 'lte', value: 400 }, 'capacity <= 400'],
     [
       { field: 'capacity', operator: 'between', value: [100, 500] },
       'capacity 100 TO 500'
@@ -219,10 +221,43 @@ describe('toMeilisearch', () => {
     ).toThrow('Unknown field "nope"')
   })
 
+  it('reads version 1, from an older app, the same as version 2', () => {
+    const current = request({
+      search: 'lampshade',
+      filters: [{ field: 'capacity', operator: 'gt', value: 40 }]
+    })
+    expect(toMeilisearch({ ...current, version: 1 }, eventFields)).toEqual(
+      toMeilisearch(current, eventFields)
+    )
+  })
+
+  it('refuses a version 1 request with a filter only version 2 has', () => {
+    const { query } = request({})
+    for (const operator of ['gte', 'lte'] as const) {
+      const filtered = {
+        ...query,
+        filters: [{ field: 'capacity', operator, value: 40 }]
+      }
+      expect(() =>
+        toMeilisearch({ version: 1, query: filtered }, eventFields)
+      ).toThrow(`A version 1 records request can't filter by "${operator}"`)
+      expect(() =>
+        toMeilisearch({ version: 2, query: filtered }, eventFields)
+      ).not.toThrow()
+    }
+  })
+
   it('refuses a request version it cannot read', () => {
-    expect(() =>
-      toMeilisearch({ ...request({}), version: 2 as 1 }, eventFields)
-    ).toThrow('Unsupported records request version 2')
+    for (const version of [0, 3, '1', undefined]) {
+      expect(() =>
+        toMeilisearch(
+          { ...request({}), version: version as unknown as 2 },
+          eventFields
+        )
+      ).toThrow(
+        `Unsupported records request version ${JSON.stringify(version)}`
+      )
+    }
   })
 
   it('throws on a field the list does not have', () => {
@@ -230,7 +265,7 @@ describe('toMeilisearch', () => {
     expect(() =>
       toMeilisearch(
         {
-          version: 1,
+          version: 2,
           query: {
             ...query,
             filters: [{ field: 'nope', operator: 'is-true' }]
@@ -242,7 +277,7 @@ describe('toMeilisearch', () => {
     expect(() =>
       toMeilisearch(
         {
-          version: 1,
+          version: 2,
           query: { ...query, sort: [{ field: 'nope', direction: 'ascending' }] }
         },
         eventFields

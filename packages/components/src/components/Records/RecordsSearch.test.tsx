@@ -1356,6 +1356,8 @@ describe('Records.Search', () => {
       ['is not', '$1500', { field: 'gross', operator: 'neq', value: 1500 }],
       ['is less than', '50', { field: 'gross', operator: 'lt', value: 50 }],
       ['is more than', '50', { field: 'gross', operator: 'gt', value: 50 }],
+      ['is at least', '50', { field: 'gross', operator: 'gte', value: 50 }],
+      ['is at most', '50', { field: 'gross', operator: 'lte', value: 50 }],
       [
         'is between',
         '$20 to $50',
@@ -1379,8 +1381,10 @@ describe('Records.Search', () => {
       expect(operatorNames()).toEqual([
         ['=', 'is'],
         ['≠', 'is not'],
-        ['<', 'is less than'],
         ['>', 'is more than'],
+        ['≥', 'is at least'],
+        ['<', 'is less than'],
+        ['≤', 'is at most'],
         ['between', 'is between'],
         ['is empty', null],
         ['is not empty', null]

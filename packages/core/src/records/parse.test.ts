@@ -951,7 +951,19 @@ describe('parseRecordQuery', () => {
         'between',
         [20, 50]
       ],
-      ['capacity:over 100', 'Capacity is more than 100', 'gt', 100]
+      ['capacity:over 100', 'Capacity is more than 100', 'gt', 100],
+      ['capacity >= 100', 'Capacity is at least 100', 'gte', 100],
+      ['capacity>=100', 'Capacity is at least 100', 'gte', 100],
+      ['capacity ≥ 100', 'Capacity is at least 100', 'gte', 100],
+      ['capacity at least 100', 'Capacity is at least 100', 'gte', 100],
+      ['capacity 100+', 'Capacity is at least 100', 'gte', 100],
+      ['capacity:100+', 'Capacity is at least 100', 'gte', 100],
+      ['gross $2,000+', 'Gross is at least $2,000', 'gte', 2000],
+      ['capacity <= 100', 'Capacity is at most 100', 'lte', 100],
+      ['capacity≤100', 'Capacity is at most 100', 'lte', 100],
+      ['capacity at most 100', 'Capacity is at most 100', 'lte', 100],
+      ['capacity up to 100', 'Capacity is at most 100', 'lte', 100],
+      ['capacity is at least 100', 'Capacity is at least 100', 'gte', 100]
     ])('reads "%s" as %s', (text, label, operator, value) => {
       expect(parse(text)[0]).toMatchObject({
         kind: 'filter',
@@ -1128,7 +1140,20 @@ describe('parseRecordQuery', () => {
       })
     })
 
-    it.each(['sold >= 100', 'sold => 100', 'sold <= 100', 'sold =< 100'])(
+    it.each([
+      ['sold >= 100', 'Sold is at least 100'],
+      ['sold≥100', 'Sold is at least 100'],
+      ['sold at least 100', 'Sold is at least 100'],
+      ['sold 100+', 'Sold is at least 100'],
+      ['sold <= 100', 'Sold is at most 100'],
+      ['sold ≤ 100', 'Sold is at most 100'],
+      ['sold up to 100', 'Sold is at most 100']
+    ])('reads "%s" as %s, and not as a status', (text, label) => {
+      expect(readSold(text)).toContain(label)
+      expect(readSold(text)).not.toContain('Status is Sold out')
+    })
+
+    it.each(['sold => 100', 'sold =< 100'])(
       'reads no comparison from "%s"',
       (text) => {
         expect(
@@ -1140,16 +1165,11 @@ describe('parseRecordQuery', () => {
     )
 
     it.each([
-      'sold >= 100',
-      'sold>=100',
-      'sold ≥ 100',
-      'sold≥100',
-      'sold <= 100',
-      'sold ≤ 100',
-      'sold at least 100',
-      'sold at most 100',
-      'sold 100+',
       // A comparison word with no number it can read yet.
+      'sold >=',
+      'sold at least',
+      'sold at most x',
+      'sold up to',
       'sold more than',
       'sold fewer than',
       'sold less than abc',
@@ -1219,8 +1239,7 @@ describe('parseRecordQuery', () => {
       'city > syd',
       'name > 5',
       'capacity => 100',
-      'capacity =< 100',
-      'capacity >= 100'
+      'capacity =< 100'
     ])('reads no comparison from "%s"', (text) => {
       const whole = parse(text, { limit: 50 }).filter(
         (s) => s.kind === 'filter' && s.remainder === ''
@@ -1627,6 +1646,12 @@ describe('parseRecordValue', () => {
     ['capacity', '100', { operator: 'eq', value: 100 }],
     ['gross', '$1,500', { operator: 'eq', value: 1500 }],
     ['capacity', 'over 100', { operator: 'gt', value: 100 }],
+    ['capacity', '100+', { operator: 'gte', value: 100 }],
+    ['capacity', 'at least 100', { operator: 'gte', value: 100 }],
+    ['capacity', 'up to 100', { operator: 'lte', value: 100 }],
+    ['capacity', 'min 100', null],
+    ['capacity', '100 max', null],
+    ['gross', '-5+', null],
     ['capacity', '50-20', { operator: 'between', value: [20, 50] }],
     ['capacity', '20 and 50', { operator: 'between', value: [20, 50] }],
     ['capacity', '-5 to -10', { operator: 'between', value: [-10, -5] }],

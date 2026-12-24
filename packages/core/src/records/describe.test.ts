@@ -76,6 +76,16 @@ describe('describeRecordFilter', () => {
       'less than 10'
     ],
     [
+      { field: 'capacity', operator: 'gte', value: 1500 },
+      'Capacity is at least 1,500',
+      'at least 1,500'
+    ],
+    [
+      { field: 'gross', operator: 'lte', value: 2500.5 },
+      'Gross is at most $2,500.50',
+      'at most $2,500.50'
+    ],
+    [
       { field: 'capacity', operator: 'neq', value: 0 },
       'Capacity is not 0',
       'not 0'
@@ -354,6 +364,8 @@ describe('recordOperatorLabel', () => {
     ['has-all', 'has all of'],
     ['not-contains', 'doesn’t contain'],
     ['gt', 'is more than'],
+    ['gte', 'is at least'],
+    ['lte', 'is at most'],
     ['between', 'is between'],
     ['within', 'is within'],
     ['on', 'is on'],

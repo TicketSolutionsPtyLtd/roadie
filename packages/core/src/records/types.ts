@@ -15,7 +15,11 @@ export type RecordSort = { field: string; direction: RecordSortDirection }
 export type RecordFilter =
   | { field: string; operator: 'is' | 'is-not' | 'has-all'; values: string[] }
   | { field: string; operator: 'contains' | 'not-contains'; value: string }
-  | { field: string; operator: 'eq' | 'neq' | 'lt' | 'gt'; value: number }
+  | {
+      field: string
+      operator: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte'
+      value: number
+    }
   | {
       field: string
       operator: 'between'

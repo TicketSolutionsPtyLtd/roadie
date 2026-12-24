@@ -210,7 +210,7 @@ own. Page, scroll row, and selection are session state, never part of a view.
 | ------------- | ----------------------------------------- |
 | Text          | contains, not-contains, is, is-not        |
 | Option        | is, is-not, and has-all when multiple     |
-| Number, money | eq, neq, lt, gt, between                  |
+| Number, money | eq, neq, gt, gte, lt, lte, between        |
 | Date          | on, before, after, between, within        |
 | Boolean       | is-true, is-false                         |
 | Any           | is-set, is-not-set                        |
@@ -487,7 +487,7 @@ page at 11:30pm on a Friday in Melbourne, is this request:
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "entity": "events",
   "query": {
     "search": "lampshade",
@@ -531,7 +531,7 @@ page at 11:30pm on a Friday in Melbourne, is this request:
 
 | Key                | Holds                                                                                                                                                                                                                                       |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`          | 1, `RECORDS_REQUEST_VERSION`. Reject a version the server doesn't know. It changes only when an existing key's meaning does.                                                                                                                |
+| `version`          | 2, `RECORDS_REQUEST_VERSION`. Reject a version the server doesn't know. It changes when an existing key's meaning does, or when filters gain an operator.                                                                                                              |
 | `entity`           | What the records are, from the view's `entity`, so one endpoint can serve several lists. Left out when the view names none. It can come from a link, so look it up in a list of the entities this endpoint serves, reject any other, and check the person may read that one. Never use it as an index name.                                                                                                  |
 | `query.search`     | The search text, for the fields marked `searchable`.                                                                                                                                                                                        |
 | `query.filters`    | The chips in order, ANDed. A date filter becomes `overlaps` with a `range`: `dates` compares calendar dates, the venue's for event and access fields, and `instants` compares epoch milliseconds. Ends are inclusive and null is open. Every other filter is as the view holds it. |
@@ -573,14 +573,25 @@ JavaScript, from `recordsRequestJsonSchema()`, `recordsResponseJsonSchema()`,
 and `recordViewJsonSchema()`.
 
 Ignore keys you don't know. A later release can add one at the top of a
-request or in its `query` and still send version 1, and the request schema
+request or in its `query` and keep the same version, and the request schema
 accepts them there. A filter or a sort with a key the schema doesn't name is
 rejected, since it would change what matches.
 
-So is a filter operator the schema doesn't name, and a version 1 server
-rejects it. A new operator, such as `near` for distance, comes with request
-version 2, or only on fields the server opts in to, never quietly in
-version 1.
+A filter operator the schema doesn't name is rejected too. That's why a new
+operator, such as `near` for distance, always comes with a new version.
+
+Version 2 added `gte` and `lte`, at least and at most. Everything else means
+what it did in version 1. Every request sends the current version, whatever its
+filters.
+
+`toMeilisearch`, `toElasticsearch`, and the request schema read both versions,
+and refuse any other. They also refuse a version 1 request with a `gte` or `lte`
+filter, as no version 1 app sends one. To move to version 2:
+
+1. Upgrade the server first. If it checks the version or reads the filters
+   itself, teach it version 2 and the two operators, and keep version 1.
+2. Then upgrade the app.
+3. Drop version 1 only once no page is still open on the old release.
 
 On a .NET server, generate the models from the schema files with a tool such
 as NJsonSchema, or write them as records. ASP.NET Core reads the camel case
@@ -620,7 +631,7 @@ public sealed record RecordsSort(string Field, string Direction);
 app.MapPost("/api/events/search", async (
     RecordsRequest request, ClaimsPrincipal user, EventSearch search) =>
 {
-    if (request.Version != 1) return Results.BadRequest("Unsupported request version");
+    if (request.Version is not (1 or 2)) return Results.BadRequest("Unsupported request version");
     var permitted = search.PermissionFilter(user);
     var page = await search.RunAsync(request, permitted);
     return Results.Ok(new { rows = page.Rows, rowCount = page.Total, rowCountExact = page.Exact });
@@ -691,6 +702,8 @@ A number or money field's name, then a comparison, reads as that filter.
 | ------------------------------------------ | ---------------------------- | ------------------------- |
 | `>`, `more than`, or `over`                | `capacity > 100`             | Capacity is more than 100 |
 | `<`, `less than`, or `under`               | `capacity under 50`          | Capacity is less than 50  |
+| `>=`, `≥`, `at least`, or a `+` at the end | `capacity 100+`              | Capacity is at least 100  |
+| `<=`, `≤`, `at most`, or `up to`           | `capacity up to 50`          | Capacity is at most 50    |
 | `=` or `is`                                | `capacity = 100`             | Capacity is 100           |
 | `!=` or `≠`                                | `capacity != 100`            | Capacity is not 100       |
 | `between` and `and`, or a range with a `-` | `capacity between 20 and 50` | Capacity is 20 to 50      |
@@ -698,10 +711,9 @@ A number or money field's name, then a comparison, reads as that filter.
 A range reads in either order, so `capacity 50-20` suggests "Capacity is 20 to
 50".
 
-- There's no at least or at most, so `>=`, `<=`, `≥`, `≤`, `at least`,
-  `at most`, and `100+` read nothing and `capacity >= 100` stays search text.
-  The field's name still reads as the field, so with a Sold field,
-  `sold >= 100` never suggests "Status is Sold out".
+- `min` and `max` read nothing, so `capacity min 100` stays search text.
+- The field's name reads as the field, so with a Sold field, `sold >= 100`
+  never suggests "Status is Sold out".
 - Numbers a space separates stay apart, so `capacity > 5 6` suggests "Capacity
   is more than 5" and keeps 6 as search text.
 

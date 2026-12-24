@@ -1,7 +1,7 @@
 import * as z from 'zod'
 
 import { dateRangeSchemas } from '../datetime/rangeSchema'
-import { RECORDS_REQUEST_VERSION, RECORD_VIEW_VERSION } from './versions'
+import { READABLE_REQUEST_VERSIONS, RECORD_VIEW_VERSION } from './versions'
 
 /** The most fields a view groups by. A board draws the first two. */
 export const MAX_GROUP_LEVELS = 3
@@ -27,7 +27,7 @@ function filterSchemas() {
     }),
     compare: z.strictObject({
       field,
-      operator: z.enum(['eq', 'neq', 'lt', 'gt']),
+      operator: z.enum(['eq', 'neq', 'gt', 'gte', 'lt', 'lte']),
       value: z.number().refine(Number.isFinite, 'Use a finite number')
     }),
     flag: z.strictObject({
@@ -159,11 +159,11 @@ function buildRequestSchema() {
     flag
   ])
 
-  // Loose at the top and in the query, so a key a later release adds stays
-  // version 1; filters and sorts stay strict, as a key there changes a match.
+  // Loose at the top and in the query, so a key a later release adds keeps
+  // its version; filters and sorts stay strict, as a key there changes a match.
   return z
     .looseObject({
-      version: z.literal(RECORDS_REQUEST_VERSION),
+      version: z.literal(READABLE_REQUEST_VERSIONS),
       entity: z
         .string()
         .optional()

@@ -62,7 +62,7 @@ describe.each([
             }
             const resolved = resolveRecordQuery(query, eventFields, options)
             const [expression] = toMeilisearch(
-              { version: 1, query: resolved },
+              { version: 2, query: resolved },
               eventFields,
               { epoch: epochUnit }
             ).filter

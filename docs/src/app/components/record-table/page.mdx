@@ -443,7 +443,7 @@ Focus the empty field to list the fields to filter by. Pick one, and the list sh
 | Option or status | is, is not, and has all of for a `multiple` field | Its `options`, or up to 1,000 values its records hold. Past that, or when a server filters the records, you type the value. |
 | Location         | is in and is not in, which take in every place inside | Its places, each with where it is, such as "Suburb in Brisbane". Without `options`, its records' values, as an option's. |
 | Text             | contains, doesn't contain, is, and is not         | What you type                                                                                           |
-| Number or money  | `=`, `≠`, `<`, `>`, and between                   | What you type                                                                                           |
+| Number or money  | `=`, `≠`, `>`, `≥`, `<`, `≤`, and between         | What you type                                                                                           |
 | Boolean          | is                                                | Yes and No                                                                                              |
 | Date             | is relative, is, is before, is after, and is between | Under is relative, quick dates, upcoming for an event date and recent for a timestamp. Under the others, a calendar |
 
@@ -1952,7 +1952,7 @@ Holds the view, position, and selection, and searches, filters, sorts, and pages
 | `fields` | `readonly RecordsField[]` | What each record holds. |
 | `view` | `RecordView` | The search, filters, sort, and layout. |
 | `appliedView` | `RecordView` | The view the rows show, without the filters and sorts the fields can't apply, and without the page's scope. In the browser its search lags typing while a long list filters. Its `query` keeps its identity while its content holds. |
-| `request` | `RecordsRequest` | What to POST to a server: the applied query with relative dates fixed and the scope first, under `version` 1, with `page` and `pageSize` in server mode. It keeps its identity while its content holds, so key a fetch on it. |
+| `request` | `RecordsRequest` | What to POST to a server: the applied query with relative dates fixed and the scope first, under `version` 2, with `page` and `pageSize` in server mode. It keeps its identity while its content holds, so key a fetch on it. |
 | `rows` | `readonly { id: string; row: Row }[]` | The current page. In range mode, every record loaded. |
 | `resultCount` | `number` | Records the search and filters match: `rowCount` in server mode. |
 | `resultCountExact` | `boolean` | False when `resultCount` is a floor the server stopped counting at, from `rowCountExact`. |

@@ -122,6 +122,8 @@ export const FILTERS = everyOperator([
   { field: 'capacity', operator: 'neq', value: 400 },
   { field: 'capacity', operator: 'lt', value: 5000 },
   { field: 'capacity', operator: 'gt', value: 400 },
+  { field: 'capacity', operator: 'gte', value: 400 },
+  { field: 'capacity', operator: 'lte', value: 400 },
   { field: 'capacity', operator: 'between', value: [400, 5000] },
   { field: 'capacity', operator: 'is-set' },
   { field: 'gross', operator: 'eq', value: 0 },

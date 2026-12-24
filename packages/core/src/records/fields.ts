@@ -21,7 +21,7 @@ function typeOperators(field: RecordField): RecordFilterOperator[] {
         : ['is', 'is-not', ...EMPTINESS]
     case 'number':
     case 'money':
-      return ['eq', 'neq', 'lt', 'gt', 'between', ...EMPTINESS]
+      return ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'between', ...EMPTINESS]
     case 'date':
       return isDateList(field)
         ? []

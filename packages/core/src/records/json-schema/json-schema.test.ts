@@ -12,7 +12,7 @@ import {
 
 // A draft-07 validator, as a server would run, so the tests check what the
 // schema itself accepts.
-const ajv = new Ajv({ allErrors: true })
+const ajv = new Ajv({ allErrors: true, strict: true })
 const accepts = (schema: object, value: unknown) => ajv.validate(schema, value)
 
 const view = {
@@ -82,6 +82,23 @@ describe('recordsRequestJsonSchema', () => {
     ).toBe(true)
   })
 
+  it('accepts version 1, except with a filter only version 2 has', () => {
+    const schema = recordsRequestJsonSchema()
+    const withFilter = (version: number, operator: string) => ({
+      ...request,
+      version,
+      query: {
+        ...request.query,
+        filters: [{ field: 'capacity', operator, value: 40 }]
+      }
+    })
+    expect(accepts(schema, withFilter(1, 'gt'))).toBe(true)
+    for (const operator of ['gte', 'lte']) {
+      expect(accepts(schema, withFilter(1, operator))).toBe(false)
+      expect(accepts(schema, withFilter(2, operator))).toBe(true)
+    }
+  })
+
   it('accepts keys a later release adds, at the top and in the query', () => {
     expect(
       accepts(recordsRequestJsonSchema(), {
@@ -94,6 +111,8 @@ describe('recordsRequestJsonSchema', () => {
 
   it.each([
     ['no version', { ...request, version: undefined }],
+    ['a version it cannot read', { ...request, version: 3 }],
+    ['its version as text', { ...request, version: '1' }],
     [
       'an unknown operator',
       {
@@ -131,7 +150,7 @@ describe('recordsRequestJsonSchema', () => {
     ['an id that is not a string', { ...request, ids: [1] }],
     ['a facet that is not a string', { ...request, facets: [1] }],
     ['a page without its size', { ...request, pageSize: undefined }],
-    ['an end without its start', { version: 1, query: request.query, end: 50 }]
+    ['an end without its start', { version: 2, query: request.query, end: 50 }]
   ])('rejects a request with %s', (_, value) => {
     expect(
       accepts(recordsRequestJsonSchema(), JSON.parse(JSON.stringify(value)))

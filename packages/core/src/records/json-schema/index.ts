@@ -12,6 +12,7 @@ import {
   recordsRequestSchema,
   recordsResponseSchema
 } from '../schema'
+import { VERSION_2_OPERATORS } from '../versions'
 
 const options = { io: 'input', target: 'draft-07' } as const
 
@@ -31,12 +32,37 @@ const pairs = {
   end: ['start']
 }
 
-/** The JSON Schema of a `RecordsRequest`, version 1. */
+// Version 1 has no such operators, which zod's schema doesn't say.
+const version1 = {
+  if: { properties: { version: { const: 1 } }, required: ['version'] },
+  then: {
+    properties: {
+      query: {
+        type: 'object',
+        properties: {
+          filters: {
+            type: 'array',
+            items: {
+              type: 'object',
+              not: {
+                properties: { operator: { enum: [...VERSION_2_OPERATORS] } },
+                required: ['operator']
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/** The JSON Schema of a `RecordsRequest`, version 2, or version 1 from an older app. */
 export function recordsRequestJsonSchema() {
   return {
     title: 'RecordsRequest',
     ...z.toJSONSchema(recordsRequestSchema(), options),
-    dependencies: pairs
+    dependencies: pairs,
+    ...version1
   }
 }
 

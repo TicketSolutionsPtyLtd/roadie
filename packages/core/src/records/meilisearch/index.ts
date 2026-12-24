@@ -21,14 +21,9 @@
  */
 import { hasUnquotableBackslash } from '../encoding'
 import { fieldIndex, momentOf } from '../fields'
-import type {
-  RecordsPageRequest,
-  RecordsRangeRequest,
-  RecordsRequest
-} from '../request'
+import { type ReadableRequest, checkRequestVersion } from '../readableRequest'
 import type { ResolvedRecordFilter, ResolvedRecordRange } from '../resolve'
 import type { RecordField } from '../types'
-import { RECORDS_REQUEST_VERSION } from '../versions'
 
 export type MeilisearchOptions = {
   /** How the index stores instants. Defaults to seconds. */
@@ -208,6 +203,10 @@ function filterExpression(
       return `${name} < ${numberLiteral(filter.value)}`
     case 'gt':
       return `${name} > ${numberLiteral(filter.value)}`
+    case 'gte':
+      return `${name} >= ${numberLiteral(filter.value)}`
+    case 'lte':
+      return `${name} <= ${numberLiteral(filter.value)}`
     case 'between':
       return `${name} ${numberLiteral(filter.value[0])} TO ${numberLiteral(filter.value[1])}`
     case 'is-true':
@@ -227,7 +226,7 @@ const isWhole = (value: number, min: number) =>
   Number.isSafeInteger(value) && value >= min
 
 function paging(
-  request: RecordsRequest | RecordsPageRequest | RecordsRangeRequest
+  request: ReadableRequest
 ): Pick<MeilisearchQuery, 'page' | 'hitsPerPage' | 'offset' | 'limit'> {
   if ('page' in request) {
     const { page, pageSize } = request
@@ -263,20 +262,17 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
  * and `hitsPerPage`; a range does too when it is a whole page, as the ranges
  * Records asks for are, and otherwise `offset` and `limit`. A request's `ids`
  * become the first filter, on `idKey`. Throws on an
- * unknown request version or field, on an event or access field filtered by
+ * unknown request version or field, on a version 1 request with a `gte` or
+ * `lte` filter, on an event or access field filtered by
  * date with no `localDateKey`, on text Meilisearch cannot quote, and a
  * RangeError on paging that fetches no rows.
  */
 export function toMeilisearch(
-  request: RecordsRequest | RecordsPageRequest | RecordsRangeRequest,
+  request: ReadableRequest,
   fields: readonly RecordField[],
   { epoch = 'seconds', idKey = 'id', except }: MeilisearchOptions = {}
 ): MeilisearchQuery {
-  if (request.version !== RECORDS_REQUEST_VERSION) {
-    throw new RangeError(
-      `Unsupported records request version ${String(request.version)}`
-    )
-  }
+  checkRequestVersion(request)
   const { query } = request
   const byKey = fieldIndex(fields)
   if (except !== undefined) knownField(byKey, except)

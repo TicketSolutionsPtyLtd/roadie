@@ -21,14 +21,9 @@
  *   places and their ancestors, so "is in" is a plain term.
  */
 import { fieldIndex, isSearchable, momentOf } from '../fields'
-import type {
-  RecordsPageRequest,
-  RecordsRangeRequest,
-  RecordsRequest
-} from '../request'
+import { type ReadableRequest, checkRequestVersion } from '../readableRequest'
 import type { ResolvedRecordFilter, ResolvedRecordRange } from '../resolve'
 import type { RecordField } from '../types'
-import { RECORDS_REQUEST_VERSION } from '../versions'
 
 /** One query clause, such as `{ term: { brand: { value: 'oztix' } } }`. */
 export type ElasticsearchClause = { [query: string]: unknown }
@@ -185,6 +180,10 @@ function filterClause(
       return range(path, { lt: finite(filter.value) })
     case 'gt':
       return range(path, { gt: finite(filter.value) })
+    case 'gte':
+      return range(path, { gte: finite(filter.value) })
+    case 'lte':
+      return range(path, { lte: finite(filter.value) })
     case 'between':
       return range(path, {
         gte: finite(filter.value[0]),
@@ -207,7 +206,7 @@ const isWhole = (value: number, min: number) =>
   Number.isSafeInteger(value) && value >= min
 
 function paging(
-  request: RecordsRequest | RecordsPageRequest | RecordsRangeRequest
+  request: ReadableRequest
 ): Pick<ElasticsearchQuery, 'from' | 'size'> {
   if ('page' in request) {
     const { page, pageSize } = request
@@ -239,19 +238,16 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
  * ranked by the index's analysers. Missing values sort last either way, but
  * a keyword sorts by its stored text, "" lowest, not by label. With
  * no paging there's no `size`, so set one for an export. Throws on an unknown
- * request version or field, on an event or access field filtered by date
+ * request version or field, on a version 1 request with a `gte` or `lte`
+ * filter, on an event or access field filtered by date
  * with no `localDateKey`, and a RangeError on paging that reads no rows.
  */
 export function toElasticsearch(
-  request: RecordsRequest | RecordsPageRequest | RecordsRangeRequest,
+  request: ReadableRequest,
   fields: readonly RecordField[],
   { paths = {}, searchFields, except, idKey }: ElasticsearchOptions = {}
 ): ElasticsearchQuery {
-  if (request.version !== RECORDS_REQUEST_VERSION) {
-    throw new RangeError(
-      `Unsupported records request version ${String(request.version)}`
-    )
-  }
+  checkRequestVersion(request)
   const { query } = request
   const byKey = fieldIndex(fields)
   if (except !== undefined) knownField(byKey, except)
