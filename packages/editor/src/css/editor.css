@@ -1,5 +1,7 @@
 /* Registers the editor dist for Tailwind. Consumers also import @oztix/roadie-components/css. */
 @source '../../dist';
+/* MJML and what it runs, which hold no class names of ours. */
+@source not '../../dist/email/vendor*';
 
 /* Rules sit in the components layer, so an app's class on the same element
    wins, as it does over Roadie's components. A rule outside it says which

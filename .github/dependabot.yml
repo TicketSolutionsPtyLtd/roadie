@@ -44,6 +44,12 @@ updates:
       embla:
         patterns:
           - 'embla-carousel*'
+      # The editor bundles these, so a bump needs a changeset to reach apps, and
+      # mjml's needs its patch redone (packages/editor/README.md).
+      email:
+        patterns:
+          - 'mjml*'
+          - 'html-to-text'
       dev-minor-patch:
         dependency-type: development
         update-types:
