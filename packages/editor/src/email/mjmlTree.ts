@@ -45,7 +45,7 @@ export type MjmlNode = {
 
 export type TreeContext = TextContext & {
   showsWhen: ShowsWhen
-  /** Keeps what MJML and html-to-text mustn't read, to fill in after. */
+  /** Keeps what MJML and the text converter mustn't read, to fill in after. */
   hold: (held: Filled) => string
   /** What each app block sends, filled by its resolver. */
   resolved?: ResolvedBlocks
@@ -252,9 +252,38 @@ function layoutNodes({ layout, items }: CheckedLayout, context: Context) {
   ]
 }
 
-const LIQUID_TAGS = /\{%[\s\S]*?%\}|<!--[\s\S]*?-->/g
+const CLOSES: Record<string, string> = { '{{': '}}', '{%': '%}', '<!--': '-->' }
+const LIQUID_TAGS = /\{%|<!--/g
+const MERGE_TAG = /\{\{|\{%|#\w+#|\[\w+\]/g
 
-const MERGE_TAG = /\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|#\w+#|\[\w+\]/g
+/** `text` with each token `opens` starts replaced, up to where it closes. */
+function replaceTokens(
+  text: string,
+  opens: RegExp,
+  replace: (token: string) => string
+) {
+  const pattern = new RegExp(opens)
+  const unclosed = new Set<string>()
+  let result = ''
+  let from = 0
+  for (let next = pattern.exec(text); next; next = pattern.exec(text)) {
+    const { 0: open, index } = next
+    const close = CLOSES[open]
+    let end = index + open.length
+    if (close) {
+      const closes = unclosed.has(open) ? -1 : text.indexOf(close, end)
+      if (closes < 0) {
+        unclosed.add(open)
+        pattern.lastIndex = index + 1
+        continue
+      }
+      end = closes + close.length
+    }
+    result += text.slice(from, index) + replace(text.slice(index, end))
+    from = pattern.lastIndex = end
+  }
+  return result + text.slice(from)
+}
 
 // The rows Roadie puts an app's own HTML in, which bring a block's padding.
 const PADDED_ROWS = new WeakSet<MjmlNode>()
@@ -267,11 +296,13 @@ function rawNode(node: MjmlNode, { padding, theme, hold }: Context) {
   const { content = '' } = node
   const held = (html: string) => ({
     ...node,
-    content: html.replace(MERGE_TAG, (token) =>
+    content: replaceTokens(html, MERGE_TAG, (token) =>
       hold({ html: token, text: token })
     )
   })
-  if (!content.replace(LIQUID_TAGS, '').trim()) return spaceless(held(content))
+  if (!replaceTokens(content, LIQUID_TAGS, () => '').trim()) {
+    return spaceless(held(content))
+  }
   if (/<tr\b/i.test(content)) return held(content)
   const row = held(
     `${rowPadding(padding)}font-family:${theme.fontFamily};font-size:16px;line-height:24px;color:${theme.text}">${content}</td></tr>`

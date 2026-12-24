@@ -976,11 +976,20 @@ const { html, text } = await renderEmail({ kind: 'design', value: template }, {
 ```
 
 Run it on your server. The MJML renderer behind it comes inside the package, so
-an app adds no dependency or Next.js config for it. It's about 170 KB
+an app adds no dependency or Next.js config for it. It's about 65 KB
 gzipped, too much to send to a browser.
 
 It reads the value into the email preset first, as `migrate` does, so a value
 from another preset renders too, keeping its text.
+
+It refuses an email past a set size or depth, with a `RangeError` whose
+`code` is `EMAIL_TOO_LARGE` and whose message names the limit:
+
+- **Text or HTML.** 2,000,000 characters, counting a design's links, alt text,
+  and preheader. Images embedded as `data:` URLs don't count, up to 10,000,000
+  characters in all. Nor does what a data block's resolver returns.
+- **HTML elements.** 512 deep, as far as Chrome and Safari nest them.
+- **A design's blocks.** 100 deep, and 10,000 blocks and runs of text.
 
 ### Theme
 

@@ -34,6 +34,103 @@ export const withoutNode = () => ({
   load: (id) => (id === '\0without-node' ? 'export default {}' : undefined)
 })
 
+// MJML takes some twenty of lodash's functions, but asks for all of it.
+const LODASH = [
+  'each',
+  'escapeRegExp',
+  'filter',
+  'find',
+  'forEach',
+  'get',
+  'identity',
+  'isEmpty',
+  'isFunction',
+  'isNil',
+  'isObject',
+  'kebabCase',
+  'map',
+  'min',
+  'negate',
+  'omit',
+  'omitBy',
+  'range',
+  'reduce',
+  'repeat',
+  'some'
+]
+const LODASH_ID = '\0lodash-in-use'
+// `lodash/fp` brings all of lodash. MJML joins a background's parts with it.
+const LODASH_FP = {
+  filter: '(test) => (list) => list.filter(test)',
+  flow: '(...steps) => (value) => steps.reduce((held, step) => step(held), value)',
+  identity: '(value) => value',
+  join: '(between) => (list) => list.join(between)'
+}
+const LODASH_FP_ID = '\0lodash-fp-in-use'
+let lodashFolder
+export const lodashInUse = () => ({
+  name: 'lodash-in-use',
+  resolveId: {
+    order: 'pre',
+    // Only MJML's packages can see lodash, so it's found from the one asking.
+    async handler(id, importer) {
+      if (id === 'lodash/fp') return LODASH_FP_ID
+      if (id.startsWith('lodash/')) {
+        this.error(`${importer} asks for ${id}, which the bundle leaves out.`)
+      }
+      if (id !== 'lodash') return
+      const all = await this.resolve(id, importer, { skipSelf: true })
+      if (!all || all.external) this.error('lodash was not found.')
+      lodashFolder = path.dirname(all.id)
+      return LODASH_ID
+    }
+  },
+  load(id) {
+    if (id === LODASH_ID) {
+      return LODASH.map(
+        (name) =>
+          `export { default as ${name} } from ${JSON.stringify(path.join(lodashFolder, `${name}.js`))}`
+      ).join('\n')
+    }
+    if (id === LODASH_FP_ID) {
+      return Object.entries(LODASH_FP)
+        .map(([name, code]) => `export const ${name} = ${code}`)
+        .join('\n')
+    }
+  },
+  // One missing from the list would only fail once an email needed it.
+  transform(code, id) {
+    if (!id.includes('/mjml')) return
+    const uses = (pattern, names) => {
+      for (const [, name] of code.matchAll(pattern)) {
+        if (name !== 'default' && !names.includes(name)) {
+          this.error(
+            `${id} uses lodash's ${name}, which the bundle leaves out.`
+          )
+        }
+      }
+    }
+    uses(/\b_?lodash\d*\.(\w+)/g, LODASH)
+    uses(/\b_fp\d*\.(\w+)/g, Object.keys(LODASH_FP))
+  }
+})
+
+/** Fails on a package the bundle can't hold: an app wouldn't have it. */
+export const nothingOutside = () => ({
+  name: 'nothing-outside',
+  resolveId: {
+    order: 'pre',
+    async handler(id, importer, { kind } = {}) {
+      if (!importer || kind === 'new-url') return
+      const found = await this.resolve(id, importer, { skipSelf: true })
+      if (!found || found.external) {
+        this.error(`${importer} asks for ${id}, which isn't in the bundle.`)
+      }
+      return found
+    }
+  }
+})
+
 function packageOf(id) {
   let dir = path.dirname(id.split('?')[0].replace(/^\0/, ''))
   while (dir.includes('node_modules')) {
@@ -49,6 +146,8 @@ function packageOf(id) {
 const isOurs = (id) =>
   id === '\0without-node' ||
   id === '\0rolldown/runtime.js' ||
+  id === LODASH_ID ||
+  id === LODASH_FP_ID ||
   id === path.resolve(import.meta.dirname, '..', VENDOR)
 
 /**

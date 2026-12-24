@@ -49,7 +49,7 @@ updates:
       email:
         patterns:
           - 'mjml*'
-          - 'html-to-text'
+          - 'htmlparser2'
       dev-minor-patch:
         dependency-type: development
         update-types:

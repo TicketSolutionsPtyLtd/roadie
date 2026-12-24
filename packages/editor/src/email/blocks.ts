@@ -102,7 +102,7 @@ const escapeAttribute = (value: string) =>
 // A URL runs to the next space, so it can hold a comma, but one ending in a
 // comma would hide the candidate after it.
 const isSrcset = (value: string) =>
-  [...value.matchAll(/[\s,]*(\S+)[^,]*/g)].every(
+  [...value.trim().matchAll(/[\s,]*(\S+)[^,]*/g)].every(
     ([, url]) => !url!.endsWith(',') && isEmailImageSrc(url)
   )
 

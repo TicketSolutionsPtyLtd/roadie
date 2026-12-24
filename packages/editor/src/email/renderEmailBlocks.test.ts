@@ -245,6 +245,19 @@ describe('renderEmail with data blocks', () => {
     expect(body(html)).not.toContain('"onerror=')
   })
 
+  it('sends an mj-raw node’s tokens as written, and only whole ones in the text', async () => {
+    const content =
+      '<td>{{ name }} {% if vip %}VIP{% endif %} #Seat# [Row] {{ open {% last</td>'
+    const { html, text } = await renderEmail(email(card()), {
+      blocks: { featuredEvent: () => ({ tagName: 'mj-raw', content }) }
+    })
+    expect(html).toContain(content)
+    expect(text).toContain(
+      '{{ name }} {% if vip %}VIP{% endif %} #Seat# [Row] '
+    )
+    expect(text).not.toContain('{{ open')
+  })
+
   it('passes raw HTML only through an mj-raw node', async () => {
     const { html } = await renderEmail(email(card()), {
       blocks: {

@@ -13,6 +13,7 @@ import {
   groupHeadings,
   groupPath,
   titleTiers,
+  useGroupHeadingIndex,
   useRecordGroups
 } from '../Records/RecordGroupSection'
 import type { RecordGroup } from '../Records/groups'
@@ -131,7 +132,7 @@ function TableGroup({
   const rowsId = useId()
   const path = groupPath(parent, group)
   const open = !collapse.closed.has(path)
-  const Heading = groupHeadings[Math.min(depth, groupHeadings.length - 1)]!
+  const Heading = groupHeadings[useGroupHeadingIndex(depth)]!
   const extra = groupHeadingContent(group)
   const textStart = groupTextStart(shared, shared.isSelected !== undefined)
   return (

@@ -63,23 +63,27 @@ overrides:
   minimatch@>=9 <11.0.8: ^11.0.10
   # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr, GHSA-qx47-vpjg-465w,
   # GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj and GHSA-pvqx-4ghw-x6gp are fixed
-  # only in domutils 4.1.0. css-select 7 and htmlparser2 12 are on it; these
-  # three still ask for older ones. Drop each once its package moves.
+  # only in domutils 4.1.0. css-select 7 is on it; svgo still asks for an older
+  # one. Drop this once svgo moves.
   svgo>css-select: ^7.0.0
-  html-to-text>htmlparser2: ^12.0.0
-  mjml-parser-xml>htmlparser2: ^12.0.0
-  # What the patch below takes out of mjml-core. They bring in older copies of
-  # domutils, css-what, and parse5, with advisories of their own.
+  # What the patch below takes out of mjml-core, and mjml's command line, which
+  # nothing here runs. They bring in older copies of domutils, css-what, and
+  # parse5, with advisories of their own.
+  mjml>mjml-cli: '-'
   mjml-core>cheerio: '-'
+  mjml-core>js-beautify: '-'
+  mjml-core>mjml-parser-xml: '-'
   mjml-core>juice: '-'
   mjml-core>htmlnano: '-'
   mjml-core>cssnano: '-'
   mjml-core>cssnano-preset-lite: '-'
 
-# mjml-core loads cheerio, juice, and htmlnano at the top, for `mj-style
-# inline`, `mj-html-attributes`, and minifying. `renderEmail` uses none of
-# them, so the patch swaps each for an error that says so. The editor bundles
-# the result (packages/editor/src/email/vendor.ts), so apps get it too. Redo
-# the patch on each mjml update: pnpm refuses to install until it's renamed.
+# mjml-core loads cheerio, juice, htmlnano, js-beautify, and its XML reader at
+# the top, for `mj-style inline`, `mj-html-attributes`, minifying, formatting,
+# and MJML written as text. `renderEmail` uses none of them, so the patch swaps
+# each for an error that says so. It also builds the patterns that check colours
+# and units once. The editor bundles the result
+# (packages/editor/src/email/vendor.ts), so apps get it too. Redo the patch on
+# each mjml update: pnpm refuses to install until it's renamed.
 patchedDependencies:
   mjml-core@5.4.1: patches/mjml-core@5.4.1.patch
