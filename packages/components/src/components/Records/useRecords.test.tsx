@@ -630,6 +630,34 @@ describe('useRecords selection', () => {
     expect(await picked('table')).toEqual({ ids: ['show-0', 'show-1'] })
   })
 
+  it('gives every match group by group in a grouped list, as an export writes them, and as sorted elsewhere', () => {
+    const order = (type: 'list' | 'table') =>
+      byId({
+        data: testShows(6),
+        defaultView: {
+          layout: { type, groupBy: ['status'] },
+          query: { sort: [{ field: 'show', direction: 'descending' }] }
+        },
+        defaultPosition: { pageSize: 2 }
+      }).result.current.matchingRows.map(({ id }) => id)
+    expect(order('list')).toEqual([
+      'show-0',
+      'show-3',
+      'show-1',
+      'show-4',
+      'show-5',
+      'show-2'
+    ])
+    expect(order('table')).toEqual([
+      'show-0',
+      'show-5',
+      'show-2',
+      'show-1',
+      'show-3',
+      'show-4'
+    ])
+  })
+
   it('drops all-matching when the search changes, keeping picked ids', async () => {
     const { result } = byId()
     await act(() => result.current.toggleRow('show-4'))

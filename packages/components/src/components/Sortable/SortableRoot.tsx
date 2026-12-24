@@ -48,6 +48,8 @@ export type SortableRootProps = {
   /** Called with the new order after a drag or a Move menu choice. */
   onReorder: (next: string[], move: SortableMove) => void
   /** The direction items run in, which sets the drop edges and menu wording. @default 'vertical' */
+  direction?: 'vertical' | 'horizontal'
+  /** @deprecated Use `direction`. Will be removed in v3.0.0. */
   orientation?: 'vertical' | 'horizontal'
   /** Turns off dragging and the Move menu. @default false */
   disabled?: boolean
@@ -73,7 +75,8 @@ export type SortableRootProps = {
 export function SortableRoot({
   items,
   onReorder,
-  orientation: axis = 'vertical',
+  orientation,
+  direction: axis = orientation ?? 'vertical',
   disabled = false,
   label,
   group: shared,

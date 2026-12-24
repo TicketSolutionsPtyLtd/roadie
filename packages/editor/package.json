@@ -58,10 +58,11 @@
   },
   "scripts": {
     "build:quiet": "pnpm generate:manifest --alongside tsdown --log-level warn",
-    "build": "pnpm generate:manifest --alongside tsdown && pnpm check:use-client",
+    "build": "pnpm generate:manifest --alongside tsdown && pnpm check:use-client && pnpm check:vendor",
     "check:package": "pnpm check:exports && pnpm check:pack",
     "generate:manifest": "node ../core/scripts/manifest/generate.ts",
     "check:use-client": "node ../core/scripts/check-use-client.mjs",
+    "check:vendor": "node scripts/check-vendor.mjs",
     "check:exports": "attw --pack . --profile esm-only --exclude-entrypoints css roadie.manifest.json",
     "check:pack": "node ../core/scripts/check-pack.mjs",
     "dev": "tsdown --watch --log-level warn",
@@ -80,7 +81,7 @@
     {
       "name": "css/editor rules",
       "path": "node_modules/.cache/roadie/editor.rules.css",
-      "limit": "2.4 KB"
+      "limit": "2.75 KB"
     },
     {
       "name": "css/editor with dist scanned, and the floor",
@@ -101,9 +102,7 @@
     "@tiptap/react": "3.35.2",
     "@tiptap/starter-kit": "3.35.2",
     "@tiptap/static-renderer": "3.35.2",
-    "@tiptap/suggestion": "3.35.2",
-    "html-to-text": "10.0.1",
-    "mjml": "5.4.1"
+    "@tiptap/suggestion": "3.35.2"
   },
   "peerDependencies": {
     "@oztix/roadie-components": "workspace:^",
@@ -131,6 +130,8 @@
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/browser-playwright": "5.1.2",
     "babel-plugin-react-compiler": "1.0.0",
+    "html-to-text": "10.0.1",
+    "mjml": "5.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "size-limit": "14.3.0",

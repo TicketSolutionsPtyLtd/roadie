@@ -26,7 +26,7 @@ breaks it doesn't touch charts.
 
 `terser` is an optional peer of `vite`. pnpm resolves an optional peer only
 where it can find it. When one workspace package gains a dependency that
-brings `terser` (here `mjml-browser` in `docs`, through
+brings `terser` (then `mjml-browser` in `docs`, through
 `html-minifier-terser`), some importers get `vite(…)(terser@…)` and others
 plain `vite`. Vitest, which peers on `vite`, then installs twice. A test
 file loads one Vitest and its snapshot client from the other, so the client

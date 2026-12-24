@@ -81,8 +81,8 @@ hydration, when the cards stack one to a row. Once hydrated, two share the
 row at 260px.
 
 So every e2e file's `open` ends with `await settled(page)` (in
-`docs/e2e/routerReady.ts`): Next's router in charge, then the fonts ready. It
-waits for Next to patch `pushState`, which it does after hydrating and writing
+`docs/e2e/routerReady.ts`): Next's router in charge, then the hidden copy of
+a streamed page gone, then the fonts ready. It waits for Next to patch `pushState`, which it does after hydrating and writing
 its own history entry. The `__NA` flag Next writes into `history.state` isn't
 enough on its own: it outlives a reload, and it comes before the patch. Wait
 for `settled` after any `goto`, not just network idle.

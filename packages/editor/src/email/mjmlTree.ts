@@ -11,6 +11,7 @@ import {
   textAlign,
   textSize
 } from '../schema/emailAttrs'
+import { headingLevel } from '../schema/headings'
 import { preheaderOf } from '../schema/preheader'
 import type { ShowWhen } from '../schema/showWhen'
 import {
@@ -62,8 +63,10 @@ type Context = TreeContext & {
 /** A block's inset from the email's sides, in pixels. */
 export const EMAIL_BLOCK_INSET = 24
 
-const BLOCK_PADDING = `8px ${EMAIL_BLOCK_INSET}px`
-const COLUMN_BLOCK_PADDING = '8px 12px'
+// Each block's own space above and below, so two sit twice this apart.
+const BLOCK_SPACE = 8
+const BLOCK_PADDING = `${BLOCK_SPACE}px ${EMAIL_BLOCK_INSET}px`
+const COLUMN_BLOCK_PADDING = `${BLOCK_SPACE}px 12px`
 // With each column's 12px, columns' text sits in as far as any other block's.
 const COLUMNS_PADDING = `0 ${EMAIL_BLOCK_INSET - 12}px`
 
@@ -85,6 +88,15 @@ const raw = (content: string): MjmlNode => ({
   content
 })
 
+// Raw nodes that hold no words, such as the tag that opens a block's rule, so
+// they take no space.
+const SPACELESS = new WeakSet<MjmlNode>()
+
+const spaceless = (node: MjmlNode) => {
+  SPACELESS.add(node)
+  return node
+}
+
 // A hidden block is still built, so a preview throws on a variable or rule
 // the app lacks wherever a send would.
 function shownNodes(
@@ -97,7 +109,7 @@ function shownNodes(
   const built = build()
   if (shows === false) return []
   if (shows === true || built.length === 0) return built
-  return [raw(shows.open), ...built, raw(shows.close)]
+  return [spaceless(raw(shows.open)), ...built, spaceless(raw(shows.close))]
 }
 
 // A normal or subtle button is neutral, so the accent stays for the one that
@@ -150,16 +162,26 @@ function nodeDefaults(tagName: string, context: Context) {
   return tagName === 'mj-divider' ? { 'border-color': theme.divider } : {}
 }
 
-function cardNodes(item: LayoutItem, context: Context): MjmlNode[] {
+// The space above each part of a card's item, in pixels: least between the
+// lines of its text, and most between one item and the next.
+const CARD_GAP = { title: 12, detail: 4, action: 16, item: 40 } as const
+
+// Each part's gap is its own top padding, with none below but the last's 8px.
+function cardNodes(
+  item: LayoutItem,
+  context: Context,
+  isFirst: boolean
+): MjmlNode[] {
   const { padding, theme } = context
   const { image, detail, href, action } = item
   const text = { padding, ...nodeDefaults('mj-text', context) }
-  return [
+  const parts = [
     ...(image
       ? [
           mj('mj-image', {
             ...image,
             padding,
+            'padding-top': '0',
             'css-class': ITEM_IMAGE_CLASS,
             ...(href && { href })
           })
@@ -172,28 +194,48 @@ function cardNodes(item: LayoutItem, context: Context): MjmlNode[] {
         'font-size': '20px',
         'line-height': '28px',
         'font-weight': '700',
-        ...(detail && { 'padding-bottom': '0' })
+        'padding-top': `${CARD_GAP.title}px`
       },
       titleHtml(item, theme)
     ),
     ...(detail
-      ? [leaf('mj-text', { ...text, 'padding-top': '4px' }, detail)]
+      ? [
+          leaf(
+            'mj-text',
+            { ...text, 'padding-top': `${CARD_GAP.detail}px` },
+            detail
+          )
+        ]
       : []),
     ...(href && action
       ? [
           leaf(
             'mj-button',
-            { href, padding, ...nodeDefaults('mj-button', context) },
+            {
+              href,
+              padding,
+              'padding-top': `${CARD_GAP.action}px`,
+              ...nodeDefaults('mj-button', context)
+            },
             action
           )
         ]
       : [])
   ]
+  const top = isFirst ? BLOCK_SPACE : CARD_GAP.item - BLOCK_SPACE
+  return parts.map((part, index) => ({
+    ...part,
+    attributes: {
+      ...part.attributes,
+      ...(index === 0 && { 'padding-top': `${top}px` }),
+      ...(index < parts.length - 1 && { 'padding-bottom': '0' })
+    }
+  }))
 }
 
 function layoutNodes({ layout, items }: CheckedLayout, context: Context) {
   if (layout === 'card')
-    return items.flatMap((item) => cardNodes(item, context))
+    return items.flatMap((item, index) => cardNodes(item, context, index === 0))
   if (items.length === 0) return []
   const { padding, theme } = context
   return [
@@ -212,28 +254,38 @@ function layoutNodes({ layout, items }: CheckedLayout, context: Context) {
 
 const LIQUID_TAGS = /\{%[\s\S]*?%\}|<!--[\s\S]*?-->/g
 
-// A column is a table, and a browser moves anything outside a row above it.
-function rawRow(content: string, { padding, theme }: Context) {
-  const isRow = /<tr\b/i.test(content)
-  if (isRow || !content.replace(LIQUID_TAGS, '').trim()) return content
-  return `<tr><td style="padding:${padding};font-family:${theme.fontFamily};font-size:16px;line-height:24px;color:${theme.text}">${content}</td></tr>`
-}
-
 const MERGE_TAG = /\{\{[\s\S]*?\}\}|\{%[\s\S]*?%\}|#\w+#|\[\w+\]/g
 
-// A block's own nodes sit in from the sides as the email's blocks do. A raw
-// one's merge tags are held, so the plain text keeps them for the sender too.
+// The rows Roadie puts an app's own HTML in, which bring a block's padding.
+const PADDED_ROWS = new WeakSet<MjmlNode>()
+
+const rowPadding = (padding: string) => `<tr><td style="padding:${padding};`
+
+// A column is a table, and a browser moves anything outside a row above it.
+// Merge tags are held, so the plain text keeps them for the sender too.
+function rawNode(node: MjmlNode, { padding, theme, hold }: Context) {
+  const { content = '' } = node
+  const held = (html: string) => ({
+    ...node,
+    content: html.replace(MERGE_TAG, (token) =>
+      hold({ html: token, text: token })
+    )
+  })
+  if (!content.replace(LIQUID_TAGS, '').trim()) return spaceless(held(content))
+  if (/<tr\b/i.test(content)) return held(content)
+  const row = held(
+    `${rowPadding(padding)}font-family:${theme.fontFamily};font-size:16px;line-height:24px;color:${theme.text}">${content}</td></tr>`
+  )
+  PADDED_ROWS.add(row)
+  return row
+}
+
+// A block's own nodes sit in from the sides as the email's blocks do.
 function appBlockNodes(block: ResolvedBlock, context: Context): MjmlNode[] {
   if ('layout' in block) return layoutNodes(block, context)
   return block.nodes.map((node) =>
     node.tagName === 'mj-raw'
-      ? {
-          ...node,
-          content: rawRow(node.content ?? '', context).replace(
-            MERGE_TAG,
-            (token) => context.hold({ html: token, text: token })
-          )
-        }
+      ? rawNode(node, context)
       : {
           ...node,
           attributes: {
@@ -375,6 +427,105 @@ function withoutBlankItems(node: JSONContent): JSONContent | null {
   return items.length > 0 ? { ...node, content: items } : null
 }
 
+// The space above a heading by its level, in pixels, so it sits nearer what
+// it names than what came before. editor.css spaces the canvas to match.
+const HEADING_GAP = { 2: 40, 3: 32, 4: 24 } as const
+
+/** A block, or a row of columns or section, and what it sends. */
+type Built = { node: JSONContent; nodes: MjmlNode[] }
+
+const isPageSection = ({ type, attrs }: JSONContent) =>
+  type === 'section' && sectionLook(attrs).look === 'page'
+
+// What already sets a heading apart, so it takes no more space of its own.
+// The card starts again after a page section.
+const setsApart = (before: JSONContent) =>
+  ['heading', 'spacer', 'horizontalRule'].includes(before.type ?? '') ||
+  isPageSection(before)
+
+// The space under an app's block, in pixels, so what follows reads apart from
+// its last item. editor.css spaces the canvas to match.
+const APP_BLOCK_GAP = 32
+
+const firstNode = ({ nodes }: Built) =>
+  nodes.find((node) => !SPACELESS.has(node))
+
+// Whether a block brings the space every block has above it. A section, a
+// spacer, or an app's own MJML may not, so the heading above keeps its own.
+function hasSpaceAbove(block: Built, { padding }: Context) {
+  if (block.node.type === 'columns') return true
+  const first = firstNode(block)
+  if (first && PADDED_ROWS.has(first)) return true
+  const { padding: own, 'padding-top': top = `${BLOCK_SPACE}px` } =
+    first?.attributes ?? {}
+  return own === padding && top === `${BLOCK_SPACE}px`
+}
+
+const withAttributes = (
+  block: Built,
+  attributes: Record<string, string>,
+  takes: (node: MjmlNode) => boolean
+): Built => ({
+  ...block,
+  nodes: block.nodes.map((node) =>
+    takes(node)
+      ? { ...node, attributes: { ...node.attributes, ...attributes } }
+      : node
+  )
+})
+
+function afterAppBlock(block: Built, context: Context): Built {
+  const { type } = block.node
+  const spaced = type === 'horizontalRule' || !hasSpaceAbove(block, context)
+  if (spaced) return block
+  // The row of columns has no space of its own; the blocks in it have.
+  const own = type === 'columns' ? 2 * BLOCK_SPACE : BLOCK_SPACE
+  const top = `${APP_BLOCK_GAP - own}px`
+  const first = firstNode(block)
+  if (first && PADDED_ROWS.has(first)) {
+    const { padding } = context
+    const content = first.content?.replace(
+      rowPadding(padding),
+      `${rowPadding(padding)}padding-top:${top};`
+    )
+    return {
+      ...block,
+      nodes: block.nodes.map((node) =>
+        node === first ? { ...node, content } : node
+      )
+    }
+  }
+  return withAttributes(block, { 'padding-top': top }, (node) => node === first)
+}
+
+// Spaces each block by those beside it that send something to see. A block a
+// rule may hide counts, as the sending system applies the rule after this.
+function spacedBlocks(blocks: Built[], context: Context): Built[] {
+  const sent = blocks.filter(({ nodes }) => nodes.length > 0)
+  const seen = sent.filter((block) => firstNode(block))
+  return sent.map((block) => {
+    const index = seen.indexOf(block)
+    if (index === -1) return block
+    const before = seen[index - 1]?.node
+    const followsApp = before !== undefined && context.resolved?.has(before)
+    if (block.node.type !== 'heading') {
+      return followsApp ? afterAppBlock(block, context) : block
+    }
+    const after = seen[index + 1]
+    const own = HEADING_GAP[headingLevel(block.node.attrs?.level)]
+    const gap = followsApp ? Math.max(own, APP_BLOCK_GAP) : own
+    return withAttributes(
+      block,
+      {
+        ...(before &&
+          !setsApart(before) && { 'padding-top': `${gap - BLOCK_SPACE}px` }),
+        ...(after && hasSpaceAbove(after, context) && { 'padding-bottom': '0' })
+      },
+      (node) => !SPACELESS.has(node)
+    )
+  })
+}
+
 const column = (
   blocks: JSONContent[],
   context: Context,
@@ -383,7 +534,10 @@ const column = (
   mj(
     'mj-column',
     attributes,
-    blocks.flatMap((block) => blockNodes(block, context))
+    spacedBlocks(
+      blocks.map((node) => ({ node, nodes: blockNodes(node, context) })),
+      context
+    ).flatMap(({ nodes }) => nodes)
   )
 
 const percent = (share: number) => `${Number(share.toFixed(2))}%`
@@ -411,10 +565,14 @@ function columns(node: JSONContent, text: TreeContext, card: CardFill) {
     : mj('mj-section', { padding: COLUMNS_PADDING, ...card }, built)
 }
 
+const WRAPPER_PADDING = '16px 0'
 const SECTION_PADDING = { tight: '8px 0', roomy: '32px 0' } as const
 
 // A page section's row, which sits off the card, so the card rounds around it.
 const PAGE_ROWS = new WeakSet<MjmlNode>()
+
+// A band that always sends, so it can sit flush with the card's corners.
+const BAND_ROWS = new WeakSet<MjmlNode>()
 
 // A row at the email's top level is part of the content's card, so it takes
 // the content's colour over the page's; inside a section it takes none.
@@ -449,53 +607,65 @@ function rows(
   text: TreeContext,
   card: CardFill = {}
 ): MjmlNode[] {
+  const context = { ...text, padding: BLOCK_PADDING }
+  const blocks = nodes.map((node) => ({
+    node,
+    nodes:
+      node.type === 'columns'
+        ? [columns(node, text, card)]
+        : node.type === 'section'
+          ? section(node, text, card)
+          : blockNodes(node, context)
+  }))
   const built: MjmlNode[] = []
-  let run: JSONContent[] = []
+  let run: MjmlNode[] = []
   const endRun = () => {
-    const runColumn = column(run, { ...text, padding: BLOCK_PADDING })
-    if (runColumn.children?.length)
-      built.push(mj('mj-section', card, [runColumn]))
+    if (run.length > 0) {
+      const row = mj('mj-section', card, [mj('mj-column', {}, run)])
+      if (run.every((node) => SPACELESS.has(node))) SPACELESS.add(row)
+      built.push(row)
+    }
     run = []
   }
-  for (const node of nodes) {
-    if (node.type === 'columns') {
+  for (const { node, nodes } of spacedBlocks(blocks, context)) {
+    if (node.type === 'columns' || node.type === 'section') {
       endRun()
-      built.push(columns(node, text, card))
-    } else if (node.type === 'section') {
-      endRun()
-      const { look, spacing } = sectionLook(node.attrs)
-      const inner = look
-        ? {
-            ...text,
-            theme: lookTheme(text.theme, look),
-            filled: true,
-            accent: look === 'accent'
-          }
-        : text
-      built.push(
-        ...shownNodes(node, text, () => {
-          const built = rows(node.content ?? [], inner)
-          // An empty section's padding is space to send, too.
-          if (built.length === 0) return []
-          const wrapper = mj(
-            'mj-wrapper',
-            {
-              ...(spacing && { padding: SECTION_PADDING[spacing] }),
-              ...card,
-              ...(look && { 'background-color': inner.theme.background })
-            },
-            built
-          )
-          if (look === 'page') PAGE_ROWS.add(wrapper)
-          return [wrapper]
-        })
-      )
+      built.push(...nodes)
     } else {
-      run.push(node)
+      run.push(...nodes)
     }
   }
   endRun()
   return built
+}
+
+function section(node: JSONContent, text: TreeContext, card: CardFill) {
+  const { look, spacing } = sectionLook(node.attrs)
+  const inner = look
+    ? {
+        ...text,
+        theme: lookTheme(text.theme, look),
+        filled: true,
+        accent: look === 'accent'
+      }
+    : text
+  return shownNodes(node, text, () => {
+    const built = rows(node.content ?? [], inner)
+    // An empty section's padding is space to send, too.
+    if (built.every((row) => SPACELESS.has(row))) return built
+    const wrapper = mj(
+      'mj-wrapper',
+      {
+        ...(spacing && { padding: SECTION_PADDING[spacing] }),
+        ...card,
+        ...(look && { 'background-color': inner.theme.background })
+      },
+      built
+    )
+    if (look === 'page') PAGE_ROWS.add(wrapper)
+    else if (look && !node.attrs?.showWhen) BAND_ROWS.add(wrapper)
+    return [wrapper]
+  })
 }
 
 function head(
@@ -509,7 +679,7 @@ function head(
     mj('mj-attributes', {}, [
       mj('mj-all', { 'font-family': fontFamily }),
       mj('mj-section', { padding: '0' }),
-      mj('mj-wrapper', { padding: '16px 0' }),
+      mj('mj-wrapper', { padding: WRAPPER_PADDING }),
       mj('mj-text', {
         color: text,
         'font-size': '16px',
@@ -533,39 +703,106 @@ function head(
 
 // The card's corners, as the editor rounds its canvas. Outlook on Windows
 // draws them square.
-const CARD_RADIUS = '6px'
+const CARD_RADIUS = 6
+
+// The card's own space above its first block and below its last, which with
+// the block's 8px sits it 32px from the edge. editor.css matches it.
+const CARD_SPACE = 24
+
+// A row at the email's top level, with the tags of its rule around it.
+function withRules(nodes: MjmlNode[]) {
+  const built: { row: MjmlNode; nodes: MjmlNode[] }[] = []
+  let opening: MjmlNode[] = []
+  let inRule = false
+  for (const node of nodes) {
+    if (node.tagName !== 'mj-raw') {
+      built.push({ row: node, nodes: [...opening, node] })
+      opening = []
+    } else if (inRule) {
+      built.at(-1)?.nodes.push(node)
+      inRule = false
+    } else {
+      opening = [node]
+      inRule = true
+    }
+  }
+  return built
+}
+
+// A page section keeps 8px more on a side that meets the card, so its text
+// sits as far from the card's edge as the card's own does.
+function pageRow(row: MjmlNode, meets: { above: boolean; below: boolean }) {
+  const own = parseFloat(row.attributes.padding ?? WRAPPER_PADDING)
+  const wider = `${own + BLOCK_SPACE}px`
+  return {
+    ...row,
+    attributes: {
+      ...row.attributes,
+      ...(meets.above && { 'padding-top': wider }),
+      ...(meets.below && { 'padding-bottom': wider })
+    }
+  }
+}
 
 // A rounded strip of the card above or below each stretch of it, between
-// page sections, so its corners stay put when a condition hides a row.
+// page sections, so its corners stay put when a condition hides a row. Beside
+// a filled band it's only as tall as its corners.
 function roundCard(rows: MjmlNode[], { background }: EmailTheme) {
-  const cap = (radius: string) =>
+  const cap = (radius: string, beside: MjmlNode) =>
     mj(
       'mj-section',
       { 'background-color': background, 'border-radius': radius },
-      [mj('mj-column', {}, [mj('mj-spacer', { height: CARD_RADIUS })])]
+      [
+        mj('mj-column', {}, [
+          mj('mj-spacer', {
+            height: `${BAND_ROWS.has(beside) ? CARD_RADIUS : CARD_SPACE}px`
+          })
+        ])
+      ]
     )
-  const top = cap(`${CARD_RADIUS} ${CARD_RADIUS} 0 0`)
-  const bottom = () => cap(`0 0 ${CARD_RADIUS} ${CARD_RADIUS}`)
-  const built: MjmlNode[] = []
-  let open = false
-  rows.forEach((row, index) => {
-    // A condition opens before its section, so the cap goes outside it.
-    const subject = row.tagName === 'mj-raw' ? rows[index + 1] : row
-    if (!subject || subject.tagName === 'mj-raw') {
-      built.push(row)
-      return
+  const isCard = (row?: { row: MjmlNode }) =>
+    row !== undefined && !PAGE_ROWS.has(row.row)
+  const sent = withRules(rows)
+  const isSpaceless = (entry?: (typeof sent)[number]) =>
+    entry !== undefined && SPACELESS.has(entry.row)
+  const seen = sent.filter((entry) => !isSpaceless(entry))
+  // The strips go outside a rule's tags, and any tags a data block sends
+  // beside the row, so they send whatever those show.
+  const strips = sent.map(() => ({
+    above: [] as MjmlNode[],
+    below: [] as MjmlNode[]
+  }))
+  const built = sent.map((entry, place) => {
+    const { row, nodes } = entry
+    const index = seen.indexOf(entry)
+    if (index === -1) return nodes
+    const above = isCard(seen[index - 1])
+    const below = isCard(seen[index + 1])
+    if (PAGE_ROWS.has(row)) {
+      const page = pageRow(row, { above, below })
+      return nodes.map((node) => (node === row ? page : node))
     }
-    if (PAGE_ROWS.has(subject)) {
-      if (open) built.push(bottom())
-      open = false
-    } else if (!open) {
-      built.push({ ...top, attributes: { ...top.attributes } })
-      open = true
+    let first = place
+    let last = place
+    while (isSpaceless(sent[first - 1])) first--
+    while (isSpaceless(sent[last + 1])) last++
+    if (!above) {
+      strips[first]!.above.push(
+        cap(`${CARD_RADIUS}px ${CARD_RADIUS}px 0 0`, row)
+      )
     }
-    built.push(row)
+    if (!below) {
+      strips[last]!.below.push(
+        cap(`0 0 ${CARD_RADIUS}px ${CARD_RADIUS}px`, row)
+      )
+    }
+    return nodes
   })
-  if (open) built.push(bottom())
-  return built
+  return built.flatMap((nodes, place) => [
+    ...strips[place]!.above,
+    ...nodes,
+    ...strips[place]!.below
+  ])
 }
 
 // The page shows above and below the card, so it doesn't meet the window's edge.
