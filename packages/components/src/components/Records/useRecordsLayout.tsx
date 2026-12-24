@@ -64,13 +64,21 @@ export function useRecordsLayout({
   // Range mode keeps its records bright: placeholders already show what loads.
   const dimmed = busy && !range && rows.length > 0
   const empty = range ? range.count === 0 : rows.length === 0
-  const state: RecordsLayoutStateKind | undefined = records.error
-    ? 'error'
-    : busy && !range && rows.length === 0
-      ? 'loading'
-      : empty
-        ? 'empty'
-        : undefined
+  const state: RecordsLayoutStateKind | undefined = records.idle
+    ? 'empty'
+    : records.error
+      ? 'error'
+      : busy && !range && rows.length === 0
+        ? 'loading'
+        : empty
+          ? 'empty'
+          : undefined
+  // A message replacing another remounts, so focus on its button moves on.
+  const stateKey = records.idle
+    ? 'idle'
+    : state === 'empty' && records.filtered
+      ? 'unmatched'
+      : state
   const shownPage = Math.min(records.position.page, records.pageCount - 1)
   const windowed = range
     ? ('range' as const)
@@ -101,6 +109,8 @@ export function useRecordsLayout({
     busy,
     dimmed,
     state,
+    /** Keys the state's element. */
+    stateKey,
     windowed,
     /** One-based, the first record on the shown page. */
     firstIndex: shownPage * records.position.pageSize + 1,
@@ -109,7 +119,7 @@ export function useRecordsLayout({
   }
 }
 
-/** The error or empty state in place of the records, keeping focus with them when its button goes. Key it by its kind, so one replacing another hands focus on. */
+/** The error or empty state in place of the records, keeping focus with them when its button goes. Key it by `stateKey`, so one replacing another hands focus on. */
 export function RecordsLayoutState({
   kind,
   records

@@ -122,7 +122,21 @@ export type RecordOption = {
   parent?: string
   /** A location's place only. Suggestions describe it: "Suburb in Brisbane". */
   kind?: RecordPlaceKind
+  /** How many records hold it, such as a search over a long list returns. Shown beside the label while a filter's value is picked. */
+  count?: number
 }
+
+/** One of a field's values, as a server counts them. */
+export type RecordFacet = {
+  value: string
+  /** Defaults to the field's option for the value, then the value. */
+  label?: string
+  /** The records that hold it and match every filter but the field's own. At 0 it isn't offered, unless a filter holds it. */
+  count?: number
+}
+
+/** Each field's values and their counts, by field key. */
+export type RecordFacets = Readonly<Record<string, readonly RecordFacet[]>>
 
 /**
  * What a record field holds. Every per-row fact is a key, not a function, so
@@ -134,6 +148,15 @@ export type RecordField = ValueFormatOptions & {
   type: RecordFieldType
   /** Defaults to true. */
   filterable?: boolean
+  /**
+   * The operators people may filter by, of those the type takes, such as only
+   * `['is', 'is-not']` for a text field an index holds whole. It never adds
+   * one, and leaving none is `filterable: false`. The page's `scope` isn't
+   * held to it.
+   *
+   * @default every operator the type takes
+   */
+  operators?: readonly RecordFilterOperator[]
   /** Defaults to true. */
   sortable?: boolean
   /** Free-text search reads it. Defaults to true for text, false otherwise. */

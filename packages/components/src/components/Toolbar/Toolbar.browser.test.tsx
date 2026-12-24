@@ -177,7 +177,7 @@ describe('Toolbar layout', () => {
     (_, item) => {
       for (const size of ['sm', 'md', 'lg'] as const) {
         const { unmount } = render(
-          <Toolbar aria-label='Map' orientation='vertical' size={size}>
+          <Toolbar aria-label='Map' direction='vertical' size={size}>
             {item}
           </Toolbar>
         )
@@ -194,7 +194,7 @@ describe('Toolbar layout', () => {
   it('stretches icon-only items beside a wider one in a vertical toolbar', () => {
     const icon = <svg viewBox='0 0 16 16' className='size-4' />
     render(
-      <Toolbar aria-label='History' orientation='vertical'>
+      <Toolbar aria-label='History' direction='vertical'>
         <Toolbar.Button aria-label='Undo'>{icon}</Toolbar.Button>
         <Toolbar.Button>Save draft</Toolbar.Button>
       </Toolbar>
@@ -313,7 +313,7 @@ describe('Toolbar layout', () => {
 
   it('covers the pressed toggle of a vertical group with its fill', async () => {
     render(
-      <Toolbar aria-label='Formatting' orientation='vertical'>
+      <Toolbar aria-label='Formatting' direction='vertical'>
         <Toolbar.ToggleGroup aria-label='Alignment' defaultValue={['right']}>
           <Toolbar.Toggle value='left'>Left</Toolbar.Toggle>
           <Toolbar.Toggle value='right'>Right</Toolbar.Toggle>
@@ -335,7 +335,7 @@ describe('Toolbar layout', () => {
 
   it('stretches the toggles of a vertical group that are also tooltip triggers', () => {
     render(
-      <Toolbar aria-label='Formatting' orientation='vertical'>
+      <Toolbar aria-label='Formatting' direction='vertical'>
         <Toolbar.ToggleGroup aria-label='List' defaultValue={['bulleted']}>
           {['bulleted', 'numbered list'].map((value) => (
             <Tooltip key={value}>
@@ -416,7 +416,7 @@ describe('Toolbar layout', () => {
 
   it('draws a separator across a vertical toolbar', () => {
     render(
-      <Toolbar aria-label='Formatting' orientation='vertical'>
+      <Toolbar aria-label='Formatting' direction='vertical'>
         <Toolbar.Button>Bold</Toolbar.Button>
         <Toolbar.Separator />
         <Toolbar.Button>Italic</Toolbar.Button>
@@ -433,7 +433,7 @@ describe('Toolbar layout', () => {
 
   it('stacks a vertical toolbar in a column', () => {
     render(
-      <Toolbar aria-label='Formatting' orientation='vertical'>
+      <Toolbar aria-label='Formatting' direction='vertical'>
         <Toolbar.Button>Bold</Toolbar.Button>
         <Toolbar.Button>Italic</Toolbar.Button>
       </Toolbar>
@@ -447,7 +447,7 @@ describe('Toolbar layout', () => {
 
   it('stacks a group in a vertical toolbar in a column', () => {
     render(
-      <Toolbar aria-label='Formatting' orientation='vertical'>
+      <Toolbar aria-label='Formatting' direction='vertical'>
         <Toolbar.Group aria-label='Text style'>
           <Toolbar.Button>Bold</Toolbar.Button>
           <Toolbar.Button>Italic</Toolbar.Button>
@@ -463,7 +463,7 @@ describe('Toolbar layout', () => {
 
   it('stacks a toggle group in a vertical toolbar in a column', () => {
     render(
-      <Toolbar aria-label='Formatting' orientation='vertical'>
+      <Toolbar aria-label='Formatting' direction='vertical'>
         <Toolbar.ToggleGroup aria-label='Alignment'>
           <Toolbar.Toggle value='left'>Left</Toolbar.Toggle>
           <Toolbar.Toggle value='right'>Right</Toolbar.Toggle>
@@ -490,7 +490,7 @@ describe('Toolbar layout', () => {
     (_, wrap) => {
       render(
         <div style={{ width: 400 }}>
-          <Toolbar aria-label='Formatting' orientation='vertical'>
+          <Toolbar aria-label='Formatting' direction='vertical'>
             {wrap(
               <>
                 <Toolbar.Button>B</Toolbar.Button>
@@ -809,7 +809,7 @@ describe('Toolbar on a phone', () => {
 
   it('still stacks a vertical toolbar', () => {
     render(
-      <Toolbar aria-label='Formatting' orientation='vertical'>
+      <Toolbar aria-label='Formatting' direction='vertical'>
         <Toolbar.Button>Undo</Toolbar.Button>
         <Toolbar.Button>Redo</Toolbar.Button>
       </Toolbar>

@@ -22,6 +22,7 @@ type HarnessProps = {
   initial?: string[]
   onReorder?: (next: string[], move: SortableMove) => void
   disabled?: boolean
+  direction?: 'vertical' | 'horizontal'
   orientation?: 'vertical' | 'horizontal'
 }
 
@@ -29,6 +30,7 @@ function Columns({
   initial = COLUMNS,
   onReorder,
   disabled,
+  direction,
   orientation
 }: HarnessProps) {
   const [items, setItems] = useState(initial)
@@ -36,6 +38,7 @@ function Columns({
     <Sortable
       items={items}
       label='columns'
+      direction={direction}
       orientation={orientation}
       disabled={disabled}
       onReorder={(next, move) => {
@@ -331,7 +334,7 @@ describe('Sortable', () => {
   })
 
   it('names horizontal moves by side', async () => {
-    render(<Columns orientation='horizontal' />)
+    render(<Columns direction='horizontal' />)
     const { menu } = await openMenu('SKU')
     expect(
       within(menu)
@@ -343,6 +346,15 @@ describe('Sortable', () => {
       'Move SKU to start',
       'Move SKU to end'
     ])
+  })
+
+  it.each([
+    ['the deprecated orientation', undefined, 'Move SKU left'],
+    ['direction over orientation', 'vertical', 'Move SKU up']
+  ] as const)('takes %s', async (_, direction, first) => {
+    render(<Columns orientation='horizontal' direction={direction} />)
+    const { menu } = await openMenu('SKU')
+    expect(within(menu).getAllByRole('menuitem')[0]).toHaveTextContent(first)
   })
 
   it('opens the menu on a click, not on the press that may start a drag', async () => {

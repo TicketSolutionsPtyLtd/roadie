@@ -11,6 +11,7 @@ import { Menu } from '../Menu'
 import { Tooltip } from '../Tooltip'
 import { RecordsConfirm, attempt, needsConfirm } from './RecordsConfirm'
 import { isSelecting, useRecordsData, useRecordsStable } from './context'
+import { matchingRequest } from './query'
 import type { RecordsAction } from './types'
 import { useSurvivor } from './useBulkActions'
 
@@ -64,9 +65,12 @@ export function RecordsActionsMenu<Row extends object>({
   const [running, setRunning] = useState<Started | null>(null)
   const [confirming, setConfirming] = useState<Started | null>(null)
 
+  // Its count has gone, and it must not come back asking about another search's.
+  if (records.idle && confirming) setConfirming(null)
+
   const run = async (started: Started) => {
     const action = actions[started.index]
-    if (!action) return
+    if (!action || latestRecords.current.idle) return
     setRunning(started)
     // The latest records, so a confirm that rendered earlier acts on what shows now.
     const current = latestRecords.current
@@ -75,10 +79,7 @@ export function RecordsActionsMenu<Row extends object>({
         // The consumer's Row narrows the shared instance, as Records.Root's does.
         action.onAction({
           query: current.scopedQuery,
-          request: {
-            version: current.request.version,
-            query: current.request.query
-          },
+          request: matchingRequest(current.request),
           timeZone: current.timeZone,
           now: current.now,
           records: current as unknown as Parameters<
@@ -103,7 +104,11 @@ export function RecordsActionsMenu<Row extends object>({
     select && !selecting && (!select.narrow || folded || !inline)
   const confirmed = confirming === null ? undefined : actions[confirming.index]
   // Focusable while busy, so focus stays on the control that started it.
-  const busy = { disabled: running !== null, focusableWhenDisabled: true }
+  // They act on every match, and a list waiting for a search has none.
+  const busy = {
+    disabled: running !== null || records.idle,
+    focusableWhenDisabled: true
+  }
 
   return (
     (actions.length > 0 || select) && (

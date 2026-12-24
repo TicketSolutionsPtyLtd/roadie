@@ -19,7 +19,7 @@ export function ToolbarSeparator(props: ToolbarSeparatorProps) {
       render={(separatorProps, { orientation }) => (
         <Separator
           {...separatorProps}
-          orientation={orientation}
+          direction={orientation}
           className={cn(
             orientation === 'vertical' ? 'my-1.5' : 'mx-1.5',
             separatorProps.className

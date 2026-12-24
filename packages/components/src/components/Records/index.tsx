@@ -60,7 +60,9 @@ export type {
 } from './useRecords'
 export type {
   RecordGroupHeading,
+  RecordLabelResolver,
   RecordName,
+  RecordOptionLoader,
   RecordViewDefaults,
   RecordsAction,
   RecordsActionConfirm,

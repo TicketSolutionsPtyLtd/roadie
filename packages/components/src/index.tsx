@@ -620,6 +620,8 @@ export {
   type RecordsOptionsProps,
   type RecordsViewProps,
   type RecordsRange,
+  type RecordLabelResolver,
+  type RecordOptionLoader,
   type RecordsRangeResult,
   type RecordsResolvedTotals,
   type RecordsSelectProps,
@@ -648,6 +650,7 @@ export {
   gridLayout,
   type GridLayoutConfig,
   type GridLayoutDefinition,
+  type GridImageOption,
   type GridPartOption,
   type RecordGridProps
 } from './components/RecordGrid'

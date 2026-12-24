@@ -4,6 +4,7 @@ import {
   type RecordQuery,
   type RecordQueryOptions,
   type RecordView,
+  type RecordsRequest,
   type ResolvedRecordQuery,
   recordFilterFits,
   resolveRecordQuery
@@ -27,6 +28,15 @@ export type AppliedQuery = {
   skipped: string[]
   skippedFilters: number[]
 }
+
+/**
+ * The field with every operator its type takes, to read what the page
+ * filters by: `operators` narrows only what people may use.
+ */
+export const anyOperator = ({
+  operators: _operators,
+  ...field
+}: RecordField): RecordField => field
 
 function describe(filter: RecordFilter) {
   return `filter on "${filter.field}" (${filter.operator})`
@@ -83,6 +93,17 @@ export function applyQuery(
     skippedFilters
   }
 }
+
+/** A request with no paging and no picked ids, as an action on every match gets it. */
+export const matchingRequest = ({
+  version,
+  entity,
+  query
+}: RecordsRequest): RecordsRequest => ({
+  version,
+  ...(entity && { entity }),
+  query
+})
 
 export const isFiltered = (query: ResolvedRecordQuery) =>
   query.search.trim() !== '' || query.filters.length > 0

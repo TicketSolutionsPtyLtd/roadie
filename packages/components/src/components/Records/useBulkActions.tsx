@@ -5,6 +5,7 @@ import { type RefObject, useLayoutEffect, useRef } from 'react'
 import { RecordsConfirm, attempt, needsConfirm } from './RecordsConfirm'
 import { useRecordsContext, useRecordsStable } from './context'
 import { formatCount, selectionExact } from './count'
+import { matchingRequest } from './query'
 import { deselect, pageState, withinMatching } from './selection'
 import { hiddenByStyle } from './tableFocus'
 import type { RecordName, RecordsBulkAction } from './types'
@@ -122,9 +123,14 @@ export function useBulkActions({
     records.clearSelection()
   }
 
+  /** Why the action can't take this selection, or undefined when it can. */
+  const reasonFor = (action: RecordsBulkAction) =>
+    action.disabled?.(records.selection, selected) || undefined
+
   const run = async (index: number) => {
     const action = actions[index]
-    if (!action) return
+    // Asked again, as the selection can change while a confirm is open.
+    if (!action || reasonFor(action) !== undefined) return
     const server = records.mode !== 'browser'
     const matchingIds = records.matchingRows.map((row) => row.id)
     // Every selected id is acted on, a hidden one too, as the bar counts and
@@ -178,15 +184,19 @@ export function useBulkActions({
         action.onAction({
           selection: submitted,
           query,
-          request: { version: request.version, query: request.query },
+          request: matchingRequest(request),
           timeZone,
           now
         }),
       { next: settle, done: () => setRunning(null) }
     )
   }
-  const start = (index: number) =>
-    needsConfirm(actions[index]!) ? setConfirming(index) : void run(index)
+  const start = (index: number) => {
+    const action = actions[index]
+    if (!action || reasonFor(action) !== undefined) return
+    if (needsConfirm(action)) setConfirming(index)
+    else void run(index)
+  }
   const confirmed = confirming === null ? undefined : actions[confirming]
   const confirm = confirming !== null && confirmed && (
     <RecordsConfirm
@@ -207,6 +217,7 @@ export function useBulkActions({
     records,
     running,
     start,
+    reasonFor,
     confirm,
     clearSelection,
     offerAll,

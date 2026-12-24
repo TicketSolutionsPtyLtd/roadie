@@ -80,12 +80,14 @@ const chips = (date: string) =>
   )
 
 function Gigs({
+  data = gigs,
   weekStart,
   dir,
   width = 1100,
   now = NOW,
   className
 }: {
+  data?: Gig[]
   weekStart?: number
   dir?: 'rtl'
   width?: number
@@ -93,7 +95,7 @@ function Gigs({
   className?: string
 }) {
   const records = useRecords({
-    data: gigs,
+    data,
     fields,
     now,
     getRowHref: (gig) => `/gigs/${gig.id}`
@@ -284,6 +286,16 @@ describe('calendarLayout in a browser', { timeout: 30_000 }, () => {
     expect(screen.queryByText('Lampshade Disco')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Previous month' }))
     expect(screen.getByText('Nothing in October 2026')).toBeInTheDocument()
+  })
+
+  it('lists every record of a busy month in the agenda', () => {
+    const data = Array.from({ length: 120 }, (_, index) => ({
+      id: `${index}`,
+      name: `Gig ${index}`,
+      starts: `2026-11-${String((index % 30) + 1).padStart(2, '0')}`
+    }))
+    render(<Gigs width={375} data={data} />)
+    expect(screen.getAllByRole('link')).toHaveLength(120)
   })
 
   it('paints sticky day headings the colour behind them and names today', async () => {

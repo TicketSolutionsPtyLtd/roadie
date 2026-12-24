@@ -95,7 +95,7 @@ export function SelectControls({
       onKeyDown={leaveSelect}
       className={cn('flex shrink-0 items-center gap-2', className)}
     >
-      {selecting && (
+      {selecting && !records.idle && (
         <Button
           disabled={pageIds.length === 0}
           // Clears every page too, as after the bulk bar's Select all N.
