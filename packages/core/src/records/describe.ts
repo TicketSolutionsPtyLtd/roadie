@@ -37,6 +37,8 @@ export type RecordFilterDescription = {
 
 export type DescribeRecordFilterOptions = RecordQueryOptions & {
   locale?: string
+  /** Names an option or location value the field's `options` don't, such as an id looked up elsewhere. Without a name, the value reads as it is. */
+  labelOf?: (field: string, value: string) => string | undefined
 }
 
 const operatorLabel = (operator: RecordFilterOperator) =>
@@ -371,7 +373,10 @@ export function describeRecordFilter(
         : place
           ? new Map(recordFieldOptions(field).map((o) => [o.value, o.label]))
           : recordOptionPaths(field)
-      const labels = filter.values.map((value) => paths.get(value) ?? value)
+      const labels = filter.values.map(
+        (value) =>
+          paths.get(value) ?? options.labelOf?.(filter.field, value) ?? value
+      )
       const last = filter.operator === 'has-all' ? 'and' : 'or'
       const described = phrase(
         filter.operator === 'has-all'

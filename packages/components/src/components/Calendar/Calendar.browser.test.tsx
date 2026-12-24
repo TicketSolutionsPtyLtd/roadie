@@ -454,6 +454,31 @@ describe('Calendar layout', () => {
     expect(caption.right).toBeLessThanOrEqual(previous.left)
   })
 
+  it.each([1, 2])(
+    'keeps the view toggle and arrows at the end as the view changes, with %i months',
+    async (numberOfMonths) => {
+      render(
+        <div className='w-180'>
+          <Calendar
+            today={TODAY}
+            numberOfMonths={numberOfMonths}
+            views={['week', 'month']}
+          />
+        </div>
+      )
+      const rightOf = (role: string, name: RegExp) =>
+        screen.getByRole(role, { name }).getBoundingClientRect().right
+      const calendar = document.querySelector('[data-slot="calendar"]')!
+      const end = calendar.getBoundingClientRect().right
+      const before = rightOf('group', /^View$/)
+      expect(rightOf('button', /^Next /)).toBe(end)
+      await userEvent.click(screen.getByRole('button', { name: 'Week' }))
+      await expect.poll(() => calendar.getAttribute('data-view')).toBe('week')
+      expect(rightOf('group', /^View$/)).toBeCloseTo(before, 1)
+      expect(rightOf('button', /^Next /)).toBe(end)
+    }
+  )
+
   it('puts a stacked first title before the toggle and arrows on one line', async () => {
     render(
       <div className='w-75'>

@@ -1,4 +1,4 @@
-import { createRef, useState } from 'react'
+import { StrictMode, createRef, startTransition, use, useState } from 'react'
 
 import {
   act,
@@ -367,6 +367,97 @@ describe('QueryField', () => {
     await userEvent.click(await screen.findByRole('option', { name: /Venue/ }))
     expect(onAccept).toHaveBeenCalledWith(venueField)
     expect(screen.getByRole('listbox')).toBeInTheDocument()
+  })
+
+  it('asks again for the same text when suggestionsKey changes, keeping the row moved to', async () => {
+    const user = userEvent.setup()
+    const row = (id: string) => ({
+      id,
+      label: id,
+      kind: 'filter' as const,
+      value: id
+    })
+    const field = (names: string[]) => (
+      <QueryField
+        aria-label='Search'
+        suggestionsKey={String(names.length)}
+        suggest={() => [
+          { id: 'filters', label: 'Filters', items: names.map(row) }
+        ]}
+      />
+    )
+    const { rerender } = render(field(['Venue is Kazoo']))
+    await user.type(screen.getByRole('combobox'), 'ka')
+    await user.keyboard('{ArrowDown}')
+    const held = await screen.findByRole('option', { name: /Venue is Kazoo/ })
+    expect(held).toHaveAttribute('data-highlighted')
+    rerender(field(['Venue is Kazoo', 'Event is Kazoo Night']))
+    expect(
+      await screen.findByRole('option', { name: 'Event is Kazoo Night' })
+    ).toBeVisible()
+    expect(
+      screen.getByRole('option', { name: /Venue is Kazoo/ })
+    ).toHaveAttribute('data-highlighted')
+  })
+
+  it('shows a suggestion’s count after its label, and reads it in the name', async () => {
+    render(
+      <QueryField
+        aria-label='Search'
+        suggest={() => [
+          {
+            id: 'values',
+            label: 'Status',
+            items: [
+              {
+                id: 'a',
+                label: 'On sale',
+                kind: 'filter',
+                value: 1,
+                count: 1204
+              },
+              {
+                id: 'b',
+                label: 'Sold out',
+                kind: 'filter',
+                value: 2,
+                count: 0
+              },
+              { id: 'c', label: 'Cancelled', kind: 'filter', value: 3 }
+            ]
+          }
+        ]}
+      />
+    )
+    await userEvent.click(screen.getByRole('combobox'))
+    expect(
+      (await screen.findAllByRole('option')).map(
+        (each) =>
+          each.querySelector('[data-slot=query-field-option-count]')
+            ?.textContent
+      )
+    ).toEqual(['1,204', '0', undefined])
+    expect(screen.getByRole('option', { name: 'On sale 1,204' })).toBeVisible()
+  })
+
+  it('marks a chip busy while its label loads, still removable', async () => {
+    const onRemoveChip = vi.fn()
+    render(
+      <QueryField
+        aria-label='Search'
+        chips={[{ id: 'event', label: 'Event is Loading', loading: true }]}
+        onRemoveChip={onRemoveChip}
+        suggest={() => []}
+      />
+    )
+    expect(document.querySelector('[data-slot=combobox-chip]')).toHaveAttribute(
+      'aria-busy',
+      'true'
+    )
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Remove Event is Loading' })
+    )
+    expect(onRemoveChip).toHaveBeenCalledWith('event')
   })
 
   it('asks for suggestions again when the pending chip changes', async () => {
@@ -2476,5 +2567,104 @@ describe('QueryField step content', () => {
     await waitFor(() => expect(days()).toBeInTheDocument())
     await userEvent.keyboard('{Escape}')
     expect(days()).not.toBeInTheDocument()
+  })
+})
+
+describe('QueryField asking for suggestions', () => {
+  it('asks a server once for each text, in StrictMode too', async () => {
+    const suggest = vi.fn((text: string) => Promise.resolve(suggestFor(text)))
+    render(
+      <StrictMode>
+        <Harness suggest={suggest} />
+      </StrictMode>
+    )
+    await typeInto('ven')
+    await waitFor(() =>
+      expect(optionNames()).toContain('Venue is Iguana Teapot Hall')
+    )
+    expect(suggest.mock.calls.map(([text]) => text)).toEqual([
+      '',
+      'v',
+      've',
+      'ven'
+    ])
+  })
+
+  it('waits for a promise given after suggestions given at once', async () => {
+    const later = Promise.withResolvers<QueryFieldSuggestionGroup[]>()
+    const suggest = vi.fn((text: string) =>
+      text === '1042' ? later.promise : suggestFor(text)
+    )
+    render(<Harness suggest={suggest} />)
+    await typeInto('1042')
+    expect(optionNames()).not.toContain('Order 1042')
+    await act(async () => later.resolve(suggestFor('1042')))
+    expect(optionNames()).toContain('Order 1042')
+    expect(suggest.mock.calls.filter(([text]) => text === '1042')).toHaveLength(
+      1
+    )
+  })
+
+  it('asks again each time it opens', async () => {
+    const suggest = vi.fn(suggestFor)
+    render(<Harness suggest={suggest} />)
+    await typeInto('v')
+    suggest.mockClear()
+    await userEvent.keyboard('{Escape}')
+    // Not that the list has gone, which waits for its exit to finish.
+    expect(input()).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.keyboard('{ArrowDown}')
+    expect(suggest.mock.calls).toEqual([['v']])
+  })
+
+  // Shows "ve" in a transition that can't commit until the gate opens.
+  async function holdRender(suggest: QueryFieldProps['suggest']) {
+    const gate = Promise.withResolvers<void>()
+    function Beside({ text }: { text: string }) {
+      if (text === 've') use(gate.promise)
+      return null
+    }
+    function Held() {
+      const [text, setText] = useState('')
+      return (
+        <>
+          <Harness
+            suggest={suggest}
+            inputValue={text}
+            onInputValueChange={setText}
+          />
+          <Beside text={text} />
+          <button onClick={() => startTransition(() => setText('ve'))}>
+            Show later
+          </button>
+        </>
+      )
+    }
+    render(<Held />)
+    await typeInto('v')
+    await act(async () => fireEvent.click(screen.getByText('Show later')))
+    expect(input()).toHaveValue('v')
+    return () => act(async () => gate.resolve())
+  }
+
+  it('asks a server only for text that shows', async () => {
+    const suggest = vi.fn((text: string) => Promise.resolve(suggestFor(text)))
+    const release = await holdRender(suggest)
+    expect(suggest).not.toHaveBeenCalledWith('ve')
+    await release()
+    expect(input()).toHaveValue('ve')
+    expect(suggest.mock.calls.filter(([text]) => text === 've')).toHaveLength(1)
+  })
+
+  it('reports no unhandled rejection for a promise a held render dropped', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    onTestFinished(() => void process.off('unhandledRejection', unhandled))
+    const release = await holdRender((text) =>
+      text === 've' ? Promise.reject(new Error('Offline')) : suggestFor(text)
+    )
+    await release()
+    expect(input()).toHaveValue('ve')
+    expect(unhandled).not.toHaveBeenCalled()
   })
 })

@@ -5,18 +5,18 @@
   "./navigator": { "own": 303, "full": 303, "initial": 303 },
   "./utils": { "own": 825, "full": 8998, "initial": 8998 },
   "./image": { "own": 1608, "full": 1608, "initial": 1608 },
-  "./datetime": { "own": 9469, "full": 9469, "initial": 9469 },
+  "./datetime": { "own": 9500, "full": 9500, "initial": 9500 },
   "./number": { "own": 617, "full": 617, "initial": 617 },
   "./phone": { "own": 2202, "full": 2202, "initial": 2202 },
   "./dataviz": { "own": 5814, "full": 5814, "initial": 5814 },
   "./dashboard": { "own": 12522, "full": 35196, "initial": 35196 },
   "./dashboard-layout": { "own": 2341, "full": 2341, "initial": 2341 },
-  "./records": { "own": 21413, "full": 43145, "initial": 43145 },
-  "./records/meilisearch": { "own": 1566, "full": 1566, "initial": 1566 },
+  "./records": { "own": 21772, "full": 43372, "initial": 43372 },
+  "./records/meilisearch": { "own": 1591, "full": 1591, "initial": 1591 },
   "./records/elasticsearch": { "own": 1433, "full": 1433, "initial": 1433 },
-  "./records/json-schema": { "own": 1523, "full": 24526, "initial": 24526 },
+  "./records/json-schema": { "own": 1579, "full": 24608, "initial": 24608 },
   ". { cn }": { "own": 691, "full": 8832, "initial": 8832 },
   "./colors { accentFromPixels }": { "own": 875, "full": 875, "initial": 875 },
   "./datetime { formatDateTime, formatDateRange, formatRelative, formatDuration }": { "own": 2166, "full": 2166, "initial": 2166 },
-  "./records { matchesRecordQuery, resolveRecordQuery, parseRecordQuery, recordViewToSearchParams, equalRecordViews }": { "own": 16611, "full": 16611, "initial": 16611 }
+  "./records { matchesRecordQuery, resolveRecordQuery, parseRecordQuery, recordViewToSearchParams, equalRecordViews }": { "own": 16884, "full": 16884, "initial": 16884 }
 }

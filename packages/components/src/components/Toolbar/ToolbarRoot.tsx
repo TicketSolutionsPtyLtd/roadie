@@ -16,9 +16,16 @@ import { toolbarSurfaceVariants, toolbarVariants } from './variants'
 
 export type ToolbarRootProps = Omit<
   ToolbarPrimitive.Root.Props,
-  'className' | 'style'
+  'className' | 'style' | 'orientation'
 > &
   RefAttributes<HTMLDivElement> & {
+    /**
+     * Which way the items run.
+     * @default 'horizontal'
+     */
+    direction?: 'horizontal' | 'vertical'
+    /** @deprecated Use `direction`. Will be removed in v3.0.0. */
+    orientation?: 'horizontal' | 'vertical'
     /** Classes for the toolbar's surface, its outermost element. */
     className?: string
     /** Styles for the toolbar's surface, its outermost element. */
@@ -69,14 +76,12 @@ export function ToolbarRoot({
   size = 'md',
   emphasis,
   flush = false,
-  orientation = 'horizontal',
+  orientation,
+  direction = orientation ?? 'horizontal',
   onFocus,
   ...props
 }: ToolbarRootProps) {
-  const contextValue = useMemo(
-    () => ({ size, orientation }),
-    [size, orientation]
-  )
+  const contextValue = useMemo(() => ({ size, direction }), [size, direction])
   return (
     <ToolbarContext value={contextValue}>
       <ScrollArea
@@ -93,8 +98,8 @@ export function ToolbarRoot({
           <ScrollArea.Content>
             <ToolbarPrimitive.Root
               data-slot='toolbar'
-              orientation={orientation}
-              className={toolbarVariants({ orientation })}
+              orientation={direction}
+              className={toolbarVariants({ direction })}
               // Base UI scrolls the toolbar, not this viewport, and a native
               // focus leaves a half-hidden item where it is.
               onFocus={(event) => {
@@ -105,7 +110,7 @@ export function ToolbarRoot({
             />
           </ScrollArea.Content>
         </ScrollArea.Viewport>
-        {orientation === 'horizontal' && (
+        {direction === 'horizontal' && (
           <ScrollArea.Scrollbar orientation='horizontal'>
             <ScrollArea.Thumb />
           </ScrollArea.Scrollbar>

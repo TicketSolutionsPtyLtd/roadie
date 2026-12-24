@@ -217,6 +217,7 @@ describe('useRecords server request', () => {
         sort: [{ field: 'show', direction: 'ascending' }],
         timeZone: 'Australia/Perth'
       },
+      facets: ['status'],
       page: 1,
       pageSize: 25
     })

@@ -1,5 +1,7 @@
 export type {
   RecordCoordinates,
+  RecordFacet,
+  RecordFacets,
   RecordField,
   RecordFieldType,
   RecordFilter,

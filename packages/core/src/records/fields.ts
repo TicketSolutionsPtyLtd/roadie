@@ -9,10 +9,8 @@ import type {
 
 const EMPTINESS: RecordFilterOperator[] = ['is-set', 'is-not-set']
 
-/** The operators a field's filters may use, in the order an editor lists them. */
-export function recordFilterOperators(
-  field: RecordField
-): RecordFilterOperator[] {
+/** Every operator a field's type takes. */
+function typeOperators(field: RecordField): RecordFilterOperator[] {
   switch (field.type) {
     case 'text':
       return ['contains', 'not-contains', 'is', 'is-not', ...EMPTINESS]
@@ -35,6 +33,18 @@ export function recordFilterOperators(
     case 'boolean':
       return ['is-true', 'is-false', ...EMPTINESS]
   }
+}
+
+/**
+ * The operators a field's filters may use, in the order an editor lists them:
+ * those its type takes, or the ones of them its `operators` names.
+ */
+export function recordFilterOperators(
+  field: RecordField
+): RecordFilterOperator[] {
+  const { operators } = field
+  const all = typeOperators(field)
+  return operators ? all.filter((each) => operators.includes(each)) : all
 }
 
 /** A field's values: its `options`, or its `status` keys in status order. */
@@ -119,7 +129,7 @@ export function isDateList(field: RecordField): boolean {
 }
 
 export function isFilterable(field: RecordField): boolean {
-  return field.filterable !== false && !isDateList(field)
+  return field.filterable !== false && recordFilterOperators(field).length > 0
 }
 
 export function isSortable(field: RecordField): boolean {

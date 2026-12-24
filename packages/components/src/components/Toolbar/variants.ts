@@ -40,7 +40,7 @@ export const toolbarSurfaceVariants = cva('w-fit max-w-full', {
 // edges, where the scrolling row would clip them.
 export const toolbarVariants = cva('flex min-w-0 items-center gap-1 p-1', {
   variants: {
-    orientation: {
+    direction: {
       // Touch screens and phones keep one row and scroll it sideways.
       horizontal:
         'flex-wrap pointer-coarse:w-max pointer-coarse:flex-nowrap max-md:w-max max-md:flex-nowrap',
@@ -48,5 +48,5 @@ export const toolbarVariants = cva('flex min-w-0 items-center gap-1 p-1', {
       vertical: 'flex-col items-stretch *:w-auto *:data-icon-only:aspect-square'
     }
   },
-  defaultVariants: { orientation: 'horizontal' }
+  defaultVariants: { direction: 'horizontal' }
 })

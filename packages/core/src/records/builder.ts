@@ -2,6 +2,7 @@ import type { ValueFormat, ValueFormatOptions } from '../dataviz/format'
 import { identifierPattern } from './pattern'
 import type {
   RecordField,
+  RecordFilterOperator,
   RecordMoment,
   RecordOption,
   StatusDefinition
@@ -10,6 +11,8 @@ import type {
 type Common = {
   label: string
   filterable?: boolean
+  /** The operators people may filter by, of those the type takes. Defaults to all of them. */
+  operators?: readonly RecordFilterOperator[]
   sortable?: boolean
   searchable?: boolean
 }

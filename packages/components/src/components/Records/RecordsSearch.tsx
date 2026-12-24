@@ -7,16 +7,31 @@ import { flushSync } from 'react-dom'
 import { plainDateOf } from '@oztix/roadie-core/datetime'
 import {
   type RecordFilter,
-  isRecordOptionField
+  type RecordOption,
+  isRecordOptionField,
+  recordFieldOptions,
+  recordFilterOperators
 } from '@oztix/roadie-core/records'
 import { cn } from '@oztix/roadie-core/utils'
 
 import { QueryField, type QueryFieldAccepted } from '../QueryField'
 import { RecordsDateCalendarLazy } from './RecordsDateCalendarLazy'
 import { useRecordsData } from './context'
+import { facetKey, facetsOf, withFacets } from './facets'
 import { fieldIcon } from './fieldIcon'
 import { whenIdle } from './idle'
-import { applyQuery } from './query'
+import {
+  type LookupLabels,
+  RecordLookupsContext,
+  looksUp,
+  useFilterLabels
+} from './lookups'
+import {
+  type FoundOptions,
+  createOptionSearch,
+  optionQueries
+} from './optionSearch'
+import { anyOperator, applyQuery } from './query'
 import { SearchFocusContext } from './searchFocus'
 import {
   type SearchContext,
@@ -30,6 +45,8 @@ import {
   isApplied,
   isEmptiness,
   isOptionOperator,
+  lookedUpGroup,
+  lookedUpValues,
   mergeFilter,
   optionOperator,
   pendingLabel,
@@ -43,7 +60,9 @@ import {
   valueOperators,
   valueSuggestions,
   valueText,
-  withAnd
+  withAnd,
+  withCounts,
+  withoutValuesOf
 } from './searchSuggestions'
 import type { RecordsField } from './types'
 import type { RecordsState } from './useRecords'
@@ -122,23 +141,57 @@ function heldValues(data: readonly object[], key: string): string[] | null {
   return [...values].sort((a, b) => a.localeCompare(b, 'en-AU'))
 }
 
-// An option field with no `options` lists the values the records hold.
+// An option field with no `options` lists the values the records hold, or
+// those the server gave.
 function useListedFields(
-  records: Pick<RecordsState, 'data' | 'fields' | 'mode'>
+  records: Pick<RecordsState, 'data' | 'fields' | 'mode' | 'facetCounts'>,
+  labelOf: LookupLabels['labelOf']
 ): readonly RecordsField[] {
-  const { data, fields, mode } = records
+  const { data, fields, mode, facetCounts } = records
+  const { given } = facetCounts
   return useMemo(() => {
-    if (mode !== 'browser') return fields
+    if (mode !== 'browser' && !given) return fields
     return fields.map((field) => {
-      if (!isRecordOptionField(field) || field.options || field.status)
+      const facets = facetsOf(given, field.key)
+      if (facets && isRecordOptionField(field))
+        return {
+          ...field,
+          options: withFacets(field, facets, (value) =>
+            labelOf(field.key, value)
+          )
+        }
+      if (mode !== 'browser') return field
+      if (
+        !isRecordOptionField(field) ||
+        field.options ||
+        field.status ||
+        looksUp(field)
+      )
         return field
       const values = heldValues(data, field.key)
       if (!values) return field
       const options = values.map((value) => ({ value, label: value }))
       return { ...field, options }
     })
-  }, [data, fields, mode])
+  }, [data, fields, mode, given, labelOf])
 }
+
+/** The values a server counted that neither it nor the field's options name, for the field to look up. */
+const unnamedFacets = (
+  fields: readonly RecordsField[],
+  given: RecordsState['facetCounts']['given']
+) =>
+  fields.flatMap((field) => {
+    const facets = field.resolveLabels && facetsOf(given, field.key)
+    if (!facets) return []
+    const named = new Set(
+      recordFieldOptions(field).map(({ value }) => facetKey(value))
+    )
+    const values = facets.flatMap(({ value, label }) =>
+      label !== undefined || named.has(facetKey(value)) ? [] : [value]
+    )
+    return [{ field: field.key, operator: 'is' as const, values }]
+  })
 
 function withFieldIcons(
   groups: readonly SearchGroup[],
@@ -171,8 +224,14 @@ export function RecordsSearch({
   className
 }: RecordsSearchProps) {
   const records = useRecordsData()
-  const fields = useListedFields(records)
   const filters = records.view.query.filters
+  const { facetCounts } = records
+  const unnamed = useMemo(
+    () => unnamedFacets(records.fields, facetCounts.given),
+    [records.fields, facetCounts.given]
+  )
+  const labels = useFilterLabels([...records.scope, ...filters, ...unnamed])
+  const fields = useListedFields(records, labels.labelOf)
   const [pending, setPending] = useState<string | null>(null)
   const [pendingOperator, setPendingOperator] = useState<ValueOperator>('is')
   const [stepText, setStepText] = useState('')
@@ -186,13 +245,18 @@ export function RecordsSearch({
   const onFocusChange = use(SearchFocusContext)
   useEffect(() => whenIdle(RecordsDateCalendarLazy.preload), [])
 
+  const lookups = use(RecordLookupsContext)
+  const [optionSearch] = useState(createOptionSearch)
+  useEffect(() => () => optionSearch.cancel(), [optionSearch])
+  const [found, setFound] = useState<FoundOptions | null>(null)
+
   const byKey = new Map(fields.map((field) => [field.key, field]))
   // As the records apply it, so a scope they skip, such as a reversed range, shows.
   const skippedScope = useMemo(
     () =>
       applyQuery(
         { search: '', filters: [...records.scope], sort: [] },
-        records.fields,
+        records.fields.map(anyOperator),
         { now: records.now, timeZone: records.timeZone }
       ).skippedFilters,
     [records.scope, records.fields, records.now, records.timeZone]
@@ -202,7 +266,8 @@ export function RecordsSearch({
   const context: SearchContext = {
     ...options,
     fields,
-    filters: [...records.scope, ...filters]
+    filters: [...records.scope, ...filters],
+    labelOf: labels.labelOf
   }
   const chipIds = filterChipIds(filters)
   const chips = searchChips(
@@ -212,7 +277,8 @@ export function RecordsSearch({
       skipped: records.skippedFilters,
       skippedScope
     },
-    { ...options, fields }
+    context,
+    labels.isLoading
   )
 
   /** Removes these filters, by index, last first so each index still holds. */
@@ -352,24 +418,134 @@ export function RecordsSearch({
   }
 
   // The edited chip's filter stays out of the context, so its values still list.
+  const stepContext: SearchContext =
+    selectedAt === null
+      ? context
+      : {
+          ...context,
+          filters: [
+            ...records.scope,
+            ...filters.filter((_, index) => index !== selectedAt)
+          ]
+        }
+  // With the names looked up, so an open list shows each as it arrives.
+  const facetsKey = useMemo(
+    () =>
+      JSON.stringify([
+        facetCounts.given,
+        unnamed.map(({ field, values }) =>
+          values.map((value) => labels.labelOf(field, value))
+        )
+      ]),
+    [facetCounts.given, unnamed, labels]
+  )
+  const loadsValues =
+    !!pendingField?.loadOptions && !isEmptiness(pendingOperator)
+  /** How many records hold a value, in a field's step or among what typed text suggests. */
+  const countOf = (
+    key: string,
+    value: string,
+    operator: string,
+    options: readonly RecordOption[] = []
+  ): number | undefined => {
+    // Beside "City is not Perth", Perth's count would read as what it leaves.
+    if (!pendingField && operator === 'is-not') return undefined
+    const loaded = options.find((option) => option.value === value)?.count
+    if (loaded !== undefined) return loaded
+    const field = byKey.get(key)
+    if (field && facetCounts.count)
+      // Not the words typed beside a suggestion, which can name more filters.
+      return (
+        facetCounts
+          // The view's, as the applied search lags the words a field's name took.
+          .count(field, pendingField ? records.view.query.search : '')
+          .get(facetKey(value)) ?? 0
+      )
+    // A server counted with the typed words still in the search.
+    if (!pendingField) return undefined
+    return facetsOf(facetCounts.given, key)?.find(
+      (facet) => facetKey(facet.value) === facetKey(value)
+    )?.count
+  }
+  const counted = (
+    groups: readonly SearchGroup[],
+    options?: readonly RecordOption[]
+  ) =>
+    facetCounts.shown
+      ? withCounts(
+          groups,
+          (key, value, operator) => countOf(key, value, operator, options),
+          context.filters
+        )
+      : groups
   const stepValues = (text: string) =>
-    pendingField
-      ? valueSuggestions(
-          pendingField,
-          text,
-          selectedAt === null
-            ? context
-            : {
-                ...context,
-                filters: [
-                  ...records.scope,
-                  ...filters.filter((_, index) => index !== selectedAt)
-                ]
-              },
-          pendingOperator,
-          selectedFilter
+    pendingField && !loadsValues
+      ? counted(
+          valueSuggestions(
+            pendingField,
+            text,
+            stepContext,
+            pendingOperator,
+            selectedFilter
+          )
         )
       : []
+  const loadedValues = (field: RecordsField, text: string) => {
+    const listed = (field.options ?? []).filter(({ label }) =>
+      label.toLowerCase().includes(text.trim().toLowerCase())
+    )
+    const show = (loaded: readonly RecordOption[]) => {
+      const seen = new Set(listed.map(({ value }) => value))
+      const options = [
+        ...listed,
+        ...loaded.filter(({ value }) => !seen.has(value))
+      ]
+      return counted(
+        lookedUpValues(
+          field,
+          options,
+          text,
+          stepContext,
+          pendingOperator,
+          selectedFilter
+        ),
+        loaded
+      )
+    }
+    // The server's own values show at once; typing searches past them.
+    if (!text.trim() && facetsOf(facetCounts.given, field.key)) return show([])
+    const options = optionSearch.options(field, text.trim())
+    if (!('then' in options)) return show(options)
+    return options.then((loaded) => {
+      lookups?.learn(field.key, loaded)
+      return show(loaded)
+    })
+  }
+  /** What the text reads at once, then what each looked-up field finds for it. */
+  const topGroups = (text: string) => {
+    const parsed = counted(topSuggestions(text, context))
+    // A value found here filters by `is`, so only where the field takes it.
+    const searched = fields.filter(
+      (field) =>
+        field.loadOptions && recordFilterOperators(field).includes('is')
+    )
+    if (searched.length === 0) return parsed
+    optionSearch.ask(text, optionQueries(text, searched), (next) => {
+      for (const [key, options] of next.options) lookups?.learn(key, options)
+      setFound(next)
+    })
+    const more = searched.flatMap((field) => {
+      const options =
+        found?.text === text ? found.options.get(field.key) : undefined
+      return options?.length
+        ? counted([lookedUpGroup(field, options, context)], options)
+        : []
+    })
+    return [
+      ...withoutValuesOf(parsed, new Set(searched.map(({ key }) => key))),
+      ...more
+    ]
+  }
   // Once a render, for the list, its hint, and the calendar's suggested days.
   const typedValues = stepValues(stepText)
 
@@ -480,10 +656,12 @@ export function RecordsSearch({
           records.setSearch(text)
           return
         }
-        // Emptiness takes no value, so typing asks for one.
+        // Emptiness takes no value, so typing asks for one, where the field
+        // takes any.
+        const first = stepOperator(pendingField, '')
         const operator =
-          isEmptiness(pendingOperator) && text.trim()
-            ? stepOperator(pendingField, '')
+          isEmptiness(pendingOperator) && !isEmptiness(first) && text.trim()
+            ? first
             : pendingOperator
         setPendingOperator(operator)
         setHeld(null)
@@ -491,11 +669,16 @@ export function RecordsSearch({
       }}
       suggest={(text) =>
         pendingField
-          ? text === stepText
-            ? typedValues
-            : stepValues(text)
-          : withFieldIcons(topSuggestions(text, context), byKey)
+          ? loadsValues
+            ? loadedValues(pendingField, text)
+            : text === stepText
+              ? typedValues
+              : stepValues(text)
+          : withFieldIcons(topGroups(text), byKey)
       }
+      suggestionsKey={`${facetsKey}\u0000${
+        found && !pendingField ? `${found.text}\u0000${found.options.size}` : ''
+      }`}
       onAccept={accept}
     />
   )

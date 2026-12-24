@@ -437,7 +437,8 @@ describe('importEmail from MJML', () => {
       theme: defaultEmailTheme,
       tag: ({ key }) => tokens[String(key)]!,
       linkTag: (key) => tokens[key],
-      showsWhen: () => true
+      showsWhen: () => true,
+      hold: ({ html }) => html
     })
 
     const imported = importEmail(asMjml(tree), { variables })
@@ -487,7 +488,8 @@ describe('importEmail from MJML', () => {
       theme: defaultEmailTheme,
       tag: () => '',
       linkTag: () => undefined,
-      showsWhen: () => true
+      showsWhen: () => true,
+      hold: ({ html }) => html
     })
 
     const imported = importEmail(asMjml(tree))
@@ -1839,7 +1841,8 @@ describe('importEmail reads a footer on the page colour', () => {
       theme: defaultEmailTheme,
       tag: () => '',
       linkTag: (key) => (key === 'unsubscribe_url' ? '#OptOut#' : undefined),
-      showsWhen: () => true
+      showsWhen: () => true,
+      hold: ({ html }) => html
     })
 
     const imported = importEmail(asMjml(tree), { variables })

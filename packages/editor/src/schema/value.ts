@@ -498,17 +498,21 @@ export type MigrateOptions = {
   customBlocks?: readonly string[]
 }
 
-// An app's blocks join the preset's nodes as atoms that keep their attrs.
+// An app's blocks join the preset's nodes as atoms that keep their attrs, and
+// sit wherever an email's image can: the email, a section, or a column.
 function withCustomBlocks(
   shape: PresetShape,
   names: readonly string[]
 ): PresetShape {
-  const nodes: Record<string, NodeShape> = { ...shape.nodes }
-  for (const name of names) {
-    if (!Object.hasOwn(nodes, name)) {
-      nodes[name] = { content: 'none', attrs: 'stored' }
-    }
+  const added = names.filter((name) => !Object.hasOwn(shape.nodes, name))
+  if (added.length === 0) return shape
+  const nodes: Record<string, NodeShape> = {}
+  for (const [name, node] of Object.entries(shape.nodes)) {
+    nodes[name] = node.holds?.includes('image')
+      ? { ...node, holds: [...node.holds, ...added] }
+      : node
   }
+  for (const name of added) nodes[name] = { content: 'none', attrs: 'stored' }
   return { ...shape, nodes }
 }
 

@@ -55,4 +55,37 @@ describe('DateRangePicker hydrated', () => {
     )
     expect(serverText).toBe('1 to 7 Oct 2026')
   })
+  it('submits a relative range’s dates once today is known', async () => {
+    vi.useFakeTimers({
+      now: new Date('2026-10-07T02:00:00Z'),
+      toFake: ['Date']
+    })
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    const picker = (today?: string) => (
+      <form>
+        <DateRangePicker
+          aria-label='Period'
+          timeZone='Australia/Sydney'
+          today={today}
+          defaultValue='last-week'
+          startName='from'
+          endName='to'
+        />
+      </form>
+    )
+    const submitted = (root: ParentNode) =>
+      Object.fromEntries(new FormData(root.querySelector('form')!))
+    const onServer = (today?: string) => {
+      const container = document.createElement('div')
+      container.innerHTML = renderToString(picker(today))
+      return submitted(container)
+    }
+    const lastWeek = { from: '2026-09-28', to: '2026-10-04' }
+    expect(onServer()).toEqual({ from: '', to: '' })
+    expect(onServer('2026-10-07')).toEqual(lastWeek)
+    await hydrate(picker())
+    expect(submitted(document)).toEqual(lastWeek)
+  })
 })

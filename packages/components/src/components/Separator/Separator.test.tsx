@@ -12,17 +12,27 @@ describe('Separator', () => {
     expect(separator).toHaveAttribute('aria-orientation', 'horizontal')
   })
 
-  it('renders horizontal orientation by default', () => {
+  it('is horizontal by default', () => {
     const { container } = render(<Separator />)
     const separator = container.firstElementChild!
     expect(separator).toHaveClass('h-px', 'w-full', 'border-t')
   })
 
-  it('renders vertical orientation', () => {
-    const { container } = render(<Separator orientation='vertical' />)
+  it('runs vertically', () => {
+    const { container } = render(<Separator direction='vertical' />)
     const separator = container.firstElementChild!
     expect(separator).toHaveAttribute('aria-orientation', 'vertical')
     expect(separator).toHaveClass('w-px', 'border-l')
+  })
+
+  it('still takes the deprecated orientation, under direction', () => {
+    const { container, rerender } = render(<Separator orientation='vertical' />)
+    const separator = container.firstElementChild!
+    expect(separator).toHaveAttribute('aria-orientation', 'vertical')
+    expect(separator).toHaveClass('w-px')
+
+    rerender(<Separator orientation='vertical' direction='horizontal' />)
+    expect(separator).toHaveAttribute('aria-orientation', 'horizontal')
   })
 
   it('applies emphasis class', () => {
