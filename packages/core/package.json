@@ -151,7 +151,7 @@
     "react-docgen-typescript": "2.4.0",
     "size-limit": "14.3.0",
     "tailwindcss": "4.3.5",
-    "tsdown": "0.23.10",
+    "tsdown": "0.23.11",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "8.4.4",
     "vitest": "5.1.2"
