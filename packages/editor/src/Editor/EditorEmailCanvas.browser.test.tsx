@@ -148,12 +148,12 @@ describe('Editor email canvas', () => {
       return { box, section }
     }
 
-    it('puts 16px between blocks, whatever they are, as the email does', async () => {
+    it('puts 16px between blocks, and 8px under a heading, as the email does', async () => {
       const { box } = await renderCard()
       const heading = box('Ochre Kite Weekender')
       const text = box('Gates 11am, all ages.')
       const button = box('Get tickets')
-      expect(text.top - heading.bottom).toBeCloseTo(16, 0)
+      expect(text.top - heading.bottom).toBeCloseTo(8, 0)
       expect(button.top - text.bottom).toBeCloseTo(16, 0)
     })
 

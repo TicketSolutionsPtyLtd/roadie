@@ -69,3 +69,16 @@ overrides:
   # consumers resolve their own copy, so theirs clears when cheerio, juice, and
   # mjml move.
   parse5@7: ^8.1.1
+  # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr, GHSA-qx47-vpjg-465w,
+  # GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj and GHSA-pvqx-4ghw-x6gp are fixed
+  # only in 4.1.0; mjml, html-to-text and svgo still ask for 2 and 3. The patch
+  # below keeps cheerio working on 4. Editor consumers resolve their own copy,
+  # so this doesn't clear theirs.
+  domutils@<4.1.0: ^4.1.2
+
+# domutils 4 dropped six exports that cheerio-select and css-select 5 and 6
+# import from it, such as isTag. The patch passes them through from domhandler.
+# Redo it when domutils moves past 4.1.2, and drop it, with the override, once
+# nothing in the lockfile asks for domutils below 4.1.
+patchedDependencies:
+  domutils@4.1.2: patches/domutils@4.1.2.patch

@@ -586,7 +586,8 @@ describe('renderEmail', () => {
 
       expect(inside).toContain(`background-color:${defaultEmailTheme.page};`)
       expect(rowFills(inside)).toEqual([defaultEmailTheme.background])
-      expect(inside.split(space)).toHaveLength(3)
+      // The page's above and below the card, and the card's inside each edge.
+      expect(inside.split(space)).toHaveLength(5)
       expect(inside.indexOf(space)).toBeLessThan(inside.indexOf('Gates 6pm'))
       expect(inside.lastIndexOf(space)).toBeGreaterThan(
         inside.indexOf('Gates 6pm')
@@ -1473,6 +1474,28 @@ describe('renderEmail', () => {
         .replace(/\{%-? if [^%]*%\}[\s\S]*?\{%-? endif %\}/g, '')
         .replace(/<!\[endif\]-->\s*<!--\[if mso \| IE\]>/g, '')
         .replace(/\s+/g, ' ')
+
+    it('keeps the card’s corners outside a section’s rule', async () => {
+      const section = (look: string, value: string): JSONContent => ({
+        type: 'section',
+        attrs: { look },
+        content: [p(text(value))]
+      })
+      const { html } = await liquid(
+        email(
+          section('page', 'Logo'),
+          when(section('tint', 'Hurry'), nearlySoldOut),
+          section('page', 'Unsubscribe')
+        )
+      )
+      const [before, ruled, after] = body(html).split(
+        /\{%-? if [^%]*%\}|\{%-? endif %\}/
+      )
+      expect(before).toContain('border-radius:6px 6px 0 0')
+      expect(ruled).toContain('Hurry')
+      expect(ruled).not.toContain('border-radius')
+      expect(after).toContain('border-radius:0 0 6px 6px')
+    })
 
     it.each([
       [
