@@ -99,19 +99,27 @@
 
 /* An email spaces its blocks 8px above and below, so the page does too, in
    place of Prose's article rhythm. Unlayered, over Prose's flow, whose scoped
-   rule wins a tie in the components layer. */
-[data-email] > *,
-[data-email] :is([data-type='section'], [data-type='column']) > * {
+   rule wins a tie in the components layer. Each rule here has one weight, so
+   the last that matches wins. */
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > * {
   margin-block: 0;
 }
 
 /* The gap cursor is a sibling too, and mustn't move the block beside it. */
-[data-email]
-  > :where(:not(.ProseMirror-gapcursor) ~ :not(.ProseMirror-gapcursor)),
-[data-email]
-  :is([data-type='section'], [data-type='column'])
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(:not(.ProseMirror-gapcursor) ~ :not(.ProseMirror-gapcursor)) {
   margin-block-start: calc(var(--spacing) * 4);
+}
+
+/* What follows an app's block reads apart from its last item. An image has a
+   node view too. */
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > :where(
+    .react-renderer:not(.node-image) + :not(.ProseMirror-gapcursor),
+    .react-renderer:not(.node-image) + .ProseMirror-gapcursor + *
+  ):where(:not(hr, [data-type='section'])) {
+  margin-block-start: calc(var(--spacing) * 8);
 }
 
 /* A heading sits nearer what it names than what came before, as renderEmail
@@ -128,41 +136,26 @@
   --email-heading-gap: calc(var(--spacing) * 6);
 }
 
-[data-email] > :where(:not(.ProseMirror-gapcursor) ~ :is(h2, h3, h4)),
-[data-email]
-  :is([data-type='section'], [data-type='column'])
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(:not(.ProseMirror-gapcursor) ~ :is(h2, h3, h4)) {
   margin-block-start: var(--email-heading-gap);
 }
 
 /* A divider already sets it apart. */
-[data-email] > :where(hr + :is(h2, h3, h4)),
-[data-email]
-  :is([data-type='section'], [data-type='column'])
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(hr + :is(h2, h3, h4)) {
   margin-block-start: calc(var(--spacing) * 4);
 }
 
-[data-email] > :where(:is(h2, h3, h4) + :not([data-type='section'])),
-[data-email]
-  :is([data-type='section'], [data-type='column'])
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(:is(h2, h3, h4) + :not([data-type='section'])) {
   margin-block-start: calc(var(--spacing) * 2);
 }
 
 /* An email's spacer has no padding, so only its neighbours' 8px sit beside it. */
-[data-email]
-  :is([data-type='section'], [data-type='column'])
-  > :where(:not(.ProseMirror-gapcursor) ~ [data-type='spacer']),
-[data-email] > :where(:not(.ProseMirror-gapcursor) ~ [data-type='spacer']),
-[data-email]
-  :is([data-type='section'], [data-type='column'])
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(
-    [data-type='spacer'] + :not(.ProseMirror-gapcursor),
-    [data-type='spacer'] + .ProseMirror-gapcursor + *
-  ),
-[data-email]
-  > :where(
+    :not(.ProseMirror-gapcursor) ~ [data-type='spacer'],
     [data-type='spacer'] + :not(.ProseMirror-gapcursor),
     [data-type='spacer'] + .ProseMirror-gapcursor + *
   ) {
@@ -172,7 +165,7 @@
 /* A filled section's band holds 8px of each gap beside it, as the email pads
    its first and last block inside the fill, so it sits that much closer to
    its neighbours, and touches a spacer. */
-[data-email]
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(
     :not(.ProseMirror-gapcursor) ~ [data-filled],
     [data-filled] + :not(.ProseMirror-gapcursor),
@@ -181,7 +174,7 @@
   margin-block-start: calc(var(--spacing) * 2);
 }
 
-[data-email]
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
   > :where(
     [data-type='spacer'] + [data-filled],
     [data-type='spacer'] + .ProseMirror-gapcursor + [data-filled],
@@ -192,7 +185,8 @@
 }
 
 /* The card starts again after a page section, so a heading there is its first. */
-[data-email] > :where([data-filled]:not([data-look='page']) + :is(h2, h3, h4)) {
+:is([data-email], [data-email] :is([data-type='section'], [data-type='column']))
+  > :where([data-filled]:not([data-look='page']) + :is(h2, h3, h4)) {
   margin-block-start: calc(var(--email-heading-gap) - var(--spacing) * 2);
 }
 

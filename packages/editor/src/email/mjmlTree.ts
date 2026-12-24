@@ -88,6 +88,15 @@ const raw = (content: string): MjmlNode => ({
   content
 })
 
+// The markup that opens or closes a block's rule, which takes no space.
+const CONDITIONS = new WeakSet<MjmlNode>()
+
+const condition = (content: string) => {
+  const node = raw(content)
+  CONDITIONS.add(node)
+  return node
+}
+
 // A hidden block is still built, so a preview throws on a variable or rule
 // the app lacks wherever a send would.
 function shownNodes(
@@ -100,7 +109,7 @@ function shownNodes(
   const built = build()
   if (shows === false) return []
   if (shows === true || built.length === 0) return built
-  return [raw(shows.open), ...built, raw(shows.close)]
+  return [condition(shows.open), ...built, condition(shows.close)]
 }
 
 // A normal or subtle button is neutral, so the accent stays for the one that
@@ -424,39 +433,71 @@ const setsApart = (before: JSONContent) =>
   ['heading', 'spacer', 'horizontalRule'].includes(before.type ?? '') ||
   isPageSection(before)
 
+// The space under an app's block, in pixels, so what follows reads apart from
+// its last item. editor.css spaces the canvas to match.
+const APP_BLOCK_GAP = 32
+
+const firstNode = ({ nodes }: Built) =>
+  nodes.find((node) => !CONDITIONS.has(node))
+
 // Whether a block brings the space every block has above it. A section, a
 // spacer, or an app's own MJML may not, so the heading above keeps its own.
-function hasSpaceAbove({ node, nodes }: Built, { resolved, padding }: Context) {
-  if (node.type === 'columns') return true
-  const first = resolved?.has(node)
-    ? nodes[0]
-    : nodes.find(({ tagName }) => tagName !== 'mj-raw')
+function hasSpaceAbove(block: Built, { padding }: Context) {
+  if (block.node.type === 'columns') return true
   const { padding: own, 'padding-top': top = `${BLOCK_SPACE}px` } =
-    first?.attributes ?? {}
+    firstNode(block)?.attributes ?? {}
   return own === padding && top === `${BLOCK_SPACE}px`
 }
 
-// Spaces each heading by the blocks beside it that send something. A block a
-// rule may hide counts, as the sending system applies the rule after this.
-function spacedHeadings(blocks: Built[], context: Context): Built[] {
+const withAttributes = (
+  block: Built,
+  attributes: Record<string, string>,
+  takes: (node: MjmlNode) => boolean
+): Built => ({
+  ...block,
+  nodes: block.nodes.map((node) =>
+    takes(node)
+      ? { ...node, attributes: { ...node.attributes, ...attributes } }
+      : node
+  )
+})
+
+function afterAppBlock(block: Built, context: Context) {
+  const { type } = block.node
+  const spaced = type === 'horizontalRule' || !hasSpaceAbove(block, context)
+  if (spaced) return block
+  // The row of columns has no space of its own; the blocks in it have.
+  const own = type === 'columns' ? 2 * BLOCK_SPACE : BLOCK_SPACE
+  const first = firstNode(block)
+  return withAttributes(
+    block,
+    { 'padding-top': `${APP_BLOCK_GAP - own}px` },
+    (node) => node === first
+  )
+}
+
+// Spaces each block by those beside it that send something. A block a rule
+// may hide counts, as the sending system applies the rule after this.
+function spacedBlocks(blocks: Built[], context: Context): Built[] {
   const sent = blocks.filter(({ nodes }) => nodes.length > 0)
   return sent.map((block, index) => {
-    if (block.node.type !== 'heading') return block
     const before = sent[index - 1]?.node
+    if (block.node.type !== 'heading') {
+      return before && context.resolved?.has(before)
+        ? afterAppBlock(block, context)
+        : block
+    }
     const after = sent[index + 1]
     const gap = HEADING_GAP[headingLevel(block.node.attrs?.level)]
-    const space = {
-      ...(before &&
-        !setsApart(before) && { 'padding-top': `${gap - BLOCK_SPACE}px` }),
-      ...(after && hasSpaceAbove(after, context) && { 'padding-bottom': '0' })
-    }
-    return {
-      ...block,
-      nodes: block.nodes.map((node) => ({
-        ...node,
-        attributes: { ...node.attributes, ...space }
-      }))
-    }
+    return withAttributes(
+      block,
+      {
+        ...(before &&
+          !setsApart(before) && { 'padding-top': `${gap - BLOCK_SPACE}px` }),
+        ...(after && hasSpaceAbove(after, context) && { 'padding-bottom': '0' })
+      },
+      (node) => !CONDITIONS.has(node)
+    )
   })
 }
 
@@ -468,7 +509,7 @@ const column = (
   mj(
     'mj-column',
     attributes,
-    spacedHeadings(
+    spacedBlocks(
       blocks.map((node) => ({ node, nodes: blockNodes(node, context) })),
       context
     ).flatMap(({ nodes }) => nodes)
@@ -554,7 +595,7 @@ function rows(
       built.push(mj('mj-section', card, [mj('mj-column', {}, run)]))
     run = []
   }
-  for (const { node, nodes } of spacedHeadings(blocks, context)) {
+  for (const { node, nodes } of spacedBlocks(blocks, context)) {
     if (node.type === 'columns' || node.type === 'section') {
       endRun()
       built.push(...nodes)

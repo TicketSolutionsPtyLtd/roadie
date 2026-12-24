@@ -433,6 +433,17 @@ describe('renderEmail with data blocks', () => {
     expect(body(html)).toMatch(
       /\{% if customer\.state == "QLD" %\}[\s\S]*Ochre Kite Weekender[\s\S]*\{% endif %\}/
     )
+
+    const after = await renderEmail(
+      email(card({ eventId: 'okw-2026' }), shown),
+      {
+        blocks: { featuredEvent },
+        syntax: 'liquid',
+        variables
+      }
+    )
+    expect(after.html.split('{% if')[1]).toContain('padding-top:24px')
+    expect(after.html.split('{% if')[0]).not.toContain('padding-top:24px')
   })
 })
 
@@ -625,6 +636,21 @@ describe('renderEmail with a data block’s layout', () => {
 })
 
 describe('renderEmail with a data block’s own MJML', () => {
+  it('spaces what follows from its first node, not from a rule around it', async () => {
+    const sends = async (output: EmailBlockOutput) => {
+      const { html } = await renderEmail(email(card(), card()), {
+        blocks: { featuredEvent: () => output }
+      })
+      return html.match(/padding-top:24px/g)?.length ?? 0
+    }
+    expect(
+      await sends({ tagName: 'mj-text', attributes: {}, content: 'Doors 7pm' })
+    ).toBe(1)
+    expect(
+      await sends({ tagName: 'mj-raw', content: '<tr><td>Doors</td></tr>' })
+    ).toBe(0)
+  })
+
   it.each<[string, string, EmailBlockOutput]>([
     [
       'keeps 8px under',

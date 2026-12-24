@@ -1,9 +1,18 @@
+import { TicketIcon } from '@phosphor-icons/react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { commands } from 'vitest/browser'
 
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
+import {
+  type EditorBlock,
+  type EditorNodeViewProps,
+  Node,
+  NodeViewWrapper,
+  mergeAttributes,
+  reactNodeView
+} from '../extensions'
 import type { EditorValue, JSONContent } from '../schema'
 
 const LABEL = 'Newsletter'
@@ -28,6 +37,40 @@ const column = (...content: JSONContent[]): JSONContent => ({
   type: 'column',
   content
 })
+
+const columnsOf = (...content: JSONContent[]): JSONContent => ({
+  type: 'columns',
+  content: [column(...content), column(p('Beside'))]
+})
+
+// An app's block, whose view draws the one title its resolver sends.
+const dataBlock = (name: string, title: string): EditorBlock => ({
+  label: `${name} block`,
+  icon: TicketIcon,
+  node: Node.create({
+    name,
+    group: 'block',
+    atom: true,
+    parseHTML: () => [{ tag: `div[data-${name}]` }],
+    renderHTML: ({ HTMLAttributes }) => [
+      'div',
+      mergeAttributes(HTMLAttributes, { [`data-${name}`]: '' })
+    ],
+    addNodeView: () =>
+      reactNodeView((_: EditorNodeViewProps) => (
+        <NodeViewWrapper>
+          <p>{title}</p>
+        </NodeViewWrapper>
+      ))
+  })
+})
+const extensions = [dataBlock('events', 'Above'), dataBlock('venue', 'Below')]
+const list = (title: string) => ({
+  layout: 'list' as const,
+  items: [{ title }]
+})
+const outputs = { events: list('Above'), venue: list('Below') }
+const events: JSONContent = { type: 'events' }
 
 const email = (...content: JSONContent[]): EditorValue => ({
   version: 1,
@@ -138,15 +181,50 @@ describe('Editor email spacing', () => {
         { type: 'columns', content: [column(p('Below')), column(p('Beside'))] }
       ],
       8
+    ],
+    ['text after a data block', [events, p('Below')], 32],
+    ['a data block after another', [events, { type: 'venue' }], 32],
+    ['a data block after text', [p('Above'), { type: 'venue' }], 16],
+    ['columns after a data block', [events, columnsOf(p('Below'))], 32],
+    [
+      'text after a data block in a column',
+      [columnsOf(events, p('Below'))],
+      32
+    ],
+    [
+      'text after a data block in a filled section',
+      [section({ look: 'tint' }, events, p('Below'))],
+      32
+    ],
+    ['a heading after a data block', [events, h(2, 'Below')], 40],
+    ['a spacer after a data block', [events, spacer, p('Below')], 48],
+    ['a divider after a data block', [events, divider, p('Below')], 33],
+    ['a section after a data block', [events, section({}, p('Below'))], 32],
+    [
+      'a filled section after a data block',
+      [events, section({ look: 'tint' }, p('Below'))],
+      32
+    ],
+    [
+      'text after a section that ends in a data block',
+      [section({}, events), p('Below')],
+      32
     ]
   ]
 
   it.each(cases)('spaces %s as the email sends it', async (_, content, px) => {
     const value = email(...content)
-    render(<Editor aria-label={LABEL} defaultValue={value} />)
+    render(
+      <Editor
+        aria-label={LABEL}
+        preset='email'
+        extensions={extensions}
+        defaultValue={value}
+      />
+    )
     const canvas = await screen.findByRole('textbox', { name: LABEL })
     await screen.findByText('Below')
-    const html = await commands.sentEmail(value)
+    const html = await commands.sentEmail(value, outputs)
     const sent = await openEmail(html)
 
     const selector = 'h2, h3, h4, p'
