@@ -148,6 +148,15 @@ export type RecordField = ValueFormatOptions & {
   type: RecordFieldType
   /** Defaults to true. */
   filterable?: boolean
+  /**
+   * The operators people may filter by, of those the type takes, such as only
+   * `['is', 'is-not']` for a text field an index holds whole. It never adds
+   * one, and leaving none is `filterable: false`. The page's `scope` isn't
+   * held to it.
+   *
+   * @default every operator the type takes
+   */
+  operators?: readonly RecordFilterOperator[]
   /** Defaults to true. */
   sortable?: boolean
   /** Free-text search reads it. Defaults to true for text, false otherwise. */

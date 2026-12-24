@@ -1264,6 +1264,54 @@ describe('migrate and an app’s own blocks', () => {
   })
 })
 
+describe('migrate and an app’s own blocks in an email', () => {
+  const card = { type: 'eventCard', attrs: { eventId: 'okw-2026' } }
+  const emailOf = (...content: object[]) => ({
+    version: 1,
+    preset: 'email',
+    doc: docOf(...content)
+  })
+  const options = { customBlocks: ['eventCard'] }
+
+  it('keeps a block in the email, a section and a column', () => {
+    const stored = docOf(
+      card,
+      { type: 'section', content: [card] },
+      {
+        type: 'columns',
+        content: [
+          { type: 'column', content: [card] },
+          { type: 'column', content: [para('Doors 7pm')] }
+        ]
+      }
+    )
+
+    expect(migrate(emailOf(...stored.content!), 'email', options).doc).toEqual(
+      stored
+    )
+  })
+
+  it('takes a block out of a list, where an email block can’t sit', () => {
+    const inList = {
+      type: 'bulletList',
+      content: [{ type: 'listItem', content: [para('Doors'), card] }]
+    }
+
+    expect(migrate(emailOf(inList), 'email', options).doc).toEqual(
+      docOf({
+        type: 'bulletList',
+        content: [{ type: 'listItem', content: [para('Doors')] }]
+      })
+    )
+  })
+
+  it('drops a block no customBlocks names', () => {
+    expect(migrate(emailOf(card, para('Doors'))).doc).toEqual(
+      docOf(para('Doors'))
+    )
+  })
+})
+
 describe('migrate and an email’s preheader', () => {
   const withPreheader = (preheader: unknown, preset = 'email') => ({
     version: 1,

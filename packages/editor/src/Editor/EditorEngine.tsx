@@ -48,6 +48,7 @@ import {
   migrate,
   presets
 } from '../schema'
+import { EMAIL_BLOCK } from '../schema/emailPreset'
 import { preheaderOf } from '../schema/preheader'
 import {
   BLOCK_ID,
@@ -80,7 +81,7 @@ import { EditorTableToolbar } from './EditorTableToolbar'
 import { EditorToolbarEngine } from './EditorToolbarEngine'
 import { EditorVariablePopover } from './EditorVariablePopover'
 import { EditorVariableView } from './EditorVariableView'
-import { blocksFor, presetTakes, sectionsFor } from './appBlocks'
+import { blocksFor, presetTakes, sectionsFor, takesBlocks } from './appBlocks'
 import { type BlockContainers, TOP_LEVEL } from './blockActions'
 import { BlockClick } from './blockClick'
 import { BlockDrag } from './blockDrag'
@@ -280,6 +281,13 @@ function presetSchema(preset: Preset) {
   }
   return schema
 }
+
+// In an email, an app's block sits where the email's own blocks can, so never
+// in a list item or a quote.
+const asEmailBlock = (block: EditorBlock): EditorBlock => ({
+  ...block,
+  node: block.node.extend({ group: EMAIL_BLOCK })
+})
 
 // Each app block is an id-carrying block too, so UniqueID needs its name.
 function withBlocks(extensions: Extensions, blocks: readonly EditorBlock[]) {
@@ -567,7 +575,11 @@ export function EditorEngine({
   const preset = resolvedPreset({ preset: presetProp, value, defaultValue })
   const storedPreset = (value ?? defaultValue)?.preset
   // Tiptap fixes its schema when it creates the editor, so these are read once.
-  const [appBlocks] = useState(() => blocksFor(preset, extensionsProp))
+  const [appBlocks] = useState(() =>
+    blocksFor(preset, extensionsProp).map((block) =>
+      preset === 'email' ? asEmailBlock(block) : block
+    )
+  )
   const [sections] = useState(() =>
     sectionsFor(preset, sectionsProp, appBlocks)
   )
@@ -812,8 +824,8 @@ export function EditorEngine({
       Boolean(current?.isEditable && holdsOnlyAnEmptyLine(current.state.doc))
   })
 
-  const leftOut = preset !== 'blocks' && Boolean(extensionsProp?.length)
-  const taken = (preset === 'blocks' ? (extensionsProp ?? []) : [])
+  const leftOut = !takesBlocks(preset) && Boolean(extensionsProp?.length)
+  const taken = (takesBlocks(preset) ? (extensionsProp ?? []) : [])
     .filter(({ node }) => presetTakes(preset, node.name))
     .map(({ node }) => node.name)
     .join(', ')
@@ -842,12 +854,12 @@ export function EditorEngine({
     }
     if (leftOut) {
       console.warn(
-        `Editor: extensions are for the blocks preset, so the "${preset}" editor leaves them out.`
+        `Editor: extensions are for the blocks and email presets, so the "${preset}" editor leaves them out.`
       )
     }
     if (taken) {
       console.warn(
-        `Editor: the blocks preset already has ${taken}, so the editor leaves out the extensions of that name.`
+        `Editor: the ${preset} preset already has ${taken}, so the editor leaves out the extensions of that name.`
       )
     }
   }, [leftOut, preset, taken, holding, changed])

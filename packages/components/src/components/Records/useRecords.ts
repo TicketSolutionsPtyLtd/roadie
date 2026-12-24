@@ -44,7 +44,7 @@ import {
   setupWarnings,
   whole
 } from './listState'
-import { applyQuery, isFiltered, toView } from './query'
+import { anyOperator, applyQuery, isFiltered, toView } from './query'
 import { MAX_RANGE_ROWS } from './ranges'
 import { sameData } from './sameData'
 import { heldSearch, searchDraft, startSearchDraft } from './searchDraft'
@@ -52,6 +52,7 @@ import {
   EMPTY_SELECTION,
   type TakenSelection,
   selectedCount as countSelected,
+  entityKey,
   isSelected,
   matchKey,
   pickUpTo,
@@ -249,7 +250,7 @@ export type RecordsState<Row extends object = object> = {
   dateWindow?: RecordsDateWindow
   /** A calendar sets the days it shows, and clears them as it goes. */
   setDateWindow: (window: RecordsDateWindow | undefined) => void
-  /** Every record the search and filters match, sorted, across pages. In server mode, only the page held. */
+  /** Every record the search and filters match, sorted, across pages, and group by group in a grouped list. In server mode, only the page held. */
   matchingRows: readonly RecordsRow<Row>[]
   /** Records can be selected. */
   selectable: boolean
@@ -451,12 +452,16 @@ export function useRecordsState<Row extends object>({
       : undefined
   // The records Show selected shows, frozen as it opened, and the query it set aside.
   const [viewing, setViewing] = useState<{
+    entity: string | undefined
     ids: readonly string[]
     aside: Pick<RecordView['query'], 'search' | 'filters'>
   } | null>(null)
-  const shownIds = selectable ? viewing?.ids : undefined
   const [ownView, setOwnView] = useState(() => toView(defaultView))
   const view = controlledView ?? ownView
+  const entity = view.entity || undefined
+  // Another entity's view has none of the records picked to show.
+  if (viewing && viewing.entity !== entity) setViewing(null)
+  const shownIds = selectable ? viewing?.ids : undefined
   const [ownPosition, setOwnPosition] = useState(defaultPosition ?? {})
   const heldPosition = controlledPosition ?? ownPosition
   const position = {
@@ -556,7 +561,7 @@ export function useRecordsState<Row extends object>({
     () =>
       applyQuery(
         { search: '', filters: [...scope, ...windowFilters], sort: [] },
-        fields,
+        fields.map(anyOperator),
         { now: new Date(atTime), timeZone: zone }
       ),
     [scope, windowFilters, fields, atTime, zone]
@@ -636,9 +641,10 @@ export function useRecordsState<Row extends object>({
         appliedQuery.filters,
         scopedFilters,
         windowFilters,
-        shownIds
+        shownIds,
+        entity
       ]),
-    [appliedQuery, scopedFilters, windowFilters, shownIds]
+    [appliedQuery, scopedFilters, windowFilters, shownIds, entity]
   )
   // A new page size starts over, as pages asked for at the old one would block it.
   const requestKey = useMemo(() => {
@@ -653,8 +659,8 @@ export function useRecordsState<Row extends object>({
     const query = zoned
       ? resolvedQuery
       : { ...resolvedQuery, timeZone: undefined }
-    return JSON.stringify([query, shownIds])
-  }, [resolvedQuery, shownIds, timeZone, fields])
+    return JSON.stringify([query, shownIds, entity])
+  }, [resolvedQuery, shownIds, timeZone, fields, entity])
   const key = `${requestKey}@${position.pageSize}`
   const range = useRangeLoading<Row>({
     loadRange:
@@ -662,6 +668,7 @@ export function useRecordsState<Row extends object>({
         ? (rows) =>
             loadRange({
               version: RECORDS_REQUEST_VERSION,
+              ...(entity && { entity }),
               query: resolvedQuery,
               ...(shownIds && { ids: shownIds }),
               ...(askedFacets.length > 0 && { facets: askedFacets }),
@@ -843,12 +850,14 @@ export function useRecordsState<Row extends object>({
     useMemo<RecordsRequest>(
       () => ({
         version: RECORDS_REQUEST_VERSION,
+        ...(entity && { entity }),
         query: resolvedQuery,
         ...(shownIds && { ids: shownIds }),
         ...(askedFacets.length > 0 && { facets: askedFacets }),
         ...(server && !ranged && !dateWindow && { page, pageSize })
       }),
       [
+        entity,
         resolvedQuery,
         shownIds,
         askedFacets,
@@ -994,8 +1003,8 @@ export function useRecordsState<Row extends object>({
     search: view.query.search,
     filters: scopedQuery.filters
   })
-  // A new scope isn't a search people can undo, so it drops the bulk ids it hides.
-  const scopeKey = matchKey({ search: '', filters: [...scope] })
+  // A new scope or entity isn't a search people can undo, so it drops the bulk ids it hides.
+  const scopeKey = entityKey(entity, { search: '', filters: [...scope] })
   const [taken, setTaken] = useState<TakenSelection>({
     held: heldSelection,
     key: queryKey,
@@ -1171,7 +1180,7 @@ export function useRecordsState<Row extends object>({
         ids = matchingIds.filter((id) => !except.has(id))
         setSelection({ ids })
       }
-      setViewing({ ids, aside: { search, filters } })
+      setViewing({ entity, ids, aside: { search, filters } })
       replaceDraft('')
       setQuery(() => ({ search: '', filters: [] }))
     } else if (viewing) {
@@ -1256,7 +1265,7 @@ export function useRecordsState<Row extends object>({
     range: rangeState,
     dateWindow,
     setDateWindow,
-    matchingRows,
+    matchingRows: pagedRows,
     selectable,
     alwaysSelecting,
     selectionLimit,

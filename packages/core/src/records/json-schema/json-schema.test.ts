@@ -61,6 +61,12 @@ describe('recordViewJsonSchema', () => {
 })
 
 describe('recordsRequestJsonSchema', () => {
+  it('takes an entity as text, or none', () => {
+    const schema = recordsRequestJsonSchema()
+    expect(accepts(schema, { ...request, entity: 'events' })).toBe(true)
+    expect(accepts(schema, { ...request, entity: 7 })).toBe(false)
+  })
+
   it('accepts the request toRecordsRequest builds', () => {
     expect(accepts(recordsRequestJsonSchema(), request)).toBe(true)
     const unpaged = { version: request.version, query: request.query }

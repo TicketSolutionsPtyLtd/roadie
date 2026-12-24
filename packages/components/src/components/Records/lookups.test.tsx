@@ -307,6 +307,24 @@ describe('Records looked-up labels', () => {
     )
   })
 
+  it.each([
+    ['is', ['Event is Lampshade Disco']],
+    ['is-not', []]
+  ] as const)(
+    'offers a value found for typed text only where the field takes is: %s',
+    async (operator, found) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      const loadOptions = vi.fn(async (text: string) => matching(text))
+      const { ui } = setup({ loadOptions, operators: [operator] })
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      render(ui)
+      await user.click(input())
+      await user.keyboard('lampshade')
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(optionNames().slice(1)).toEqual(found)
+    }
+  )
+
   it('aborts its calls as the list goes', async () => {
     const signals: AbortSignal[] = []
     const { unmount } = render(
