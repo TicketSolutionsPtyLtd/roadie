@@ -16,6 +16,7 @@ import {
   reactNodeView
 } from '../extensions'
 import type { EditorValue, JSONContent } from '../schema'
+import { clickIntoEditor } from './testUtils'
 
 const LABEL = 'Newsletter'
 
@@ -299,7 +300,7 @@ describe('Editor data blocks in an email', () => {
         content: [{ type: 'listItem', content: [p('Doors 7pm')] }]
       })
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
     await userEvent.keyboard('{End}{Enter}/')
     const menu = await screen.findByRole('listbox', { name: 'Insert' })
     expect(within(menu).getAllByRole('option').length).toBeGreaterThan(0)
@@ -315,7 +316,7 @@ describe('Editor data blocks in an email', () => {
         content: [{ type: 'listItem', content: [p('Doors 7pm')] }]
       })
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
     await userEvent.keyboard('{End}')
 
     const clipboardData = new DataTransfer()

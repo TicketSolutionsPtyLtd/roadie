@@ -271,7 +271,7 @@ describe('Editor email canvas', () => {
 
       await userEvent.hover(screen.getByText('Outside'))
       await expect.poll(colour).toMatch(clear)
-      await userEvent.click(doors)
+      await clickIntoEditor(doors)
       await userEvent.keyboard('{Home}{ArrowUp}')
       await expect.poll(colour).not.toMatch(clear)
     })

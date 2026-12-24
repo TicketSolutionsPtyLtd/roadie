@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react'
 
-import { cleanup, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
@@ -52,7 +52,7 @@ async function serve(ui: ReactElement, width: number) {
 }
 
 async function hydrate(host: HTMLElement, ui: ReactElement) {
-  const root = hydrateRoot(host, ui)
+  const root = await act(async () => hydrateRoot(host, ui))
   await frames(4)
   return root
 }

@@ -7,6 +7,7 @@ import { pickMenuItem } from '@oztix/roadie-browser-testing'
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import type { JSONContent } from '../schema'
+import { clickIntoEditor } from './testUtils'
 
 const LABEL = 'Newsletter'
 
@@ -278,7 +279,7 @@ describe('Editor gap cursor', () => {
       { type: 'image', attrs: { src: POSTER, alt: 'Crowd', width: null } },
       { type: 'section', content: [p('Gates 11am')] }
     ])
-    await userEvent.click(await screen.findByText('Gates 11am'))
+    await clickIntoEditor(await screen.findByText('Gates 11am'))
     await userEvent.keyboard('{Home}{ArrowUp}')
 
     const gap = await waitFor(() => {
@@ -304,7 +305,7 @@ describe('Editor gap cursor after an image', () => {
       { type: 'image', attrs: { src: POSTER, alt: 'Crowd', width: null } },
       { type: 'section', content: [p('Gates 11am')] }
     ])
-    await userEvent.click(await screen.findByText('Gates 11am'))
+    await clickIntoEditor(await screen.findByText('Gates 11am'))
     await userEvent.keyboard('{Home}{ArrowUp}')
 
     const gap = await waitFor(() => {
@@ -329,7 +330,7 @@ describe('Editor gap cursor after a spacer', () => {
       { type: 'spacer', attrs: { height: 32 } },
       { type: 'section', content: [p('Gates 11am')] }
     ])
-    await userEvent.click(await screen.findByText('Gates 11am'))
+    await clickIntoEditor(await screen.findByText('Gates 11am'))
     await userEvent.keyboard('{Home}{ArrowUp}')
 
     const gap = await waitFor(() => {
@@ -366,7 +367,7 @@ describe('Editor gap cursor in a column', () => {
         ]
       }
     ])
-    await userEvent.click(await screen.findByText('Gates 11am'))
+    await clickIntoEditor(await screen.findByText('Gates 11am'))
     await userEvent.keyboard('{Home}{ArrowUp}{ArrowUp}')
 
     const gap = await waitFor(() => {

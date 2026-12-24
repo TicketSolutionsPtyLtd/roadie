@@ -75,7 +75,13 @@ async function openMenu(name: string) {
   const user = userEvent.setup()
   handle(name).focus()
   await user.keyboard('{Enter}')
-  return { user, menu: await screen.findByRole('menu') }
+  const menu = await screen.findByRole('menu')
+  // The menu takes focus a moment after it opens, and a key pressed before
+  // then is lost.
+  await waitFor(() =>
+    expect(menu).toContainElement(document.activeElement as HTMLElement)
+  )
+  return { user, menu }
 }
 
 describe('Sortable', () => {

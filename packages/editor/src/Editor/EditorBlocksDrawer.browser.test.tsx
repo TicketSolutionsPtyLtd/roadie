@@ -285,7 +285,7 @@ describe('Editor blocks drawer', () => {
     const [, second] = (await textbox()).querySelectorAll(
       '[data-type="spacer"]'
     )
-    await userEvent.click(second!)
+    await clickIntoEditor(second!)
     await userEvent.keyboard('{ArrowLeft}')
     await expect
       .poll(() => document.querySelector('.ProseMirror-gapcursor'))

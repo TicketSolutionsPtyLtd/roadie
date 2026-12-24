@@ -21,7 +21,7 @@ import { pickMenuItem, pickOption } from '@oztix/roadie-browser-testing'
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import type { EditorValue, JSONContent } from '../schema'
-import { LINE_END, MOD } from './testUtils'
+import { LINE_END, MOD, clickIntoEditor } from './testUtils'
 
 const LABEL = 'Newsletter'
 
@@ -166,7 +166,7 @@ async function chooseMove(name: 'Move up' | 'Move down') {
 
 // Typed after a refused drop, so the saved value proves the drop changed nothing.
 async function typeAtEndOf(text: string) {
-  await userEvent.click(await line(text))
+  await clickIntoEditor(await line(text))
   await userEvent.keyboard(`${LINE_END}!`)
 }
 
@@ -360,7 +360,7 @@ describe('Editor email block handle', () => {
 
   it('moves the caret’s block out of its column with Mod+Shift+ArrowDown', async () => {
     const onValueChange = renderNewsletter()
-    await userEvent.click(await line('Right one'))
+    await clickIntoEditor(await line('Right one'))
 
     await userEvent.keyboard(`{${MOD}>}{Shift>}{ArrowDown}{/Shift}{/${MOD}}`)
 

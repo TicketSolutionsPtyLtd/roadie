@@ -26,7 +26,7 @@ import {
 } from '../extensions'
 import { renderEditorValue } from '../render'
 import type { EditorValue } from '../schema'
-import { MOD } from './testUtils'
+import { MOD, clickIntoEditor } from './testUtils'
 
 const LABEL = 'Page'
 
@@ -401,7 +401,7 @@ describe('Editor extensions', () => {
       />
     )
     const textbox = await screen.findByRole('textbox', { name: LABEL })
-    await userEvent.click(within(textbox).getByText('Doors'))
+    await clickIntoEditor(within(textbox).getByText('Doors'))
 
     await userEvent.keyboard('{ArrowDown}')
 
