@@ -562,10 +562,14 @@ function columns(node: JSONContent, text: TreeContext, card: CardFill) {
     : mj('mj-section', { padding: COLUMNS_PADDING, ...card }, built)
 }
 
+const WRAPPER_PADDING = '16px 0'
 const SECTION_PADDING = { tight: '8px 0', roomy: '32px 0' } as const
 
 // A page section's row, which sits off the card, so the card rounds around it.
 const PAGE_ROWS = new WeakSet<MjmlNode>()
+
+// A band that always sends, so it can sit flush with the card's corners.
+const BAND_ROWS = new WeakSet<MjmlNode>()
 
 // A row at the email's top level is part of the content's card, so it takes
 // the content's colour over the page's; inside a section it takes none.
@@ -653,6 +657,7 @@ function section(node: JSONContent, text: TreeContext, card: CardFill) {
       built
     )
     if (look === 'page') PAGE_ROWS.add(wrapper)
+    else if (look && !node.attrs?.showWhen) BAND_ROWS.add(wrapper)
     return [wrapper]
   })
 }
@@ -668,7 +673,7 @@ function head(
     mj('mj-attributes', {}, [
       mj('mj-all', { 'font-family': fontFamily }),
       mj('mj-section', { padding: '0' }),
-      mj('mj-wrapper', { padding: '16px 0' }),
+      mj('mj-wrapper', { padding: WRAPPER_PADDING }),
       mj('mj-text', {
         color: text,
         'font-size': '16px',
@@ -692,39 +697,79 @@ function head(
 
 // The card's corners, as the editor rounds its canvas. Outlook on Windows
 // draws them square.
-const CARD_RADIUS = '6px'
+const CARD_RADIUS = 6
+
+// The card's own space above its first block and below its last, which with
+// the block's 8px sits it 32px from the edge. editor.css matches it.
+const CARD_SPACE = 24
+
+// A row at the email's top level, with the tags of its rule around it.
+function withRules(nodes: MjmlNode[]) {
+  const built: { row: MjmlNode; nodes: MjmlNode[] }[] = []
+  let opening: MjmlNode[] = []
+  let inRule = false
+  for (const node of nodes) {
+    if (node.tagName !== 'mj-raw') {
+      built.push({ row: node, nodes: [...opening, node] })
+      opening = []
+    } else if (inRule) {
+      built.at(-1)?.nodes.push(node)
+      inRule = false
+    } else {
+      opening = [node]
+      inRule = true
+    }
+  }
+  return built
+}
+
+// A page section keeps 8px more on a side that meets the card, so its text
+// sits as far from the card's edge as the card's own does.
+function pageRow(row: MjmlNode, meets: { above: boolean; below: boolean }) {
+  const own = parseFloat(row.attributes.padding ?? WRAPPER_PADDING)
+  const wider = `${own + BLOCK_SPACE}px`
+  return {
+    ...row,
+    attributes: {
+      ...row.attributes,
+      ...(meets.above && { 'padding-top': wider }),
+      ...(meets.below && { 'padding-bottom': wider })
+    }
+  }
+}
 
 // A rounded strip of the card above or below each stretch of it, between
-// page sections, so its corners stay put when a condition hides a row.
+// page sections, so its corners stay put when a condition hides a row. Beside
+// a filled band it's only as tall as its corners.
 function roundCard(rows: MjmlNode[], { background }: EmailTheme) {
-  const cap = (radius: string) =>
+  const cap = (radius: string, beside: MjmlNode) =>
     mj(
       'mj-section',
       { 'background-color': background, 'border-radius': radius },
-      [mj('mj-column', {}, [mj('mj-spacer', { height: CARD_RADIUS })])]
+      [
+        mj('mj-column', {}, [
+          mj('mj-spacer', {
+            height: `${BAND_ROWS.has(beside) ? CARD_RADIUS : CARD_SPACE}px`
+          })
+        ])
+      ]
     )
-  const top = cap(`${CARD_RADIUS} ${CARD_RADIUS} 0 0`)
-  const bottom = () => cap(`0 0 ${CARD_RADIUS} ${CARD_RADIUS}`)
-  const built: MjmlNode[] = []
-  let open = false
-  rows.forEach((row, index) => {
-    // A condition opens before its section, so the cap goes outside it.
-    const subject = row.tagName === 'mj-raw' ? rows[index + 1] : row
-    if (!subject || subject.tagName === 'mj-raw') {
-      built.push(row)
-      return
+  const isCard = (row?: { row: MjmlNode }) =>
+    row !== undefined && !PAGE_ROWS.has(row.row)
+  return withRules(rows).flatMap(({ row, nodes }, index, all) => {
+    const above = isCard(all[index - 1])
+    const below = isCard(all[index + 1])
+    if (PAGE_ROWS.has(row)) {
+      const page = pageRow(row, { above, below })
+      return nodes.map((node) => (node === row ? page : node))
     }
-    if (PAGE_ROWS.has(subject)) {
-      if (open) built.push(bottom())
-      open = false
-    } else if (!open) {
-      built.push({ ...top, attributes: { ...top.attributes } })
-      open = true
-    }
-    built.push(row)
+    // The strips go outside a rule's tags, so they send whatever it shows.
+    return [
+      ...(above ? [] : [cap(`${CARD_RADIUS}px ${CARD_RADIUS}px 0 0`, row)]),
+      ...nodes,
+      ...(below ? [] : [cap(`0 0 ${CARD_RADIUS}px ${CARD_RADIUS}px`, row)])
+    ]
   })
-  if (open) built.push(bottom())
-  return built
 }
 
 // The page shows above and below the card, so it doesn't meet the window's edge.

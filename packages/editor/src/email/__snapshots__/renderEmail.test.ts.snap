@@ -88,7 +88,7 @@ exports[`renderEmail > each node > renders a button as a link in the theme’s c
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -202,7 +202,7 @@ exports[`renderEmail > each node > renders a button as a link in the theme’s c
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -370,7 +370,7 @@ exports[`renderEmail > each node > renders a section around its blocks and colum
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -670,7 +670,7 @@ exports[`renderEmail > each node > renders a section around its blocks and colum
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -838,7 +838,7 @@ exports[`renderEmail > each node > renders a spacer at its height and a divider 
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -955,7 +955,7 @@ exports[`renderEmail > each node > renders a spacer at its height and a divider 
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -1123,7 +1123,7 @@ exports[`renderEmail > each node > renders an image at its width, or filling its
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -1259,7 +1259,7 @@ exports[`renderEmail > each node > renders an image at its width, or filling its
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -1427,7 +1427,7 @@ exports[`renderEmail > each node > renders columns that stack on phones and hold
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -1583,7 +1583,7 @@ exports[`renderEmail > each node > renders columns that stack on phones and hold
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -1751,7 +1751,7 @@ exports[`renderEmail > each node > renders headings two to four at their sizes 1
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -1875,7 +1875,7 @@ exports[`renderEmail > each node > renders headings two to four at their sizes 1
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -2043,7 +2043,7 @@ exports[`renderEmail > each node > renders lists, with an ordered list’s start
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -2155,7 +2155,7 @@ exports[`renderEmail > each node > renders lists, with an ordered list’s start
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -2323,7 +2323,7 @@ exports[`renderEmail > each node > renders text with its marks, escaped 1`] = `
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -2423,7 +2423,7 @@ exports[`renderEmail > each node > renders text with its marks, escaped 1`] = `
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -2591,7 +2591,7 @@ exports[`renderEmail > renders a whole template as an HTML page and its plain te
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>
@@ -2970,7 +2970,7 @@ exports[`renderEmail > renders a whole template as an HTML page and its plain te
                 >
                   
       <div
-         style="height:6px;line-height:6px;"
+         style="height:24px;line-height:24px;"
       >&#8202;</div>
     
                 </td>

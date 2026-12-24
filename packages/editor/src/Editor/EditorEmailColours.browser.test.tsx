@@ -192,7 +192,7 @@ describe('Editor email colours', () => {
     expect(footer.getBoundingClientRect().width).toBe(
       canvas.getBoundingClientRect().width
     )
-    expect(getComputedStyle(footer).boxShadow).toContain(' 12px')
+    expect(getComputedStyle(footer).boxShadow).toContain(' 24px')
     // A page section's blocks sit on the page, as renderEmail fills them, and
     // one at the start covers the canvas's padding above it.
     const lineup = await screen.findByText('Lineup')

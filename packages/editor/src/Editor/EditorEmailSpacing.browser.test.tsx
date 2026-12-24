@@ -279,13 +279,168 @@ describe('Editor email spacing', () => {
     const page = canvas.querySelector('[data-look="page"]')!
     expect(
       heading.getBoundingClientRect().top - page.getBoundingClientRect().bottom
-    ).toBeCloseTo(8, 0)
+    ).toBeCloseTo(32, 0)
 
     const html = await commands.sentEmail(value)
     const sent = await openEmail(html)
     const line = [...sent.querySelectorAll('h2')][0]!
     expect(getComputedStyle(line.closest('td')!).paddingTop).toBe('8px')
   })
+})
+
+describe('Email card and footer edges', () => {
+  const page = (...content: JSONContent[]) =>
+    section({ look: 'page' }, ...content)
+  const small = (value: string): JSONContent => ({
+    ...p(value),
+    attrs: { size: 'small', align: 'center' }
+  })
+
+  /** Where the sent email's lines, its card, and the page end. */
+  async function sentEdges(content: JSONContent[], width: number) {
+    const sent = await openEmail(
+      await commands.sentEmail(email(...content), outputs),
+      width
+    )
+    const corner = (radius: string) =>
+      sent
+        .querySelector(`[style*="border-radius:${radius}"]`)!
+        .getBoundingClientRect()
+    return {
+      lines: [...sent.querySelectorAll('h2, p')]
+        .filter((line) => line.textContent?.trim())
+        .map((line) => line.getBoundingClientRect()),
+      top: corner('6px 6px 0 0').top,
+      bottom: corner('0 0 6px 6px').bottom,
+      end: sent.body.getBoundingClientRect().bottom
+    }
+  }
+
+  it.each([600, 375])(
+    'keeps 32px inside the card’s edges and around the footer at %ipx',
+    async (width) => {
+      const { lines, end, ...card } = await sentEdges(
+        [
+          p('First'),
+          p('Last'),
+          page(small('Why you got this'), small('Unsubscribe'))
+        ],
+        width
+      )
+      const [first, last, why, unsubscribe] = lines
+      expect({
+        top: Math.round(first!.top - card.top),
+        bottom: Math.round(card.bottom - last!.bottom),
+        aboveFooter: Math.round(why!.top - card.bottom),
+        inFooter: Math.round(unsubscribe!.top - why!.bottom),
+        belowFooter: Math.round(end - unsubscribe!.bottom)
+      }).toEqual({
+        top: 32,
+        bottom: 32,
+        aboveFooter: 32,
+        inFooter: 16,
+        belowFooter: 48
+      })
+    }
+  )
+
+  it('sends no gap for an empty footer', async () => {
+    const empty = await sentEdges([p('Last'), page({ type: 'paragraph' })], 600)
+    const none = await sentEdges([p('Last')], 600)
+    expect(empty.end).toBe(none.end)
+    expect(Math.round(none.end - none.lines[0]!.bottom)).toBe(56)
+  })
+
+  const edges: [string, JSONContent[], number][] = [
+    ['text above a footer', [p('Above'), page(p('Below'))], 64],
+    ['a data block above a footer', [events, page(p('Below'))], 64],
+    ['a spacer above a footer', [p('Above'), spacer, page(p('Below'))], 96],
+    [
+      'a section above a footer',
+      [section({}, p('Above')), page(p('Below'))],
+      80
+    ],
+    [
+      'a filled section above a footer',
+      [section({ look: 'tint' }, p('Above')), page(p('Below'))],
+      62
+    ],
+    [
+      'a roomy footer',
+      [p('Above'), section({ look: 'page', spacing: 'roomy' }, p('Below'))],
+      80
+    ],
+    [
+      'a tight footer',
+      [p('Above'), section({ look: 'page', spacing: 'tight' }, p('Below'))],
+      56
+    ],
+    ['a logo above the card', [page(p('Above')), h(2, 'Below')], 64],
+    [
+      'a logo above a filled section',
+      [page(p('Above')), section({ look: 'tint' }, p('Below'))],
+      62
+    ],
+    ['two page sections', [page(p('Above')), page(p('Below'))], 48]
+  ]
+
+  it.each(edges)('spaces %s as the email sends it', async (_, content, px) => {
+    const value = email(...content)
+    render(
+      <Editor
+        aria-label={LABEL}
+        preset='email'
+        extensions={extensions}
+        defaultValue={value}
+      />
+    )
+    const canvas = await screen.findByRole('textbox', { name: LABEL })
+    await screen.findByText('Below')
+    const sent = await openEmail(await commands.sentEmail(value, outputs))
+    expect({
+      canvas: gap(canvas, 'Above', 'Below', 'h2, p'),
+      sent: gap(sent, 'Above', 'Below', 'h2, p')
+    }).toEqual({ canvas: px, sent: px })
+  })
+
+  const ends: [string, JSONContent[], number, number][] = [
+    ['text', [p('First'), p('Last')], 32, 32],
+    ['a section', [section({}, p('First'), p('Last'))], 48, 48],
+    [
+      'a filled section',
+      [section({ look: 'tint' }, p('First'), p('Last'))],
+      30,
+      30
+    ]
+  ]
+
+  it.each(ends)(
+    'sits %s as far from the card’s edges as it sends',
+    async (_, content, top, bottom) => {
+      const value = email(...content)
+      render(<Editor aria-label={LABEL} preset='email' defaultValue={value} />)
+      const canvas = await screen.findByRole('textbox', { name: LABEL })
+      const box = (await screen.findByText('First')).getBoundingClientRect()
+      const lastBox = screen.getByText('Last').getBoundingClientRect()
+      const start = canvas.getBoundingClientRect().top
+      const { paddingBottom } = getComputedStyle(canvas)
+      const lastBlock = canvas.lastElementChild!
+      const end =
+        lastBlock.getBoundingClientRect().bottom +
+        parseFloat(getComputedStyle(lastBlock).marginBottom) +
+        parseFloat(paddingBottom)
+      const sent = await sentEdges(content, 600)
+
+      expect({
+        top: Math.round(box.top - start),
+        bottom: Math.round(end - lastBox.bottom)
+      }).toEqual({ top, bottom })
+      expect({
+        top: Math.round(sent.lines[0]!.top - sent.top),
+        bottom: Math.round(sent.bottom - sent.lines[1]!.bottom)
+      }).toEqual({ top, bottom })
+    }
+  )
 })
 
 describe('Sent email layouts', () => {

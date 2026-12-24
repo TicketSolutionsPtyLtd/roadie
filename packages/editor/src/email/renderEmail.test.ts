@@ -586,7 +586,8 @@ describe('renderEmail', () => {
 
       expect(inside).toContain(`background-color:${defaultEmailTheme.page};`)
       expect(rowFills(inside)).toEqual([defaultEmailTheme.background])
-      expect(inside.split(space)).toHaveLength(3)
+      // The page's above and below the card, and the card's inside each edge.
+      expect(inside.split(space)).toHaveLength(5)
       expect(inside.indexOf(space)).toBeLessThan(inside.indexOf('Gates 6pm'))
       expect(inside.lastIndexOf(space)).toBeGreaterThan(
         inside.indexOf('Gates 6pm')

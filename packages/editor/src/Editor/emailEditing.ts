@@ -392,6 +392,13 @@ const SECTION_SPACING = { tight: 'py-2', roomy: 'py-8', normal: 'py-4' }
 // email's edges with its blocks 24px in, as the email's wrapper does.
 const FILLED_SECTION_SPACING = { tight: 'py-4', roomy: 'py-10', normal: 'py-6' }
 
+// A page section keeps 8px more on a side that meets the card.
+const PAGE_SECTION_SPACING = {
+  tight: 'py-4 not-first:pt-6 not-last:pb-6',
+  roomy: 'py-10 not-first:pt-12 not-last:pb-12',
+  normal: 'py-6 not-first:pt-8 not-last:pb-8'
+}
+
 // Matches how renderEmail fills each look from the theme.
 const SECTION_LOOK = {
   tint: 'intent-neutral emphasis-subtle',
@@ -402,10 +409,11 @@ const SECTION_LOOK = {
 
 function sectionClass(attrs: Attrs) {
   const { look, spacing = 'normal' } = sectionLook(attrs)
+  const filled = look === 'page' ? PAGE_SECTION_SPACING : FILLED_SECTION_SPACING
   return cn(
     'prose-bleed relative',
     look
-      ? ['-mx-6 px-6', FILLED_SECTION_SPACING[spacing], SECTION_LOOK[look]]
+      ? ['-mx-6 px-6', filled[spacing], SECTION_LOOK[look]]
       : ['rounded-lg', SECTION_SPACING[spacing]]
   )
 }

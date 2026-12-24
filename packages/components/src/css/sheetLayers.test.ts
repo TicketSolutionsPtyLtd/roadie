@@ -43,7 +43,7 @@ const UNLAYERED: Record<string, Record<string, string>> = {
       "The gap cursor's line must beat the one Tiptap injects unlayered",
     "[data-email] [data-type='spacer'] + .ProseMirror-gapcursor:after":
       "The gap cursor's line must beat the one Tiptap injects unlayered",
-    '[data-email] [data-app-block] + .ProseMirror-gapcursor':
+    "[data-email] :is([data-app-block], [data-look='page']) + .ProseMirror-gapcursor":
       "The gap cursor's line must beat the one Tiptap injects unlayered",
     "[data-slot='editor'][aria-invalid='true']":
       "An invalid boxed editor's fill and edge must beat emphasis-field's",
