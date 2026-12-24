@@ -39,9 +39,14 @@ const sentEmail: BrowserCommand<
   )
   const { html } = await module.renderEmail(
     { kind: 'design', value },
-    { blocks }
+    {
+      blocks,
+      syntax: 'liquid',
+      variables: [{ key: 'vip', label: 'VIP', tokens: { liquid: '{{ vip }}' } }]
+    }
   )
-  return html
+  // As the sending system leaves an email whose rules all hold.
+  return html.replace(/\{%.*?%\}/g, '')
 }
 
 const BROWSER_TESTS = 'src/**/*.browser.test.{ts,tsx}'

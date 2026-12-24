@@ -1,7 +1,7 @@
 import { TicketIcon } from '@phosphor-icons/react'
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { commands } from 'vitest/browser'
+import { commands, userEvent } from 'vitest/browser'
 
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
@@ -14,6 +14,7 @@ import {
   reactNodeView
 } from '../extensions'
 import type { EditorValue, JSONContent } from '../schema'
+import { clickIntoEditor } from './testUtils'
 
 const LABEL = 'Newsletter'
 
@@ -291,6 +292,10 @@ describe('Editor email spacing', () => {
 describe('Email card and footer edges', () => {
   const page = (...content: JSONContent[]) =>
     section({ look: 'page' }, ...content)
+  const vip = (node: JSONContent): JSONContent => ({
+    ...node,
+    attrs: { ...node.attrs, showWhen: { key: 'vip', op: 'exists' } }
+  })
   const small = (value: string): JSONContent => ({
     ...p(value),
     attrs: { size: 'small', align: 'center' }
@@ -381,7 +386,26 @@ describe('Email card and footer edges', () => {
       [page(p('Above')), section({ look: 'tint' }, p('Below'))],
       62
     ],
-    ['two page sections', [page(p('Above')), page(p('Below'))], 48]
+    ['two page sections', [page(p('Above')), page(p('Below'))], 48],
+    [
+      'a tight page section above a roomy one',
+      [
+        section({ look: 'page', spacing: 'tight' }, p('Above')),
+        section({ look: 'page', spacing: 'roomy' }, p('Below'))
+      ],
+      56
+    ],
+    [
+      'a filled section with a rule above a footer',
+      [vip(section({ look: 'tint' }, p('Above'))), page(p('Below'))],
+      80
+    ],
+    [
+      'a filled section with a rule below a logo',
+      [page(p('Above')), vip(section({ look: 'tint' }, p('Below')))],
+      80
+    ],
+    ['columns above a footer', [columnsOf(p('Above')), page(p('Below'))], 64]
   ]
 
   it.each(edges)('spaces %s as the email sends it', async (_, content, px) => {
@@ -411,8 +435,75 @@ describe('Email card and footer edges', () => {
       [section({ look: 'tint' }, p('First'), p('Last'))],
       30,
       30
-    ]
+    ],
+    [
+      'a filled section with a rule',
+      [vip(section({ look: 'tint' }, p('First'), p('Last')))],
+      48,
+      48
+    ],
+    ['a spacer at the start', [spacer, p('First'), p('Last')], 64, 32]
   ]
+
+  /** Where each block and line sits down the canvas, and the canvas's height. */
+  const places = (canvas: HTMLElement) => {
+    const { top, height } = canvas.getBoundingClientRect()
+    return [
+      height,
+      ...[
+        ...canvas.querySelectorAll(':scope > :not(.ProseMirror-gapcursor), p')
+      ].map((block) => Math.round(block.getBoundingClientRect().top - top))
+    ]
+  }
+
+  it.each<[string, JSONContent[], string, string]>([
+    [
+      'before a filled section',
+      [section({ look: 'tint' }, p('Doors 7pm'))],
+      'Doors 7pm',
+      '{Home}{ArrowUp}'
+    ],
+    [
+      'before a page section',
+      [page(p('Logo')), p('Doors 7pm')],
+      'Logo',
+      '{Home}{ArrowUp}'
+    ],
+    [
+      'between two page sections',
+      [page(p('Logo')), page(p('Unsubscribe'))],
+      'Unsubscribe',
+      '{Home}{ArrowUp}'
+    ],
+    [
+      'between a filled and a page section',
+      [section({ look: 'tint' }, p('Doors 7pm')), page(p('Unsubscribe'))],
+      'Unsubscribe',
+      '{Home}{ArrowUp}'
+    ],
+    [
+      'after a page section',
+      [p('Doors 7pm'), page(p('Unsubscribe'))],
+      'Unsubscribe',
+      '{End}{ArrowDown}'
+    ]
+  ])('moves no block with the caret %s', async (_, content, line, keys) => {
+    render(
+      <Editor
+        aria-label={LABEL}
+        preset='email'
+        defaultValue={email(...content)}
+      />
+    )
+    const canvas = await screen.findByRole('textbox', { name: LABEL })
+    await clickIntoEditor(await screen.findByText(line))
+    const resting = places(canvas)
+    await userEvent.keyboard(keys)
+    await expect
+      .poll(() => canvas.querySelector('.ProseMirror-gapcursor'))
+      .not.toBeNull()
+    expect(places(canvas)).toEqual(resting)
+  })
 
   it.each(ends)(
     'sits %s as far from the card’s edges as it sends',

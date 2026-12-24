@@ -17,6 +17,7 @@ import {
 } from '../schema/emailAttrs'
 import { Button, Column, Columns, Section, Spacer } from '../schema/emailPreset'
 import { BlockSelection } from './blockSelection'
+import { emailEdges } from './emailEdges'
 import { footerStaysLast } from './emailFooter'
 import { LockEditing } from './emailLocks'
 
@@ -394,9 +395,9 @@ const FILLED_SECTION_SPACING = { tight: 'py-4', roomy: 'py-10', normal: 'py-6' }
 
 // A page section keeps 8px more on a side that meets the card.
 const PAGE_SECTION_SPACING = {
-  tight: 'py-4 not-first:pt-6 not-last:pb-6',
-  roomy: 'py-10 not-first:pt-12 not-last:pb-12',
-  normal: 'py-6 not-first:pt-8 not-last:pb-8'
+  tight: 'py-4 data-card-above:pt-6 data-card-below:pb-6',
+  roomy: 'py-10 data-card-above:pt-12 data-card-below:pb-12',
+  normal: 'py-6 data-card-above:pt-8 data-card-below:pb-8'
 }
 
 // Matches how renderEmail fills each look from the theme.
@@ -484,7 +485,7 @@ const EMAIL_EDITING_NODES: Record<string, Extensions[number]> = {
       Enter: ({ editor }) => editor.commands.command(leaveSection)
     }),
     addProseMirrorPlugins() {
-      return [...(this.parent?.() ?? []), footerStaysLast()]
+      return [...(this.parent?.() ?? []), footerStaysLast(), emailEdges()]
     }
   }),
   // Side by side from a 480px canvas, as MJML sets them from a 480px

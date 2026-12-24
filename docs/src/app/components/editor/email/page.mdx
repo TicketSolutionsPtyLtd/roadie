@@ -31,8 +31,8 @@ states, and forms, which work the same in each preset.
   as the email sends. A heading sits 8 pixels above what it names, and 40, 32,
   or 24 below what came before, by its level. It takes no extra space where it
   comes first, or after a spacer, a divider, a page section, or another heading.
-  Text, a heading, a button, an image, columns, or another data block sits at
-  least 32 pixels below an app's data block.
+  Text, a heading, a button, an image, or columns sit at least 32 pixels below
+  an app's data block, unless its own MJML sets other padding.
 - **Columns.** They sit side by side from 480 pixels, and stack below that,
   as on a phone.
 - **Blocks.** It holds the rich preset's text blocks, without quotes, plus an
@@ -1013,8 +1013,9 @@ quotes, and commas, or a radius that isn't in pixels, throws.
 
 - **The card.** The email's content is a card in `background` on `page`, with
   24 pixels of the page above and below it. Its first and last blocks sit
-  32 pixels inside its edges, a page section's text sits 32 pixels from it,
-  and a tinted or accent section at an edge runs to the corners. Set `page` to the `background`
+  32 pixels inside its edges, and a page section's text sits 32 pixels from it,
+  or 24 when it's Tight and 48 when it's Roomy. A tinted or accent section at
+  an edge runs to the corners, unless it shows only to some. Set `page` to the `background`
   colour for an email with no card.
 - **Card corners** round by 6 pixels, as the canvas draws them, top and bottom
   of each stretch of card, so a page section between two stretches rounds both.

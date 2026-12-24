@@ -498,17 +498,20 @@ function afterAppBlock(block: Built, context: Context): Built {
   return withAttributes(block, { 'padding-top': top }, (node) => node === first)
 }
 
-// Spaces each block by those beside it that send something. A block a rule
-// may hide counts, as the sending system applies the rule after this.
+// Spaces each block by those beside it that send something to see. A block a
+// rule may hide counts, as the sending system applies the rule after this.
 function spacedBlocks(blocks: Built[], context: Context): Built[] {
   const sent = blocks.filter(({ nodes }) => nodes.length > 0)
-  return sent.map((block, index) => {
-    const before = sent[index - 1]?.node
+  const seen = sent.filter((block) => firstNode(block))
+  return sent.map((block) => {
+    const index = seen.indexOf(block)
+    if (index === -1) return block
+    const before = seen[index - 1]?.node
     const followsApp = before !== undefined && context.resolved?.has(before)
     if (block.node.type !== 'heading') {
       return followsApp ? afterAppBlock(block, context) : block
     }
-    const after = sent[index + 1]
+    const after = seen[index + 1]
     const own = HEADING_GAP[headingLevel(block.node.attrs?.level)]
     const gap = followsApp ? Math.max(own, APP_BLOCK_GAP) : own
     return withAttributes(
@@ -617,8 +620,11 @@ function rows(
   const built: MjmlNode[] = []
   let run: MjmlNode[] = []
   const endRun = () => {
-    if (run.length > 0)
-      built.push(mj('mj-section', card, [mj('mj-column', {}, run)]))
+    if (run.length > 0) {
+      const row = mj('mj-section', card, [mj('mj-column', {}, run)])
+      if (run.every((node) => SPACELESS.has(node))) SPACELESS.add(row)
+      built.push(row)
+    }
     run = []
   }
   for (const { node, nodes } of spacedBlocks(blocks, context)) {
@@ -756,9 +762,14 @@ function roundCard(rows: MjmlNode[], { background }: EmailTheme) {
     )
   const isCard = (row?: { row: MjmlNode }) =>
     row !== undefined && !PAGE_ROWS.has(row.row)
-  return withRules(rows).flatMap(({ row, nodes }, index, all) => {
-    const above = isCard(all[index - 1])
-    const below = isCard(all[index + 1])
+  const sent = withRules(rows)
+  const seen = sent.filter(({ row }) => !SPACELESS.has(row))
+  return sent.flatMap((entry) => {
+    const { row, nodes } = entry
+    const index = seen.indexOf(entry)
+    if (index === -1) return nodes
+    const above = isCard(seen[index - 1])
+    const below = isCard(seen[index + 1])
     if (PAGE_ROWS.has(row)) {
       const page = pageRow(row, { above, below })
       return nodes.map((node) => (node === row ? page : node))

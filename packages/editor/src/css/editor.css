@@ -326,65 +326,21 @@
   background-color: var(--email-page);
 }
 
-/* 8px of the card's 32px is a text block's own, which a spacer has none of
-   and a band holds inside it. */
-[data-email] > :is([data-type='spacer'], [data-filled]):first-child {
-  margin-block-start: calc(var(--spacing) * -2);
-}
-
-[data-email] > :is([data-type='spacer'], [data-filled]):last-child {
-  margin-block-end: calc(var(--spacing) * -2);
-}
-
-/* A band that always sends stops at the card's corners. */
-[data-email]
-  > [data-filled]:not([data-look='page'], [data-conditional]):first-child {
-  margin-block-start: calc(var(--radius-md) - var(--spacing) * 8);
-}
-
-[data-email]
-  > [data-filled]:not([data-look='page'], [data-conditional]):last-child {
-  margin-block-end: calc(var(--radius-md) - var(--spacing) * 8);
-}
-
 /* At the email's start or end a page section also covers the rest of the
    canvas's own space there, so the card stops at the section, as it sends. */
-[data-email] > [data-look='page']:first-child {
+[data-email] > [data-starts] {
   box-shadow: 0 calc(var(--spacing) * -6) 0 var(--email-page);
 }
 
-[data-email] > [data-look='page']:last-child {
+[data-email] > [data-ends] {
   box-shadow: 0 calc(var(--spacing) * 6) 0 var(--email-page);
-}
-
-/* The card ends above a page section and starts again below it, with the same
-   space at each edge. */
-[data-email] > :where(:not(.ProseMirror-gapcursor)) ~ [data-look='page'],
-[data-email] > [data-look='page'] + :not(.ProseMirror-gapcursor),
-[data-email] > [data-look='page'] + .ProseMirror-gapcursor + * {
-  margin-block-start: calc(var(--spacing) * 8);
-}
-
-[data-email] > [data-type='spacer'] + [data-look='page'],
-[data-email] > [data-conditional][data-filled] + [data-look='page'],
-[data-email] > [data-look='page'] + :is([data-type='spacer'], [data-filled]) {
-  margin-block-start: calc(var(--spacing) * 6);
-}
-
-[data-email]
-  > [data-filled]:not([data-look='page'], [data-conditional])
-  + [data-look='page'],
-[data-email]
-  > [data-look='page']
-  + [data-filled]:not([data-look='page'], [data-conditional]) {
-  margin-block-start: var(--radius-md);
 }
 
 /* The card rounds where it meets a page section as it does at its top: the
    page fills the corners outside the card's radius, above the section and
    below it. */
-[data-email] > [data-look='page']:not(:first-child)::before,
-[data-email] > [data-look='page']:not(:last-child)::after {
+[data-email] > [data-card-above]::before,
+[data-email] > [data-card-below]::after {
   --corner: var(--radius-md);
 
   content: '';
@@ -394,7 +350,7 @@
   pointer-events: none;
 }
 
-[data-email] > [data-look='page']:not(:first-child)::before {
+[data-email] > [data-card-above]::before {
   bottom: 100%;
   background:
     radial-gradient(
@@ -411,7 +367,7 @@
       right / var(--corner) var(--corner) no-repeat;
 }
 
-[data-email] > [data-look='page']:not(:last-child)::after {
+[data-email] > [data-card-below]::after {
   top: 100%;
   background:
     radial-gradient(
@@ -426,13 +382,6 @@
         var(--email-page) var(--corner)
       )
       right / var(--corner) var(--corner) no-repeat;
-}
-
-/* Two page sections side by side are one stretch of page, with no card
-   between them or space for its edges; each one's corners fall on the other,
-   in its colour. */
-[data-email] > [data-look='page'] + [data-look='page'][data-filled] {
-  margin-block-start: calc(var(--spacing) * -4);
 }
 
 [data-email] [data-type='button'].emphasis-subtle {

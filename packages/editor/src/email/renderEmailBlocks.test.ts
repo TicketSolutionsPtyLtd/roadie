@@ -651,6 +651,30 @@ describe('renderEmail with a data block’s own MJML', () => {
     ).toBe(0)
   })
 
+  it('takes no space for a block that sends only a comment or a tag', async () => {
+    const sends = async (output: EmailBlockOutput) => {
+      const { html } = await renderEmail(
+        email(
+          card(),
+          {
+            type: 'heading',
+            attrs: { level: 2 },
+            content: [{ type: 'text', text: 'Lineup' }]
+          },
+          card(),
+          { type: 'paragraph', content: [{ type: 'text', text: 'Doors 7pm' }] }
+        ),
+        { blocks: { featuredEvent: () => output } }
+      )
+      return [
+        ...html.matchAll(/padding-(?:top|bottom):[^;]*;(?=[^<]*word-break)/g)
+      ].map(([padding]) => padding)
+    }
+    expect(
+      await sends({ tagName: 'mj-raw', content: '{% assign vip = true %}' })
+    ).toEqual(['padding-bottom:0;'])
+  })
+
   it.each<[string, string, EmailBlockOutput]>([
     [
       'keeps 8px under',

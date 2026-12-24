@@ -10,7 +10,8 @@ declare module 'vitest/browser' {
     reducedMotion: (active: boolean) => Promise<void>
     /**
      * The HTML `renderEmail` sends, as MJML runs only in Node. `outputs` is
-     * what each app block sends, by its name.
+     * what each app block sends, by its name. A `vip` merge tag is there for
+     * rules, and what a rule shows is sent with its tags left out.
      */
     sentEmail: (
       value: EditorValue,
