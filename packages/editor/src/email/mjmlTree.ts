@@ -652,7 +652,7 @@ function section(node: JSONContent, text: TreeContext, card: CardFill) {
   return shownNodes(node, text, () => {
     const built = rows(node.content ?? [], inner)
     // An empty section's padding is space to send, too.
-    if (built.length === 0) return []
+    if (built.every((row) => SPACELESS.has(row))) return built
     const wrapper = mj(
       'mj-wrapper',
       {
@@ -763,8 +763,16 @@ function roundCard(rows: MjmlNode[], { background }: EmailTheme) {
   const isCard = (row?: { row: MjmlNode }) =>
     row !== undefined && !PAGE_ROWS.has(row.row)
   const sent = withRules(rows)
-  const seen = sent.filter(({ row }) => !SPACELESS.has(row))
-  return sent.flatMap((entry) => {
+  const isSpaceless = (entry?: (typeof sent)[number]) =>
+    entry !== undefined && SPACELESS.has(entry.row)
+  const seen = sent.filter((entry) => !isSpaceless(entry))
+  // The strips go outside a rule's tags, and any tags a data block sends
+  // beside the row, so they send whatever those show.
+  const strips = sent.map(() => ({
+    above: [] as MjmlNode[],
+    below: [] as MjmlNode[]
+  }))
+  const built = sent.map((entry, place) => {
     const { row, nodes } = entry
     const index = seen.indexOf(entry)
     if (index === -1) return nodes
@@ -774,13 +782,27 @@ function roundCard(rows: MjmlNode[], { background }: EmailTheme) {
       const page = pageRow(row, { above, below })
       return nodes.map((node) => (node === row ? page : node))
     }
-    // The strips go outside a rule's tags, so they send whatever it shows.
-    return [
-      ...(above ? [] : [cap(`${CARD_RADIUS}px ${CARD_RADIUS}px 0 0`, row)]),
-      ...nodes,
-      ...(below ? [] : [cap(`0 0 ${CARD_RADIUS}px ${CARD_RADIUS}px`, row)])
-    ]
+    let first = place
+    let last = place
+    while (isSpaceless(sent[first - 1])) first--
+    while (isSpaceless(sent[last + 1])) last++
+    if (!above) {
+      strips[first]!.above.push(
+        cap(`${CARD_RADIUS}px ${CARD_RADIUS}px 0 0`, row)
+      )
+    }
+    if (!below) {
+      strips[last]!.below.push(
+        cap(`0 0 ${CARD_RADIUS}px ${CARD_RADIUS}px`, row)
+      )
+    }
+    return nodes
   })
+  return built.flatMap((nodes, place) => [
+    ...strips[place]!.above,
+    ...nodes,
+    ...strips[place]!.below
+  ])
 }
 
 // The page shows above and below the card, so it doesn't meet the window's edge.

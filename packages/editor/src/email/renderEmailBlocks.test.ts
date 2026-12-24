@@ -675,6 +675,64 @@ describe('renderEmail with a data block’s own MJML', () => {
     ).toEqual(['padding-bottom:0;'])
   })
 
+  describe('a block that sends only a tag, at the card’s edge', () => {
+    const TOP = 'border-radius:6px 6px 0 0'
+    const BOTTOM = 'border-radius:0 0 6px 6px'
+    const section = (look: string | null, ...content: JSONContent[]) => ({
+      type: 'section',
+      attrs: { look },
+      content
+    })
+    const line = (text: string): JSONContent => ({
+      type: 'paragraph',
+      content: [{ type: 'text', text }]
+    })
+    // Each block sends the next of these.
+    const send = async (tags: string[], ...content: JSONContent[]) => {
+      const left = [...tags]
+      const { html } = await renderEmail(email(...content), {
+        blocks: {
+          featuredEvent: () => ({ tagName: 'mj-raw', content: left.shift()! })
+        }
+      })
+      return html
+    }
+
+    it('keeps the card’s corners outside its condition', async () => {
+      const tags = ['{% if vip %}', '{% endif %}']
+      const shown = (html: string) =>
+        html.replace(/\{% if vip %\}[\s\S]*?\{% endif %\}/, '')
+      const vip = section('tint', line('VIP'))
+      const first = shown(await send(tags, card(), vip, card(), line('All')))
+      const last = shown(await send(tags, line('All'), card(), vip, card()))
+      for (const html of [first, last]) {
+        expect(html).not.toContain('VIP')
+        expect(html).toContain(TOP)
+        expect(html).toContain(BOTTOM)
+      }
+    })
+
+    it('draws no card of its own', async () => {
+      const page = section('page', line('Logo'))
+      const alone = await send(['<!-- x -->'], page, card(), page)
+      const inSection = await send(
+        ['<!-- x -->'],
+        page,
+        section(null, card()),
+        page
+      )
+      for (const html of [alone, inSection]) expect(html).not.toContain(TOP)
+    })
+
+    it('leaves no gap for a footer that holds nothing else', async () => {
+      const gap = /padding(-top|-bottom)?:(16|24)px/
+      const tags = ['{% assign vip = true %}']
+      const footer = (held: JSONContent) => section('page', held)
+      expect(await send([], line('All'), footer(line('Bye')))).toMatch(gap)
+      expect(await send(tags, line('All'), footer(card()))).not.toMatch(gap)
+    })
+  })
+
   it.each<[string, string, EmailBlockOutput]>([
     [
       'keeps 8px under',
