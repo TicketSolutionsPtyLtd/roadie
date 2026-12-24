@@ -570,11 +570,17 @@ A filter operator the schema doesn't name is rejected too. That's why a new
 operator, such as `near` for distance, always comes with a new version.
 
 Version 2 added `gte` and `lte`, at least and at most. Everything else means
-what it did in version 1. Every request sends the current version whatever its
-filters, so before an app upgrades, teach its server to accept version 2 and
-the two operators. Keep accepting version 1 beside it, for pages still open on
-the old release. `toMeilisearch` and `toElasticsearch` read only the current
-version, so pass them a version 1 request as `{ ...request, version: 2 }`.
+what it did in version 1. Every request sends the current version, whatever its
+filters.
+
+`toMeilisearch`, `toElasticsearch`, and the request schema read both versions,
+and refuse any other. They also refuse a version 1 request with a `gte` or `lte`
+filter, as no version 1 app sends one. To move to version 2:
+
+1. Upgrade the server first. If it checks the version or reads the filters
+   itself, teach it version 2 and the two operators, and keep version 1.
+2. Then upgrade the app.
+3. Drop version 1 only once no page is still open on the old release.
 
 On a .NET server, generate the models from the schema files with a tool such
 as NJsonSchema, or write them as records. ASP.NET Core reads the camel case

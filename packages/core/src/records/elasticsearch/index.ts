@@ -21,14 +21,9 @@
  *   places and their ancestors, so "is in" is a plain term.
  */
 import { fieldIndex, isSearchable, momentOf } from '../fields'
-import type {
-  RecordsPageRequest,
-  RecordsRangeRequest,
-  RecordsRequest
-} from '../request'
+import { type ReadableRequest, checkRequestVersion } from '../readableRequest'
 import type { ResolvedRecordFilter, ResolvedRecordRange } from '../resolve'
 import type { RecordField } from '../types'
-import { RECORDS_REQUEST_VERSION } from '../versions'
 
 /** One query clause, such as `{ term: { brand: { value: 'oztix' } } }`. */
 export type ElasticsearchClause = { [query: string]: unknown }
@@ -211,7 +206,7 @@ const isWhole = (value: number, min: number) =>
   Number.isSafeInteger(value) && value >= min
 
 function paging(
-  request: RecordsRequest | RecordsPageRequest | RecordsRangeRequest
+  request: ReadableRequest
 ): Pick<ElasticsearchQuery, 'from' | 'size'> {
   if ('page' in request) {
     const { page, pageSize } = request
@@ -247,15 +242,11 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
  * with no `localDateKey`, and a RangeError on paging that reads no rows.
  */
 export function toElasticsearch(
-  request: RecordsRequest | RecordsPageRequest | RecordsRangeRequest,
+  request: ReadableRequest,
   fields: readonly RecordField[],
   { paths = {}, searchFields, except, idKey }: ElasticsearchOptions = {}
 ): ElasticsearchQuery {
-  if (request.version !== RECORDS_REQUEST_VERSION) {
-    throw new RangeError(
-      `Unsupported records request version ${String(request.version)}`
-    )
-  }
+  checkRequestVersion(request)
   const { query } = request
   const byKey = fieldIndex(fields)
   if (except !== undefined) knownField(byKey, except)

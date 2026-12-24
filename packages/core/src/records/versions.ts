@@ -14,3 +14,9 @@ export const RECORD_URL_VERSION = 1
  * Version 2 added `gte` and `lte`.
  */
 export const RECORDS_REQUEST_VERSION = 2
+
+/** The `RecordsRequest` formats a server reads: the current one, and any an older app still sends. */
+export const READABLE_REQUEST_VERSIONS = [1, RECORDS_REQUEST_VERSION] as const
+
+/** The filter operators version 1 doesn't have. */
+export const VERSION_2_OPERATORS = ['gte', 'lte'] as const

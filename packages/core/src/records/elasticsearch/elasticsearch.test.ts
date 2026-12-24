@@ -236,11 +236,39 @@ describe('toElasticsearch', () => {
     expect(toElasticsearch(request({}), eventFields)).not.toHaveProperty('size')
   })
 
+  it('reads version 1, from an older app, the same as version 2', () => {
+    const current = request({
+      search: 'lampshade',
+      filters: [{ field: 'capacity', operator: 'gt', value: 40 }]
+    })
+    expect(toElasticsearch({ ...current, version: 1 }, eventFields)).toEqual(
+      toElasticsearch(current, eventFields)
+    )
+  })
+
+  it('refuses a version 1 request with a filter only version 2 has', () => {
+    const { query } = request({})
+    for (const operator of ['gte', 'lte'] as const) {
+      const filtered = {
+        ...query,
+        filters: [{ field: 'capacity', operator, value: 40 }]
+      }
+      expect(() =>
+        toElasticsearch({ version: 1, query: filtered }, eventFields)
+      ).toThrow(`A version 1 records request can't filter by "${operator}"`)
+      expect(() =>
+        toElasticsearch({ version: 2, query: filtered }, eventFields)
+      ).not.toThrow()
+    }
+  })
+
   it('throws on what it cannot read', () => {
     const base = request({})
-    expect(() =>
-      toElasticsearch({ ...base, version: 1 as 2 }, eventFields)
-    ).toThrow('Unsupported records request version 1')
+    for (const version of [0, 3, undefined]) {
+      expect(() =>
+        toElasticsearch({ ...base, version: version as 2 }, eventFields)
+      ).toThrow(`Unsupported records request version ${version}`)
+    }
     expect(() =>
       toElasticsearch(
         request({ sort: [{ field: 'nope', direction: 'ascending' }] }, [

@@ -77,6 +77,23 @@ describe('recordsRequestJsonSchema', () => {
     ).toBe(true)
   })
 
+  it('accepts version 1, except with a filter only version 2 has', () => {
+    const schema = recordsRequestJsonSchema()
+    const withFilter = (version: number, operator: string) => ({
+      ...request,
+      version,
+      query: {
+        ...request.query,
+        filters: [{ field: 'capacity', operator, value: 40 }]
+      }
+    })
+    expect(accepts(schema, withFilter(1, 'gt'))).toBe(true)
+    for (const operator of ['gte', 'lte']) {
+      expect(accepts(schema, withFilter(1, operator))).toBe(false)
+      expect(accepts(schema, withFilter(2, operator))).toBe(true)
+    }
+  })
+
   it('accepts keys a later release adds, at the top and in the query', () => {
     expect(
       accepts(recordsRequestJsonSchema(), {
@@ -89,6 +106,7 @@ describe('recordsRequestJsonSchema', () => {
 
   it.each([
     ['no version', { ...request, version: undefined }],
+    ['a version it cannot read', { ...request, version: 3 }],
     [
       'an unknown operator',
       {
