@@ -169,12 +169,11 @@ function filterProblems(
   }
   const operators = recordFilterOperators(field)
   if (!operators.includes(filter.operator)) {
-    return [
-      error(
-        `${path}.operator`,
-        `"${field.label}" is ${ARTICLE[field.type]} field, so "${filter.operator}" does not fit. Use ${listWords(operators)}`
-      )
-    ]
+    const byType = recordFilterOperators({ ...field, operators: undefined })
+    const reason = byType.includes(filter.operator)
+      ? `"${field.label}" doesn’t filter by "${filter.operator}"`
+      : `"${field.label}" is ${ARTICLE[field.type]} field, so "${filter.operator}" does not fit`
+    return [error(`${path}.operator`, `${reason}. Use ${listWords(operators)}`)]
   }
   const problem = valueProblem(filter, field)
   if (problem) return [error(`${path}.value`, problem)]

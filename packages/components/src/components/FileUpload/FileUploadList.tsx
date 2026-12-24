@@ -149,7 +149,11 @@ export function FileUploadList({
     <ul
       data-slot='file-upload-list'
       aria-labelledby={labelId}
-      className={cn('grid w-full justify-self-stretch', className)}
+      // Rows pad themselves apart, so they touch, whatever list this sits in.
+      className={cn(
+        'grid w-full justify-self-stretch [--sortable-gap:0px]',
+        className
+      )}
       {...props}
     >
       {rows.map(({ file, leaving }) => {

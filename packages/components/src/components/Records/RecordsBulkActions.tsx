@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  Fragment,
   type KeyboardEvent,
   useEffect,
   useLayoutEffect,
@@ -17,6 +16,10 @@ import { cn } from '@oztix/roadie-core/utils'
 import { isDev } from '../../utils/isDev'
 import { Button, IconButton } from '../Button'
 import { Menu } from '../Menu'
+import {
+  RecordsActionReason,
+  RecordsMenuActionLabel
+} from './RecordsActionReason'
 import { RecordsSelectionBar, fittingActions } from './RecordsSelectionBar'
 import { SelectionCount } from './RecordsSelectionCount'
 import { activeLayout, useRecordsContext } from './context'
@@ -110,6 +113,7 @@ function StickyBulkBar({
     records,
     running,
     start,
+    reasonFor,
     confirm,
     clearSelection,
     offerAll,
@@ -195,7 +199,8 @@ function StickyBulkBar({
   const actionButton = (
     action: RecordsBulkAction,
     index: number,
-    measuring = false
+    measuring = false,
+    reason?: string
   ) => (
     <Button
       size='sm'
@@ -203,7 +208,7 @@ function StickyBulkBar({
       {...(measuring
         ? { tabIndex: -1 }
         : {
-            disabled: running !== null,
+            disabled: running !== null || reason !== undefined,
             // Focusable while busy, so focus stays on the action that started it.
             focusableWhenDisabled: true,
             'aria-busy': running === index || undefined,
@@ -258,11 +263,17 @@ function StickyBulkBar({
           allLabel={allLabel}
           onClear={clearSelection}
         />
-        {actions.slice(0, shown).map((action, index) => (
-          <Fragment key={`${action.label}-${index}`}>
-            {actionButton(action, index)}
-          </Fragment>
-        ))}
+        {actions.slice(0, shown).map((action, index) => {
+          const reason = reasonFor(action)
+          return (
+            <RecordsActionReason
+              key={`${action.label}-${index}`}
+              reason={reason}
+            >
+              {actionButton(action, index, false, reason)}
+            </RecordsActionReason>
+          )
+        })}
         {overflow.length > 0 && (
           <Menu>
             <Menu.Trigger
@@ -282,16 +293,23 @@ function StickyBulkBar({
               }
             />
             <Menu.Content align='end' side='top'>
-              {overflow.map((action, offset) => (
-                <Menu.Item
-                  key={`${action.label}-${shown + offset}`}
-                  icon={action.icon}
-                  intent={action.intent}
-                  onClick={() => start(shown + offset)}
-                >
-                  {action.label}
-                </Menu.Item>
-              ))}
+              {overflow.map((action, offset) => {
+                const reason = reasonFor(action)
+                return (
+                  <Menu.Item
+                    key={`${action.label}-${shown + offset}`}
+                    icon={action.icon}
+                    intent={action.intent}
+                    disabled={reason !== undefined}
+                    onClick={() => start(shown + offset)}
+                  >
+                    <RecordsMenuActionLabel
+                      label={action.label}
+                      reason={reason}
+                    />
+                  </Menu.Item>
+                )
+              })}
             </Menu.Content>
           </Menu>
         )}

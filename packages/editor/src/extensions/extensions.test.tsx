@@ -39,9 +39,12 @@ describe('@oztix/roadie-editor/extensions', () => {
     }).toExtend<EditorBlock>()
   })
 
-  it('gives a view its node, updateAttributes, and selected', () => {
+  it('gives a view its node, updateAttributes, selected, and editable', () => {
     expectTypeOf<EditorNodeViewProps>().toHaveProperty('node')
     expectTypeOf<EditorNodeViewProps>().toHaveProperty('updateAttributes')
     expectTypeOf<EditorNodeViewProps>().toHaveProperty('selected')
+    expectTypeOf<EditorNodeViewProps>()
+      .toHaveProperty('editable')
+      .toEqualTypeOf<boolean>()
   })
 })

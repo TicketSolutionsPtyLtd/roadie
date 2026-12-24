@@ -32,5 +32,5 @@ export const Month = allowing(
       }}
     />
   ),
-  { 390: { ticket: 'INNO-1703', shift: 263, removed: 5 } }
+  { 390: { ticket: 'INNO-1915', shift: 263, removed: 5 } }
 )
