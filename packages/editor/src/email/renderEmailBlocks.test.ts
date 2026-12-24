@@ -370,19 +370,23 @@ describe('renderEmail with data blocks', () => {
     expect(body(html)).toContain('srcset="https://a.example/vdf2.webp 2x"')
   })
 
-  it('refuses a layout tag, as a block fills a column', async () => {
-    await expect(
-      renderEmail(email(card()), {
-        blocks: {
-          featuredEvent: () => ({
-            tagName: 'mj-section',
-            attributes: {},
-            children: []
+  // The build leaves out what mj-style and mj-html-attributes run, so neither
+  // may reach MJML, at any depth.
+  it.each(['mj-section', 'mj-style', 'mj-html-attributes'])(
+    'refuses %s, as a block fills a column',
+    async (tagName) => {
+      for (const output of [
+        { tagName, attributes: { inline: 'inline' }, children: [] },
+        { tagName: 'mj-social', children: [{ tagName }] }
+      ]) {
+        await expect(
+          renderEmail(email(card()), {
+            blocks: { featuredEvent: () => output }
           })
-        }
-      })
-    ).rejects.toThrow(/featuredEvent.*mj-section/)
-  })
+        ).rejects.toThrow(new RegExp(`featuredEvent.*${tagName}`))
+      }
+    }
+  )
 
   it.each([
     ['a null node', [null]],

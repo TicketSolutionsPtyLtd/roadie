@@ -53,9 +53,7 @@ overrides:
   # @npmcli and unified-engine still ask for glob 10 and 13.
   glob@>=9 <14.0.2: ^14.0.3
   # GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff are fixed
-  # only in 8.1.0; svgo 4 and mjml's juice (through cheerio-select) still ask
-  # for css-select 5 and 6, which want css-what 6 and 7. Editor consumers
-  # resolve their own copy, so theirs clears when mjml moves.
+  # only in 8.1.0; svgo 4 still asks for css-what 6.
   css-what@<8.1.0: ^8.1.0
   # GHSA-c859-jr93-m5j4: minimatch.escape() is wrong below 11.0.8, with no
   # backport to 9 or 10 (eslint, typescript-estree, editorconfig, @npmcli and
@@ -63,22 +61,25 @@ overrides:
   # Minimatch#regexp, matchOne), and 11 keeps their named imports. Minimatch 3
   # is outside the range and stays.
   minimatch@>=9 <11.0.8: ^11.0.10
-  # GHSA-wp8c-jm64-5g84 has no backport to parse5 7, which mjml's two cheerio
-  # copies (its own and juice's) still ask for. Only parse5 moves: the
-  # current adapter 8 needs domhandler 6, and cheerio 1 is on 5. Editor
-  # consumers resolve their own copy, so theirs clears when cheerio, juice, and
-  # mjml move.
-  parse5@7: ^8.1.1
   # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr, GHSA-qx47-vpjg-465w,
   # GHSA-f3vc-4w2g-4762, GHSA-5pwf-qwq7-cwxj and GHSA-pvqx-4ghw-x6gp are fixed
-  # only in 4.1.0; mjml, html-to-text and svgo still ask for 2 and 3. The patch
-  # below keeps cheerio working on 4. Editor consumers resolve their own copy,
-  # so this doesn't clear theirs.
-  domutils@<4.1.0: ^4.1.2
+  # only in domutils 4.1.0. css-select 7 and htmlparser2 12 are on it; these
+  # three still ask for older ones. Drop each once its package moves.
+  svgo>css-select: ^7.0.0
+  html-to-text>htmlparser2: ^12.0.0
+  mjml-parser-xml>htmlparser2: ^12.0.0
+  # What the patch below takes out of mjml-core. They bring in older copies of
+  # domutils, css-what, and parse5, with advisories of their own.
+  mjml-core>cheerio: '-'
+  mjml-core>juice: '-'
+  mjml-core>htmlnano: '-'
+  mjml-core>cssnano: '-'
+  mjml-core>cssnano-preset-lite: '-'
 
-# domutils 4 dropped six exports that cheerio-select and css-select 5 and 6
-# import from it, such as isTag. The patch passes them through from domhandler.
-# Redo it when domutils moves past 4.1.2, and drop it, with the override, once
-# nothing in the lockfile asks for domutils below 4.1.
+# mjml-core loads cheerio, juice, and htmlnano at the top, for `mj-style
+# inline`, `mj-html-attributes`, and minifying. `renderEmail` uses none of
+# them, so the patch swaps each for an error that says so. The editor bundles
+# the result (packages/editor/src/email/vendor.ts), so apps get it too. Redo
+# the patch on each mjml update: pnpm refuses to install until it's renamed.
 patchedDependencies:
-  domutils@4.1.2: patches/domutils@4.1.2.patch
+  mjml-core@5.4.1: patches/mjml-core@5.4.1.patch

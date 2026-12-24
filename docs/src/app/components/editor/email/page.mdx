@@ -247,8 +247,8 @@ canvas.
   never moves into More, and is labelled on a bar 448 pixels wide or more. The
   floating toolbar has it in its … menu.
 - **Rendering.** The host renders the email. Call `renderEmail` with the values
-  Preview gives you, on your server, since MJML needs Node, and resolve to its
-  `html`. This page has no server, so it renders in the browser.
+  Preview gives you, on your server, and resolve to its `html`. This page has
+  no server, so it renders in the browser.
 
 Preview's bar:
 
@@ -971,14 +971,9 @@ const { html, text } = await renderEmail({ kind: 'design', value: template }, {
 })
 ```
 
-It runs on the server only, since MJML, the renderer behind it, needs Node. A
-Next.js app keeps MJML out of its server bundle, and adds `mjml` to its own
-dependencies too, so Next can resolve it from the app:
-
-```ts
-// next.config.ts
-const nextConfig = { serverExternalPackages: ['mjml'] }
-```
+Run it on your server. The MJML renderer behind it comes inside the package, so
+an app adds no dependency or Next.js config for it. It's about 170 KB
+gzipped, too much to send to a browser.
 
 It reads the value into the email preset first, as `migrate` does, so a value
 from another preset renders too, keeping its text.
@@ -1573,7 +1568,8 @@ const blocks: EmailBlocks = {
 ```
 
 - A block fills a column, so return content such as `mj-text`, `mj-image`,
-  `mj-button`, or `mj-divider`. A layout tag, such as `mj-section`, throws.
+  `mj-button`, or `mj-divider`. A tag for the whole email throws, such as
+  `mj-section`, `mj-style`, or `mj-html-attributes`.
 - `content` and attributes are escaped, merge tags included. An attribute
   with a link or image an email can't send is dropped, as is a style holding
   a `;`, which could add another. An image left with no `src` isn't sent.

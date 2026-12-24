@@ -3,7 +3,8 @@ name: Audit
 # Advisories land upstream with no matching diff, so a daily run on main
 # catches them and PRs only run when they change dependencies. A failed
 # scheduled run emails whoever last changed the cron line. Threshold lives in
-# pnpm-workspace.yaml under `audit:`.
+# pnpm-workspace.yaml under `audit:`. It covers dev dependencies, and must: the
+# editor bundles some into what it ships (packages/editor/README.md).
 # The same run holds .nvmrc to the latest Node LTS release, which has no
 # Dependabot ecosystem to open the bump.
 on:
