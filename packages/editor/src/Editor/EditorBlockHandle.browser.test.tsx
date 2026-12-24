@@ -447,7 +447,11 @@ describe('Editor block handle', () => {
     await userEvent.click(await paragraph('Doors'))
 
     await userEvent.keyboard(`{${MOD}>}/{/${MOD}}`)
-    await screen.findByRole('menu')
+    // The menu opens before it takes focus, and Escape goes to what has it.
+    const menu = await screen.findByRole('menu')
+    await waitFor(() =>
+      expect(menu.contains(document.activeElement)).toBe(true)
+    )
     await userEvent.keyboard('{Escape}')
 
     await waitFor(() => expect(screen.queryByRole('menu')).toBe(null))
