@@ -192,7 +192,7 @@ describe('Editor email colours', () => {
     expect(footer.getBoundingClientRect().width).toBe(
       canvas.getBoundingClientRect().width
     )
-    expect(getComputedStyle(footer).boxShadow).toContain(' 12px')
+    expect(getComputedStyle(footer).boxShadow).toContain(' 24px')
     // A page section's blocks sit on the page, as renderEmail fills them, and
     // one at the start covers the canvas's padding above it.
     const lineup = await screen.findByText('Lineup')
@@ -201,7 +201,7 @@ describe('Editor email colours', () => {
       getComputedStyle(lineup.closest<HTMLElement>('[data-type="button"]')!)
         .backgroundColor
     ).toBe(page)
-    expect(getComputedStyle(header).boxShadow).toContain('-12px')
+    expect(getComputedStyle(header).boxShadow).toContain('-24px')
     // The card rounds above the footer as it does at its top, and below the
     // header, the page filling its corners.
     const corner = (element: HTMLElement, pseudo: '::before' | '::after') =>

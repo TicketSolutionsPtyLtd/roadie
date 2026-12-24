@@ -2,24 +2,13 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
-import type { RecordFacets } from '@oztix/roadie-core/records'
+import type { RecordFacets, RecordsResponse } from '@oztix/roadie-core/records'
 
 import { MAX_RANGE_ROWS, type RecordsRange, rangesToLoad } from './ranges'
 import type { RecordsGivenTotals } from './totals'
 
 /** What `loadRange` resolves with: the range's rows, and the count once known. */
-export type RecordsRangeResult<Row> = {
-  /** The rows from the range's `start`, in order. Fewer than asked for ends a list with no count. */
-  rows: readonly Row[]
-  /** Every match. Leave it out when unknown, and the list keeps the last one, or grows a range at a time. */
-  rowCount?: number
-  /** False when `rowCount` is a floor the server stopped counting at. @default true */
-  rowCountExact?: boolean
-  /** Totals over every match, such as the server's sums. The list keeps the latest for the query. */
-  totals?: RecordsGivenTotals
-  /** The values of the fields the request's `facets` names, with counts. The list keeps the latest for the search, so later ranges can leave them out. */
-  facets?: RecordFacets
-}
+export type RecordsRangeResult<Row> = RecordsResponse<Row>
 
 type Book<Row> = {
   key: string
