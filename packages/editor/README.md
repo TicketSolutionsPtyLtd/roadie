@@ -174,10 +174,19 @@ it (`src/email/conditions.ts`), written as a Liquid `if` and `endif`. MJML stays
 `renderEmail`: nothing exported names it, so the renderer can change without
 a migration.
 
+MJML and html-to-text are dev dependencies, bundled into
+`dist/email/vendor.js` (`src/email/vendor.ts`), so apps don't install their
+older parsers. An app's audit can't see inside that file. Ours can, as the
+lockfile holds every version in it, and the build fails on one it doesn't. A
+fix to a bundled package reaches apps only in an editor release, so clear its
+advisory with a changeset. `patches/mjml-core@<version>.patch` leaves out
+MJML's inline styles, `mj-html-attributes`, and minifying: redo it on each MJML
+update.
+
 An email kept as HTML (`{ kind: 'html', html }`) skips all of that: its HTML
 goes out byte for byte, and only the plain text is written. `EmailHtmlField`
 (`@oztix/roadie-editor/email-html-field`) edits it on the client, and imports
-nothing from `/email`, which needs Node.
+nothing from `/email`, which carries MJML.
 
 ## Changing the format
 
