@@ -7,7 +7,7 @@ import {
   NarrowSkeleton,
   RecordTableNarrowRows
 } from '../RecordTable/RecordTableNarrowRows'
-import { groupFields } from '../Records/groupBy'
+import { groupFields, runFields } from '../Records/groupBy'
 import { groupRecordsBy, groupsOnPage } from '../Records/groups'
 import type { RecordsContentProps } from '../Records/layouts'
 import {
@@ -39,20 +39,35 @@ export function RecordListContent({
     () => groupFields(fields, view.layout),
     [fields, view.layout]
   )
-  // A range list loads rows as they scroll into view, so it stays ungrouped
-  // until groups can come from the server.
   const { rows, matchingRows } = records
-  // A server sends one page, and a view of another layout, such as a table's,
-  // pages its records before grouping them, so their groups cover that page.
-  const groupsEvery = records.mode === 'browser' && view.layout.type === 'list'
+  // A server sorts by the groups first, so a title goes where one starts.
+  const runs = useMemo(() => {
+    const sorted =
+      records.mode === 'browser' ? [] : runFields(fields, view.layout)
+    return sorted.length > 0 ? sorted : undefined
+  }, [records.mode, fields, view.layout])
+  // A view of another layout, such as a table's, pages its records before
+  // grouping them, so its groups cover that page. Its range stays ungrouped.
+  const isList = view.layout.type === 'list'
+  const groupsEvery = records.mode === 'browser' && isList
+  const sortedByServer = records.mode !== 'browser' && isList
   const { pageSize } = records.position
   const start = frame.firstIndex - 1
   const groups = useMemo(() => {
-    if (grouping.length === 0 || range) return undefined
+    if (grouping.length === 0 || range || sortedByServer) return undefined
     return groupsEvery
       ? groupsOnPage(groupRecordsBy(matchingRows, grouping), start, pageSize)
       : groupRecordsBy(rows, grouping)
-  }, [grouping, range, groupsEvery, matchingRows, rows, start, pageSize])
+  }, [
+    grouping,
+    range,
+    sortedByServer,
+    groupsEvery,
+    matchingRows,
+    rows,
+    start,
+    pageSize
+  ])
   // Rows have no checkboxes, so the list selects only through Select mode.
   const selecting = useSelectModeLayout(true)
 
@@ -70,6 +85,7 @@ export function RecordListContent({
         rows={records.rows}
         groups={groups}
         groupHeadings
+        runs={runs}
         parts={parts}
         layout='list'
         bleed={!boxed}

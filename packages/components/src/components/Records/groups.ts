@@ -72,6 +72,52 @@ export function groupRecords<Row>(
   return none.rows.length ? [...groups.values(), none] : [...groups.values()]
 }
 
+/** The group a record's value of a field puts it in, without its records. */
+function groupOf(row: unknown, field: RecordsField) {
+  const value = (row as Record<string, unknown>)[field.key]
+  if (isBlank(value)) return { key: null, label: noneLabel(field) }
+  const key = String(value)
+  const option = recordFieldOptions(field).find((one) => one.value === key)
+  return { key, label: option?.label ?? key }
+}
+
+/**
+ * The groups that start at `index` in records already sorted by `fields`,
+ * outermost first: from the first field whose value differs from the record
+ * above. None while either record is still loading. A group whose field draws a
+ * `groupHeading` holds its records loaded so far, up to the next gap.
+ */
+export function runsStartingAt<Row>(
+  rowAt: (index: number) => RecordsRow<Row> | undefined,
+  index: number,
+  fields: readonly RecordsField[]
+): RecordGroup<Row>[] {
+  const record = rowAt(index)
+  const above = index > 0 ? rowAt(index - 1) : undefined
+  if (!record || (index > 0 && !above)) return []
+  const groups = fields.map((field) => ({
+    field,
+    ...groupOf(record.row, field)
+  }))
+  const first = above
+    ? groups.findIndex(
+        ({ field, key }) => groupOf(above.row, field).key !== key
+      )
+    : 0
+  if (first === -1) return []
+  return groups.slice(first).map((group, offset) => {
+    const rows: RecordsRow<Row>[] = []
+    if (!group.field.groupHeading) return { ...group, rows }
+    const outer = groups.slice(0, first + offset + 1)
+    for (let at = index, one = rowAt(at); one; one = rowAt(++at)) {
+      const { row } = one
+      if (outer.some(({ field, key }) => groupOf(row, field).key !== key)) break
+      rows.push(one)
+    }
+    return { ...group, rows }
+  })
+}
+
 /**
  * Records grouped by each field in turn, outermost first: each group holds its
  * records and, below the last level, the next field's groups of them. Every

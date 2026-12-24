@@ -1,6 +1,13 @@
 'use client'
 
-import { type ReactNode, useCallback, useId, useMemo, useState } from 'react'
+import {
+  Fragment,
+  type ReactNode,
+  useCallback,
+  useId,
+  useMemo,
+  useState
+} from 'react'
 
 import { cn } from '@oztix/roadie-core/utils'
 
@@ -106,6 +113,66 @@ export function groupHeadingContent(group: RecordGroup): ReactNode {
     count: group.count ?? group.rows.length
   })
   return extra === false || extra === undefined ? null : extra
+}
+
+/** Titles of the groups that start at a row, outermost first. They have no count and don't collapse, as a server list holds only some of each group's records. */
+export function RecordRunTitles({
+  groups,
+  levels,
+  bleed,
+  first
+}: {
+  groups: readonly RecordGroup[]
+  /** How many fields the list groups by. */
+  levels: number
+  /** Records reach into the space beside them; titles line up with their text. */
+  bleed: boolean
+  /** Nothing sits above the row, so no rule or space parts it. */
+  first: boolean
+}) {
+  return (
+    <div
+      data-slot='list-group'
+      className={cn(
+        'grid gap-3 pb-1.5',
+        !first &&
+          (groups.length === levels
+            ? // Padding, not a margin, so the window measures it.
+              'pt-6 before:mb-3 before:border-t before:border-subtler'
+            : 'pt-4')
+      )}
+    >
+      {groups.map((group, index) => {
+        const depth = levels - groups.length + index
+        const Heading = groupHeadings[depth]!
+        const extra = groupHeadingContent(group)
+        const inset = bleed ? 'px-px' : 'border-x border-transparent px-3'
+        return (
+          <Fragment key={depth}>
+            <Heading
+              data-slot='list-group-title'
+              className={cn(
+                listGroupTitleVariants(),
+                titleTiers[depth],
+                'py-1',
+                inset
+              )}
+            >
+              {group.label}
+            </Heading>
+            {extra != null && (
+              <div
+                data-slot='list-group-heading'
+                className={cn('text-sm text-subtle', inset)}
+              >
+                {extra}
+              </div>
+            )}
+          </Fragment>
+        )
+      })}
+    </div>
+  )
 }
 
 /**

@@ -16,6 +16,7 @@ import { RecordCard } from '../Records/RecordCard'
 import {
   type GroupLeaf,
   RecordGroupSection,
+  RecordRunTitles,
   groupedBodyClass,
   useRecordGroups
 } from '../Records/RecordGroupSection'
@@ -28,7 +29,7 @@ import {
   useGroupRows,
   useGroupedWindow
 } from '../Records/groupedWindow'
-import type { RecordGroup } from '../Records/groups'
+import { type RecordGroup, runsStartingAt } from '../Records/groups'
 import {
   VIRTUALISE_AFTER,
   type WindowPadding,
@@ -48,6 +49,7 @@ import {
 import { useKeepFocusInTable } from '../Records/tableFocus'
 import type {
   RecordCardParts,
+  RecordsField,
   RecordsRangeState,
   RecordsRow
 } from '../Records/types'
@@ -70,6 +72,8 @@ type NarrowShared = {
   getRowHref?: (row: object) => string | undefined
   /** List rows reach into the space beside the list; not in a box of their own. */
   bleed: boolean
+  /** Fields a server sorted the rows by, outermost first: a title goes above each row that starts a group. */
+  runs?: readonly RecordsField[]
 }
 
 type RecordTableNarrowRowsProps = NarrowShared & {
@@ -91,8 +95,29 @@ type RecordTableNarrowRowsProps = NarrowShared & {
   stickyTop?: string
 }
 
-const sizing = ({ layout, parts }: NarrowShared): RowSize =>
-  layout === 'cards' ? cardSize(parts.image !== undefined) : listRowSize(parts)
+const sizing = ({ layout, parts, runs }: NarrowShared): RowSize =>
+  layout === 'cards'
+    ? cardSize(parts.image !== undefined)
+    : // A row under a title is taller than the rest.
+      { ...listRowSize(parts), measure: runs !== undefined }
+
+/** The titles above the row at `index`, or none. */
+function titlesAt(
+  { runs, bleed }: NarrowShared,
+  rowAt: (index: number) => RecordsRow<object> | undefined,
+  index: number
+): ReactNode {
+  if (!runs) return undefined
+  const groups = runsStartingAt(rowAt, index, runs)
+  return groups.length > 0 ? (
+    <RecordRunTitles
+      groups={groups}
+      levels={runs.length}
+      bleed={bleed}
+      first={index === 0}
+    />
+  ) : undefined
+}
 
 export function RecordTableNarrowRows({
   rows,
@@ -148,6 +173,7 @@ export function RecordTableNarrowRows({
           record={record}
           posInSet={firstIndex === undefined ? undefined : firstIndex + index}
           setSize={setSize}
+          titles={titlesAt(shared, (at) => rows[at], index)}
         />
       ))}
     </NarrowList>
@@ -160,7 +186,8 @@ function NarrowRow({
   posInSet,
   setSize,
   measureElement,
-  index
+  index,
+  titles
 }: {
   shared: NarrowShared
   record: RecordsRow<object>
@@ -169,6 +196,8 @@ function NarrowRow({
   measureElement?: MeasureElement
   /** The window's index, when it measures its rows. */
   index?: number
+  /** Titles of the groups that start at this row. */
+  titles?: ReactNode
 }) {
   const props = {
     id: record.id,
@@ -182,7 +211,9 @@ function NarrowRow({
   }
   if (shared.layout === 'list')
     return (
-      <ListPlaceContext value={{ posInSet, setSize }}>
+      <ListPlaceContext
+        value={{ posInSet, setSize, titles, measureElement, index }}
+      >
         <RecordTableListRow {...props} row={record.row} bleed={shared.bleed} />
       </ListPlaceContext>
     )
@@ -246,10 +277,12 @@ function CardItem({
 // :has() rows set variables the row reads, since a selector running past a
 // :has() restyles every row on the page whenever anything changes.
 const joinSelected = [
-  '[&>li[data-selected]+li[data-selected]>div]:rounded-t-none',
-  '[&>li[data-selected]:has(+li[data-selected])]:[--record-table-row-end-radius:0px]',
+  // A title between two rows keeps them apart.
+  '[&>li[data-selected]+li[data-selected]:not([data-starts-group])>div]:rounded-t-none',
+  '[&>li[data-selected]:has(+li[data-selected]:not([data-starts-group]))]:[--record-table-row-end-radius:0px]',
   '[&>li[data-selected]>*>[data-slot=list-item-content]]:after:bg-transparent',
-  '[&>li:has(+li[data-selected])]:[--list-divider:transparent]'
+  '[&>li:has(+li[data-selected])]:[--list-divider:transparent]',
+  '[&>li:has(+li[data-starts-group])]:[--list-divider:transparent]'
 ].join(' ')
 
 const noList = { current: null }
@@ -424,6 +457,8 @@ type ListProps = {
   padding?: WindowPadding
   /** Holds groups, each with its own section of rows. */
   grouped?: boolean | 'headings'
+  /** The window alone keeps the rows still: the browser's scroll anchoring would correct a late title too. */
+  ownsScroll?: boolean
   children: ReactNode
 }
 
@@ -434,6 +469,7 @@ function NarrowList({
   bodyRef,
   padding,
   grouped = false,
+  ownsScroll = false,
   children
 }: ListProps) {
   return (
@@ -450,6 +486,7 @@ function NarrowList({
           : cards
             ? ['grid', cardGap.gapClass]
             : [listSectionClass, joinSelected],
+        ownsScroll && '[overflow-anchor:none]',
         'text-sm'
       )}
       style={padding}
@@ -483,7 +520,12 @@ function VirtualList({
   useHeldHeight(bodyRef, measureElement !== undefined)
   const { cells, padding } = recordsWindow(view, { rows })
   return (
-    <NarrowList {...listProps} bodyRef={bodyRef} padding={padding}>
+    <NarrowList
+      {...listProps}
+      bodyRef={bodyRef}
+      padding={padding}
+      ownsScroll={shared.runs !== undefined}
+    >
       {cells.map(({ key, index, record }) => (
         <NarrowRow
           key={key}
@@ -493,6 +535,7 @@ function VirtualList({
           setSize={setSize ?? rows.length}
           measureElement={measureElement}
           index={index}
+          titles={titlesAt(shared, (at) => rows[at], index)}
         />
       ))}
     </NarrowList>
@@ -530,6 +573,7 @@ function RangeList({
       busy={listProps.busy || range.loading}
       bodyRef={bodyRef}
       padding={padding}
+      ownsScroll={shared.runs !== undefined}
     >
       {cells.map(({ key, index, record, failed }) => {
         const measured = measureElement ? index : undefined
@@ -555,6 +599,7 @@ function RangeList({
             setSize={size}
             measureElement={measureElement}
             index={index}
+            titles={titlesAt(shared, range.rowAt, index)}
           />
         ) : (
           <RecordPlaceholder
