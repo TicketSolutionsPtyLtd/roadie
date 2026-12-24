@@ -29,6 +29,7 @@ import {
   reactNodeView
 } from '../extensions'
 import type { EditorValue } from '../schema'
+import { clickIntoEditor } from './testUtils'
 
 const LABEL = 'Page'
 
@@ -157,7 +158,7 @@ async function openSettings(attrs: Record<string, unknown> = {}) {
       onValueChange={onValueChange}
     />
   )
-  await userEvent.click(await screen.findByText('Doors 7pm'))
+  await clickIntoEditor(await screen.findByText('Doors 7pm'))
   await userEvent.keyboard('{End}{ArrowDown}{Enter}')
   const drawer = await screen.findByRole('dialog', {
     name: 'Featured events settings'
@@ -400,7 +401,7 @@ describe('Editor setting patterns', () => {
   it('shows the settings, not a step, when a new value moves the block and back', async () => {
     const props = { 'aria-label': LABEL, extensions: [featured] }
     const { rerender } = render(<Editor {...props} value={pageWith({})} />)
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
     await userEvent.keyboard('{End}{ArrowDown}{Enter}')
     const drawer = await screen.findByRole('dialog', {
       name: 'Featured events settings'

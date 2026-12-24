@@ -17,7 +17,7 @@ import { Dialog } from '@oztix/roadie-components/dialog'
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import type { EditorValue } from '../schema'
-import { LINE_END, MOD, selectParagraph } from './testUtils'
+import { LINE_END, MOD, clickIntoEditor, selectParagraph } from './testUtils'
 
 const LABEL = 'Page'
 
@@ -299,7 +299,7 @@ describe('Editor block handle', () => {
 
   it('keeps the caret where it was in the text as its block moves', async () => {
     const onValueChange = renderLineup()
-    await userEvent.click(await paragraph('Headliner'))
+    await clickIntoEditor(await paragraph('Headliner'))
     await userEvent.keyboard('{End}')
 
     await userEvent.keyboard(`{${MOD}>}{Shift>}{ArrowUp}{/Shift}{/${MOD}}`)
@@ -573,7 +573,7 @@ describe('Editor block handle', () => {
 
   it('opens the block menu from Mod+/ while the / menu is open, closing it', async () => {
     renderLineup()
-    await userEvent.click(await paragraph('Support'))
+    await clickIntoEditor(await paragraph('Support'))
     await userEvent.keyboard(`${LINE_END}{Enter}/`)
     await screen.findByRole('listbox', { name: 'Insert' })
     await userEvent.keyboard(`{${MOD}>}/{/${MOD}}`)

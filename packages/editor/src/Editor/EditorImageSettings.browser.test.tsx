@@ -523,7 +523,7 @@ describe('Editor image settings', () => {
     tap()
     await expectNoSettings()
 
-    await userEvent.click(textbox.querySelector('p')!)
+    await clickIntoEditor(textbox.querySelector('p')!)
     await userEvent.keyboard('{ArrowUp}')
     await waitFor(() =>
       expect(

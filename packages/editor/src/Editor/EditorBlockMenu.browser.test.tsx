@@ -16,7 +16,7 @@ import { pickMenuItem } from '@oztix/roadie-browser-testing'
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import type { EditorValue } from '../schema'
-import { LINE_END, MOD } from './testUtils'
+import { LINE_END, MOD, clickIntoEditor } from './testUtils'
 
 const LABEL = 'Page'
 
@@ -107,7 +107,7 @@ describe('Editor block menu', () => {
 
   it('keeps the caret where it was in the text a block is turned into', async () => {
     const onValueChange = renderLineup()
-    await userEvent.click(await row('Support'))
+    await clickIntoEditor(await row('Support'))
     await userEvent.keyboard(`${LINE_END}{${MOD}>}/{/${MOD}}`)
     await pickMenuItem(userEvent, { item: 'Turn into', staysOpen: true })
     await pickMenuItem(userEvent, {

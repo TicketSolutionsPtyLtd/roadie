@@ -15,6 +15,7 @@ import {
 } from '../extensions'
 import { renderEditorValue } from '../render'
 import type { EditorValue } from '../schema'
+import { clickIntoEditor } from './testUtils'
 
 const LABEL = 'Page'
 
@@ -131,7 +132,7 @@ describe('Editor block label', () => {
   it('names a block while it’s selected', async () => {
     renderPage()
     const settings = await settingsButton()
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
     expect(settings).not.toBeVisible()
 
     await userEvent.keyboard('{End}{ArrowDown}')

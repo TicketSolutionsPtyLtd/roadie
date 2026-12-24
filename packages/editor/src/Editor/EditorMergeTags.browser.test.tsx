@@ -21,7 +21,7 @@ import { pickOption } from '@oztix/roadie-browser-testing'
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import type { EditorValue, EditorVariable, JSONContent } from '../schema'
-import { MOD, enterEndingComposition } from './testUtils'
+import { MOD, clickIntoEditor, enterEndingComposition } from './testUtils'
 
 const LABEL = 'Newsletter'
 const TICKETS = 'https://www.oztix.com.au/ochre-kite-weekender'
@@ -185,7 +185,7 @@ describe('Editor merge tags', () => {
       })
     })
     await screen.findByRole('textbox', { name: LABEL })
-    await userEvent.click(screen.getByText('See your tickets'))
+    await clickIntoEditor(screen.getByText('See your tickets'))
     await userEvent.keyboard(`{End}, ${OPEN}first{Enter}`)
 
     await waitFor(() =>

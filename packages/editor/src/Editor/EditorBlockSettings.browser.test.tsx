@@ -395,7 +395,7 @@ describe('Editor block settings', () => {
 
   it('opens on Enter with the block selected', async () => {
     renderPage()
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{End}{ArrowDown}{Enter}')
 
@@ -892,7 +892,7 @@ describe('Editor block settings', () => {
 
   it('leaves the block selected when its settings opened from the keyboard', async () => {
     renderPage()
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
     await userEvent.keyboard('{End}{ArrowDown}{Enter}')
     const drawer = await screen.findByRole('dialog', { name: 'Promo settings' })
 

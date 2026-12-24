@@ -15,7 +15,7 @@ import { userEvent } from 'vitest/browser'
 import { Editor } from '.'
 import roadieCss from '../../vitest.browser.css?inline'
 import { type EditorValue, type JSONContent, presets } from '../schema'
-import { LINE_END } from './testUtils'
+import { LINE_END, clickIntoEditor } from './testUtils'
 
 const LABEL = 'Newsletter'
 
@@ -169,7 +169,7 @@ describe('Editor with the email preset', () => {
     const textbox = await screen.findByRole('textbox', { name: LABEL })
     await waitFor(() => expect(textbox).toHaveTextContent('Doors 7pm'))
 
-    await userEvent.click(screen.getByText('Doors 7pm'))
+    await clickIntoEditor(screen.getByText('Doors 7pm'))
     await userEvent.keyboard(`${LINE_END}, bar till late`)
 
     await waitFor(() =>
@@ -200,7 +200,7 @@ describe('Editor with the email preset', () => {
     )
     const textbox = await screen.findByRole('textbox', { name: LABEL })
     await waitFor(() => expect(textbox).toHaveTextContent('Doors 7pm'))
-    await userEvent.click(screen.getByText('Doors 7pm'))
+    await clickIntoEditor(screen.getByText('Doors 7pm'))
     await userEvent.keyboard(`${LINE_END}, bar till late`)
     await waitFor(() =>
       expect(textbox).toHaveTextContent('Doors 7pm, bar till late')
