@@ -28,7 +28,11 @@ states, and forms, which work the same in each preset.
 
 - **Canvas.** It's at most 600 pixels wide, an email's width.
 - **Spacing.** Blocks sit 16 pixels apart, and 16 above and below a section,
-  as the email sends.
+  as the email sends. A heading sits 8 pixels above what it names, and 40, 32,
+  or 24 below what came before, by its level. It takes no extra space where it
+  comes first, or after a spacer, a divider, a page section, or another heading.
+  Text, a heading, a button, an image, or columns sit at least 32 pixels below
+  an app's data block, unless its own MJML sets other padding.
 - **Columns.** They sit side by side from 480 pixels, and stack below that,
   as on a phone.
 - **Blocks.** It holds the rich preset's text blocks, without quotes, plus an
@@ -247,8 +251,8 @@ canvas.
   never moves into More, and is labelled on a bar 448 pixels wide or more. The
   floating toolbar has it in its … menu.
 - **Rendering.** The host renders the email. Call `renderEmail` with the values
-  Preview gives you, on your server, since MJML needs Node, and resolve to its
-  `html`. This page has no server, so it renders in the browser.
+  Preview gives you, on your server, and resolve to its `html`. This page has
+  no server, so it renders in the browser.
 
 Preview's bar:
 
@@ -971,14 +975,9 @@ const { html, text } = await renderEmail({ kind: 'design', value: template }, {
 })
 ```
 
-It runs on the server only, since MJML, the renderer behind it, needs Node. A
-Next.js app keeps MJML out of its server bundle, and adds `mjml` to its own
-dependencies too, so Next can resolve it from the app:
-
-```ts
-// next.config.ts
-const nextConfig = { serverExternalPackages: ['mjml'] }
-```
+Run it on your server. The MJML renderer behind it comes inside the package, so
+an app adds no dependency or Next.js config for it. It's about 170 KB
+gzipped, too much to send to a browser.
 
 It reads the value into the email preset first, as `migrate` does, so a value
 from another preset renders too, keeping its text.
@@ -1008,7 +1007,10 @@ Each colour is hex. A colour that isn't hex, a font stack with more than names,
 quotes, and commas, or a radius that isn't in pixels, throws.
 
 - **The card.** The email's content is a card in `background` on `page`, with
-  24 pixels of the page above and below it. Set `page` to the `background`
+  24 pixels of the page above and below it. Its first and last blocks sit
+  32 pixels inside its edges, and a page section's text sits 32 pixels from it,
+  or 24 when it's Tight and 48 when it's Roomy. A tinted or accent section at
+  an edge runs to the corners, unless it shows only to some. Set `page` to the `background`
   colour for an email with no card.
 - **Card corners** round by 6 pixels, as the canvas draws them, top and bottom
   of each stretch of card, so a page section between two stretches rounds both.
@@ -1353,9 +1355,9 @@ const eventsFor = ({ source, eventIds, count }, recipient) => {
 function FeaturedEventsView({ node }) {
   const { layout } = node.attrs
   return (
-    <NodeViewWrapper className='grid gap-4 py-2'>
+    <NodeViewWrapper className={layout === 'list' ? 'grid gap-5' : 'grid gap-10'}>
       {eventsFor(node.attrs).map((event) => (
-        <div key={event.id} className={layout === 'list' ? 'grid grid-cols-[auto_1fr] gap-4' : 'grid gap-2'}>
+        <div key={event.id} className={layout === 'list' ? 'grid grid-cols-[auto_1fr] gap-4' : 'grid gap-3'}>
           <img src={event.image} alt='' className={layout === 'list' ? 'w-18' : 'w-full'} />
           <div className='grid content-start gap-1'>
             <div className='font-bold'>{event.name}</div>
@@ -1539,8 +1541,8 @@ const forSam = await renderEmail({ kind: 'design', value }, { blocks, recipient:
 
 `{ layout, items }` is drawn in the email's [theme](#theme), so every app's
 events look the same. `card` stacks each item's image, title, detail, and
-button. `list` sets each item in a row beside a small image, with its action
-as a link.
+button, with more space between items than inside one. `list` sets each item in
+a row beside a small image, with its action as a link.
 
 | Item key | Sets                                                                       |
 | -------- | -------------------------------------------------------------------------- |
@@ -1573,7 +1575,8 @@ const blocks: EmailBlocks = {
 ```
 
 - A block fills a column, so return content such as `mj-text`, `mj-image`,
-  `mj-button`, or `mj-divider`. A layout tag, such as `mj-section`, throws.
+  `mj-button`, or `mj-divider`. A tag for the whole email throws, such as
+  `mj-section`, `mj-style`, or `mj-html-attributes`.
 - `content` and attributes are escaped, merge tags included. An attribute
   with a link or image an email can't send is dropped, as is a style holding
   a `;`, which could add another. An image left with no `src` isn't sent.
