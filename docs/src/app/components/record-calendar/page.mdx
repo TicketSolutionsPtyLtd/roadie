@@ -120,6 +120,6 @@ Today comes from the browser's clock, so a server render marks no day and, witho
 - Each chip is a link to its record through `getRowHref`, and Tab moves through them in reading order. The arrow keys move focus from day to day, a week at a time with Up and Down.
 - "+N more" is a button named by the count and the day, such as "+3 more on Friday, 27 November 2026". It opens a popover holding every record on the day, and Escape closes it and returns focus to the button.
 - The month name is announced as it changes. Previous and next are buttons named "Previous month" and "Next month".
-- On a phone, each agenda day is a level 2 heading with its date and count, labelling the list of its records. Today's heading starts with "Today".
+- On a phone, each agenda day is a level 2 heading with its date and count, labelling the list of its records. `groupHeadingLevel` sets another level, one below the heading over the records. Today's heading starts with "Today".
 
 <PropsDefinitions component='RecordCalendar' />

@@ -85,7 +85,8 @@ function Gigs({
   dir,
   width = 1100,
   now = NOW,
-  className
+  className,
+  groupHeadingLevel
 }: {
   data?: Gig[]
   weekStart?: number
@@ -93,6 +94,7 @@ function Gigs({
   width?: number
   now?: Date
   className?: string
+  groupHeadingLevel?: 3
 }) {
   const records = useRecords({
     data,
@@ -106,7 +108,7 @@ function Gigs({
   return (
     <div dir={dir} className={className} style={{ width }}>
       <Records records={records} layouts={layouts} caption='Gigs'>
-        <Records.Content />
+        <Records.Content groupHeadingLevel={groupHeadingLevel} />
       </Records>
     </div>
   )
@@ -286,6 +288,12 @@ describe('calendarLayout in a browser', { timeout: 30_000 }, () => {
     expect(screen.queryByText('Lampshade Disco')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Previous month' }))
     expect(screen.getByText('Nothing in October 2026')).toBeInTheDocument()
+  })
+
+  it('starts the agenda’s days at groupHeadingLevel', () => {
+    render(<Gigs width={375} groupHeadingLevel={3} />)
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7)
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
   })
 
   it('lists every record of a busy month in the agenda', () => {

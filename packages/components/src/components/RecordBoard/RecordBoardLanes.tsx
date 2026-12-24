@@ -6,6 +6,10 @@ import { cn } from '@oztix/roadie-core/utils'
 
 import { surfaceClass, useSurface } from '../../utils/surface'
 import { Accordion } from '../Accordion'
+import {
+  groupHeadings,
+  useGroupHeadingIndex
+} from '../Records/RecordGroupSection'
 import type { RecordGroup } from '../Records/groups'
 import type { RecordsField } from '../Records/types'
 
@@ -130,6 +134,7 @@ function Lane({
   onOpenChange: (open: boolean) => void
   children: ReactNode
 }) {
+  const Heading = groupHeadings[useGroupHeadingIndex()]!
   const extra = field.groupHeading?.({
     value: lane.key,
     label: lane.label,
@@ -159,12 +164,12 @@ function Lane({
             'is-focusable-overlay after:pointer-events-none after:absolute after:inset-0 after:rounded-lg'
           )}
         >
-          <h2 className='flex gap-1.5 text-display-ui-6 text-strong'>
+          <Heading className='flex gap-1.5 text-display-ui-6 text-strong'>
             {lane.label}
             <span className='font-normal text-subtle tabular-nums'>
               {lane.rows.length}
             </span>
-          </h2>
+          </Heading>
         </Accordion.Trigger>
         <Accordion.Content className='grid gap-2 overflow-visible p-0'>
           {extra != null && extra !== false && (
