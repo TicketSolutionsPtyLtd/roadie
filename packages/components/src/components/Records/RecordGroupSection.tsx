@@ -1,6 +1,14 @@
 'use client'
 
-import { type ReactNode, useCallback, useId, useMemo, useState } from 'react'
+import {
+  type ReactNode,
+  createContext,
+  use,
+  useCallback,
+  useId,
+  useMemo,
+  useState
+} from 'react'
 
 import { cn } from '@oztix/roadie-core/utils'
 
@@ -89,8 +97,17 @@ function shownOrder(
   })
 }
 
-/** A group title's heading by level, outermost first. */
-export const groupHeadings = ['h2', 'h3', 'h4'] as const
+export type GroupHeadingLevel = 2 | 3 | 4 | 5 | 6
+
+/** The outermost group titles' heading level, from `Records.Content`. */
+export const GroupHeadingLevelContext = createContext<GroupHeadingLevel>(2)
+
+/** Every heading a group title can be, from h2. */
+export const groupHeadings = ['h2', 'h3', 'h4', 'h5', 'h6'] as const
+
+/** Where a title `depth` groups in sits in `groupHeadings`, one level down for each group, to h6. */
+export const useGroupHeadingIndex = (depth = 0) =>
+  Math.min(use(GroupHeadingLevelContext) - 2 + depth, groupHeadings.length - 1)
 
 /** Each level is its own tier of heading, largest outermost, whatever follows it; a third level keeps the quiet group title. */
 export const titleTiers = [
@@ -140,7 +157,7 @@ export function RecordGroupSection({
 }) {
   const titleId = useId()
   const path = groupPath(parent, group)
-  const Heading = groupHeadings[Math.min(depth, groupHeadings.length - 1)]!
+  const Heading = groupHeadings[useGroupHeadingIndex(depth)]!
   // Only the outermost titles stick, so nested ones don't stack under them.
   const sticky = depth === 0 ? stickyTop : undefined
   const className = cn(
