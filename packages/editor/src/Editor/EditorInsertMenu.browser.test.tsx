@@ -12,7 +12,7 @@ import { Dialog } from '@oztix/roadie-components/dialog'
 
 import { Editor } from '.'
 import type { EditorValue, JSONContent } from '../schema'
-import { MOD, selectParagraph } from './testUtils'
+import { MOD, clickIntoEditor, selectParagraph } from './testUtils'
 
 const LABEL = 'Newsletter'
 
@@ -237,7 +237,7 @@ describe('Editor insert menu', () => {
 
   it('inserts after a line with text, removing what was typed', async () => {
     const onValueChange = renderEmail({ defaultValue: email(p('Doors 7pm')) })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{End} /div{Enter}')
 
@@ -252,7 +252,7 @@ describe('Editor insert menu', () => {
     const onValueChange = renderEmail({
       defaultValue: email(p('Doors 7pm'), p('All ages'))
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{End} /div{Enter}18+ ')
 
@@ -280,7 +280,7 @@ describe('Editor insert menu', () => {
     const onValueChange = renderEmail({
       defaultValue: email({ type: 'section', content: [p('Doors 7pm')] })
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{End}{Enter}{Enter}All ages')
 
@@ -298,7 +298,7 @@ describe('Editor insert menu', () => {
         content: [p('Doors 7pm'), p('All ages')]
       })
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{End}{Enter}{Enter}')
 
@@ -742,7 +742,7 @@ describe('Editor insert menu', () => {
     const onValueChange = renderEmail({
       defaultValue: email({ type: 'section', content: [p('Doors 7pm')] })
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{End} /header{Enter}Ochre Kite Weekender')
 
@@ -770,7 +770,7 @@ describe('Editor insert menu', () => {
     const onValueChange = renderEmail({
       defaultValue: email({ type: 'section', content: [p('Doors 7pm'), p()] })
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{ArrowDown}/event{Enter}')
 
@@ -798,7 +798,7 @@ describe('Editor insert menu', () => {
         content: [column(p('Doors 7pm')), column(p('All ages'))]
       })
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{End} /')
 
@@ -815,7 +815,7 @@ describe('Editor insert menu', () => {
         content: [p(), p('Doors 7pm')]
       })
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{ArrowUp}/section')
     await insertMenu()
@@ -839,14 +839,14 @@ describe('Editor insert menu', () => {
         p('Gates 6pm')
       )
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
     await userEvent.keyboard('{End} /sec')
     await waitFor(async () =>
       expect(note(await insertMenu(), 'Section')).toBe('after this section')
     )
     await userEvent.keyboard('{Escape}')
 
-    await userEvent.click(await screen.findByText('Gates 6pm'))
+    await clickIntoEditor(await screen.findByText('Gates 6pm'))
     await userEvent.keyboard('{End} /sec')
 
     await waitFor(async () =>
@@ -861,7 +861,7 @@ describe('Editor insert menu', () => {
         p('Gates 6pm')
       )
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{End}{Enter}/section')
     const listbox = await insertMenu()
@@ -888,7 +888,7 @@ describe('Editor insert menu', () => {
         content: [{ type: 'listItem', content: [p('Doors 7pm')] }]
       })
     })
-    await userEvent.click(await screen.findByText('Doors 7pm'))
+    await clickIntoEditor(await screen.findByText('Doors 7pm'))
 
     await userEvent.keyboard('{End} /')
 
