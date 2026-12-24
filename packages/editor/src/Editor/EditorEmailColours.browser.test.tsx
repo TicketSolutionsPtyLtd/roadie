@@ -201,7 +201,7 @@ describe('Editor email colours', () => {
       getComputedStyle(lineup.closest<HTMLElement>('[data-type="button"]')!)
         .backgroundColor
     ).toBe(page)
-    expect(getComputedStyle(header).boxShadow).toContain('-12px')
+    expect(getComputedStyle(header).boxShadow).toContain('-24px')
     // The card rounds above the footer as it does at its top, and below the
     // header, the page filling its corners.
     const corner = (element: HTMLElement, pseudo: '::before' | '::after') =>
