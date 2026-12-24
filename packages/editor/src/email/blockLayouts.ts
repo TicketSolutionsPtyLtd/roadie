@@ -118,6 +118,7 @@ export const titleHtml = (
 ) => linked(title, action ? undefined : href, link)
 
 const THUMBNAIL = 72
+const LIST_ROW_GAP = 20
 const LINE = 'margin:0'
 
 /** A list's rows, for `mj-table`, which Outlook lays out as other apps do. */
@@ -128,8 +129,11 @@ export function listRows(items: readonly LayoutItem[], theme: EmailTheme) {
     const img = `<img src="${image.src}" alt="${image.alt}" width="${THUMBNAIL}" style="display:block;width:${THUMBNAIL}px;height:auto;border:0">`
     return href ? `<a href="${href}">${img}</a>` : img
   }
+  // The table's own padding spaces it from other blocks, so the rows only
+  // space each other.
   return items
-    .map((item) => {
+    .map((item, index) => {
+      const padding = `padding:${index === 0 ? '0' : `${LIST_ROW_GAP}px 0 0`}`
       const lines = [
         `<p style="${LINE};font-weight:700">${titleHtml(item, theme)}</p>`,
         ...(item.detail ? [`<p style="${LINE}">${item.detail}</p>`] : []),
@@ -140,9 +144,9 @@ export function listRows(items: readonly LayoutItem[], theme: EmailTheme) {
           : [])
       ].join('')
       const image = pictured
-        ? `<td class="${ITEM_IMAGE_CLASS}" width="${THUMBNAIL + 16}" style="width:${THUMBNAIL + 16}px;padding:8px 0;vertical-align:top">${thumbnail(item)}</td>`
+        ? `<td class="${ITEM_IMAGE_CLASS}" width="${THUMBNAIL + 16}" style="width:${THUMBNAIL + 16}px;${padding};vertical-align:top">${thumbnail(item)}</td>`
         : ''
-      return `<tr>${image}<td style="padding:8px 0;vertical-align:top">${lines}</td></tr>`
+      return `<tr>${image}<td style="${padding};vertical-align:top">${lines}</td></tr>`
     })
     .join('')
 }
