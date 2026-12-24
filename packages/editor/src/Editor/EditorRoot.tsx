@@ -139,7 +139,7 @@ export type EditorRootProps = {
   /**
    * Renders the email for Preview, for the `email` preset, and resolves to
    * its HTML. Run `renderEmail` with these `values` and the editor's
-   * `variables` and `theme`, on your server, as MJML needs Node. Adds
+   * `variables` and `theme`, on your server, as it carries MJML. Adds
    * Preview to the toolbar, which shows the email in place of the canvas.
    */
   onRenderPreview?: EditorRenderPreview

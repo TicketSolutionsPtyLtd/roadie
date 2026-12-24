@@ -1,5 +1,4 @@
-import { type DomNode, type FormatCallback, convert } from 'html-to-text'
-import mjml2html from 'mjml'
+import type { DomNode, FormatCallback } from 'html-to-text'
 
 import type { StoredEmailContent } from '../schema/emailContent'
 import { migrate } from '../schema/value'
@@ -9,6 +8,7 @@ import { conditions, textStartingAtWords } from './conditions'
 import { type MergeTagOptions, mergeTags, untokenedText } from './mergeTags'
 import { mjmlTree } from './mjmlTree'
 import { type EmailTheme, emailTheme } from './theme'
+import { convert, mjml2html } from './vendor'
 
 export type RenderEmailOptions<Recipient extends object = EmailRecipient> =
   MergeTagOptions & {
@@ -40,8 +40,8 @@ export type RenderedEmail = {
 
 /**
  * Renders a saved email. A design is read into the email preset first; HTML
- * is sent as written, with a plain-text part. Runs on the server only: MJML
- * needs Node.
+ * is sent as written, with a plain-text part. Run it on your server: it
+ * carries MJML, about 170 KB gzipped.
  *
  * In a design, each variable is written as its token in `syntax`, from
  * `variables`, for the sending system to fill, or with `values` as its value
