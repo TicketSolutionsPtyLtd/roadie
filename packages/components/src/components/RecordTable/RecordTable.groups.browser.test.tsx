@@ -49,11 +49,13 @@ function ShowTable({
   width = 900,
   columnMin,
   inPane = false,
+  groupHeadingLevel,
   ...options
 }: UseRecordsOptions<TestShow> & {
   width?: number
   columnMin?: number
   inPane?: boolean
+  groupHeadingLevel?: 4
 }) {
   const fields = options.fields as readonly RecordField[]
   const layouts = useMemo(() => {
@@ -70,7 +72,7 @@ function ShowTable({
   const content = (
     <ShowRecords {...options} layouts={layouts} caption='Shows'>
       <Records.Header />
-      <Records.Content />
+      <Records.Content groupHeadingLevel={groupHeadingLevel} />
     </ShowRecords>
   )
   return (
@@ -205,6 +207,25 @@ describe('tableLayout grouped in a browser', { timeout: 30_000 }, () => {
     expect(size(2)).toBeGreaterThan(size(3))
     expect(size(3)).toBeGreaterThan(size(4))
     expect(screen.getAllByText('Brisbane venues')).toHaveLength(2)
+  })
+
+  it('keeps each title its size at any groupHeadingLevel', () => {
+    const sizes = (groupHeadingLevel?: 4) => {
+      const { unmount } = render(
+        <ShowTable
+          data={testShows(1)}
+          fields={groupedShowFields}
+          defaultView={threeLevels}
+          groupHeadingLevel={groupHeadingLevel}
+        />
+      )
+      const shown = screen
+        .getAllByRole('heading')
+        .map((heading) => getComputedStyle(heading).fontSize)
+      unmount()
+      return shown
+    }
+    expect(sizes(4)).toEqual(sizes())
   })
 
   it("lines a title's text and its heading content up with the first column's text", () => {

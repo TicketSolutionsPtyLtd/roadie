@@ -23,7 +23,7 @@ import {
   recordFields
 } from '@oztix/roadie-core/records'
 
-import { calendarLayout } from '.'
+import { RecordCalendar, calendarLayout } from '.'
 import roadieCss from '../../../vitest.browser.css?inline'
 import { tableColumns, tableLayout } from '../RecordTable'
 import { Records, useRecords } from '../Records'
@@ -292,6 +292,22 @@ describe('calendarLayout in a browser', { timeout: 30_000 }, () => {
 
   it('starts the agenda’s days at groupHeadingLevel', () => {
     render(<Gigs width={375} groupHeadingLevel={3} />)
+    expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7)
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+  })
+
+  it('takes groupHeadingLevel on RecordCalendar too', () => {
+    render(
+      <div style={{ width: 375 }}>
+        <RecordCalendar<Gig>
+          data={gigs}
+          fields={fields}
+          now={NOW}
+          calendar={calendar}
+          groupHeadingLevel={3}
+        />
+      </div>
+    )
     expect(screen.getAllByRole('heading', { level: 3 })).toHaveLength(7)
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
   })
