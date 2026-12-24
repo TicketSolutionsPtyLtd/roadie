@@ -262,7 +262,8 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
  * and `hitsPerPage`; a range does too when it is a whole page, as the ranges
  * Records asks for are, and otherwise `offset` and `limit`. A request's `ids`
  * become the first filter, on `idKey`. Throws on an
- * unknown request version or field, on an event or access field filtered by
+ * unknown request version or field, on a version 1 request with a `gte` or
+ * `lte` filter, on an event or access field filtered by
  * date with no `localDateKey`, on text Meilisearch cannot quote, and a
  * RangeError on paging that fetches no rows.
  */

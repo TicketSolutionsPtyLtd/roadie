@@ -264,10 +264,15 @@ describe('toElasticsearch', () => {
 
   it('throws on what it cannot read', () => {
     const base = request({})
-    for (const version of [0, 3, undefined]) {
+    for (const version of [0, 3, '1', undefined]) {
       expect(() =>
-        toElasticsearch({ ...base, version: version as 2 }, eventFields)
-      ).toThrow(`Unsupported records request version ${version}`)
+        toElasticsearch(
+          { ...base, version: version as unknown as 2 },
+          eventFields
+        )
+      ).toThrow(
+        `Unsupported records request version ${JSON.stringify(version)}`
+      )
     }
     expect(() =>
       toElasticsearch(

@@ -238,7 +238,8 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
  * ranked by the index's analysers. Missing values sort last either way, but
  * a keyword sorts by its stored text, "" lowest, not by label. With
  * no paging there's no `size`, so set one for an export. Throws on an unknown
- * request version or field, on an event or access field filtered by date
+ * request version or field, on a version 1 request with a `gte` or `lte`
+ * filter, on an event or access field filtered by date
  * with no `localDateKey`, and a RangeError on paging that reads no rows.
  */
 export function toElasticsearch(

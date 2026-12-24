@@ -22,7 +22,7 @@ const newOperators: ReadonlySet<string> = new Set(VERSION_2_OPERATORS)
 export function checkRequestVersion({ version, query }: ReadableRequest) {
   if (!READABLE_REQUEST_VERSIONS.includes(version)) {
     throw new RangeError(
-      `Unsupported records request version ${String(version)}`
+      `Unsupported records request version ${JSON.stringify(version)}`
     )
   }
   if (version !== 1) return

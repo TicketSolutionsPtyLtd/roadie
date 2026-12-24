@@ -33,9 +33,12 @@ const version1 = {
   then: {
     properties: {
       query: {
+        type: 'object',
         properties: {
           filters: {
+            type: 'array',
             items: {
+              type: 'object',
               not: {
                 properties: { operator: { enum: [...VERSION_2_OPERATORS] } },
                 required: ['operator']

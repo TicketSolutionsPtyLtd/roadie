@@ -248,10 +248,15 @@ describe('toMeilisearch', () => {
   })
 
   it('refuses a request version it cannot read', () => {
-    for (const version of [0, 3, undefined]) {
+    for (const version of [0, 3, '1', undefined]) {
       expect(() =>
-        toMeilisearch({ ...request({}), version: version as 2 }, eventFields)
-      ).toThrow(`Unsupported records request version ${version}`)
+        toMeilisearch(
+          { ...request({}), version: version as unknown as 2 },
+          eventFields
+        )
+      ).toThrow(
+        `Unsupported records request version ${JSON.stringify(version)}`
+      )
     }
   })
 

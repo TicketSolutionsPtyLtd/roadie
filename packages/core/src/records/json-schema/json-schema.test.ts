@@ -7,7 +7,7 @@ import { recordViewJsonSchema, recordsRequestJsonSchema } from './index'
 
 // A draft-07 validator, as a server would run, so the tests check what the
 // schema itself accepts.
-const ajv = new Ajv({ allErrors: true })
+const ajv = new Ajv({ allErrors: true, strict: true })
 const accepts = (schema: object, value: unknown) => ajv.validate(schema, value)
 
 const view = {
@@ -107,6 +107,7 @@ describe('recordsRequestJsonSchema', () => {
   it.each([
     ['no version', { ...request, version: undefined }],
     ['a version it cannot read', { ...request, version: 3 }],
+    ['its version as text', { ...request, version: '1' }],
     [
       'an unknown operator',
       {
