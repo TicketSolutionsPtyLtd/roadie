@@ -11,7 +11,7 @@ import {
   it,
   vi
 } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page, userEvent } from 'vitest/browser'
 
 import {
   loadBrandFont,
@@ -97,6 +97,67 @@ function scrollers(container: HTMLElement, mode: Mode) {
 const toolbar = () => screen.getByRole('toolbar', { name: 'Bulk actions' })
 
 describe('RecordTable selection bar', () => {
+  it.each(['mouse', 'touch'])(
+    'shows why an action can’t take the selection, by %s, on its button and in More',
+    async (pointer) => {
+      const reason = 'Pick at least 2 shows'
+      const compare = (label: string): RecordsBulkAction => ({
+        label,
+        disabled: (_, count) => (count < 2 ? reason : false),
+        onAction: () => {}
+      })
+      render(
+        <Shows
+          mode='pane'
+          width={700}
+          bulkActions={[
+            compare('Compare'),
+            compare('Compare every ticket type and price'),
+            compare('Compare the selected shows’ audiences')
+          ]}
+        />
+      )
+      await userEvent.click(
+        screen.getByRole('checkbox', { name: 'Select Ocean Alley 1' })
+      )
+      await expect.poll(() => toolbar().isConnected).toBe(true)
+      const button = within(toolbar()).getByRole('button', { name: 'Compare' })
+
+      // A disabled button takes no pointer, so its wrapper does.
+      const wrapper = button.parentElement!
+      if (pointer === 'mouse') await userEvent.hover(wrapper)
+      else
+        for (const type of ['pointerdown', 'pointerup', 'click'])
+          wrapper.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, pointerType: 'touch' })
+          )
+      await expect.element(page.getByText(reason).last()).toBeVisible()
+      if (pointer === 'mouse') await userEvent.click(wrapper)
+      // Long enough for a tooltip that a tap also closes to have gone.
+      await frame()
+      await frame()
+      await expect.element(page.getByText(reason).last()).toBeVisible()
+
+      await userEvent.click(
+        within(toolbar()).getByRole('button', { name: 'More actions' })
+      )
+      const item = await screen.findByRole('menuitem', {
+        name: `Compare the selected shows’ audiences ${reason}`
+      })
+      expect(item).toHaveAttribute('aria-disabled', 'true')
+      await userEvent.keyboard('{Escape}')
+
+      // The same button, on, once the selection suits it.
+      await userEvent.click(
+        screen.getByRole('checkbox', { name: 'Select Ocean Alley 2' })
+      )
+      await expect
+        .poll(() => button.getAttribute('aria-disabled'))
+        .not.toBe('true')
+      expect(button.isConnected).toBe(true)
+    }
+  )
+
   for (const mode of ['pane', 'maxHeight', 'fill'] as const) {
     it(`takes the header's place without moving the rows, and stays put while scrolling (${mode})`, async () => {
       const { container } = render(<Shows mode={mode} />)

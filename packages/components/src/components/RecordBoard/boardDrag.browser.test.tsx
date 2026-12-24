@@ -9,7 +9,7 @@ import {
   it,
   vi
 } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { commands, userEvent } from 'vitest/browser'
 
 import { pickMenuItem } from '@oztix/roadie-browser-testing'
 import { useStylesheet } from '@oztix/roadie-browser-testing/stylesheet'
@@ -51,6 +51,31 @@ describe('dragging a board card', { timeout: 30_000 }, () => {
       expect.objectContaining({ id: 'show-0' }),
       { status: 'sold_out' }
     )
+  })
+
+  it('draws the drop line in the middle of the gap between two cards', async () => {
+    render(<Shows shows={testShows(12)} />)
+    const [first, second] = Array.from(
+      dropZone('Sold out').querySelectorAll('[data-slot="sortable-item"]')
+    )
+    const middle =
+      (first!.getBoundingClientRect().bottom +
+        second!.getBoundingClientRect().top) /
+      2
+    const from = card('Ocean Alley 1').getBoundingClientRect()
+    const box = second!.getBoundingClientRect()
+    await commands.pointer([
+      { type: 'move', x: from.left + 20, y: from.bottom - 12 },
+      { type: 'down' },
+      { type: 'move', x: from.left + 20, y: from.bottom - 4, steps: 3 },
+      { type: 'move', x: box.left + 60, y: box.top + 8, steps: 8 }
+    ])
+    await expect.poll(() => second!.getAttribute('data-drop-edge')).toBe('top')
+    const line = second!
+      .querySelector('[data-slot="sortable-drop-indicator"]')!
+      .getBoundingClientRect()
+    expect(line.top + 1).toBeCloseTo(middle, 0)
+    await commands.pointer([{ type: 'up' }])
   })
 
   it('drags a card by its title link', async () => {

@@ -7,6 +7,8 @@ export const listSectionClass = [
   // minmax(0,1fr) lets a row shrink below its text, so a long title truncates.
   'grid [&>li]:grid [&>li]:grid-cols-[minmax(0,1fr)] [--list-divider:initial]',
   '[&>li:last-child>*>[data-slot=list-item-content]]:after:bg-transparent',
+  // Rows touch unless a gapped emphasis sets it, whatever list this sits in.
+  '[--sortable-gap:0px]',
   // The divider hides beside a hovered, current or :focus-visible row (which a
   // click doesn't leave behind); child combinators skip nested groups.
   // A static row (`data-static`) never hovers, and a control inside it shows
@@ -25,8 +27,16 @@ export const listVariants = cva(['group/list', listSectionClass], {
       true: [
         'not-has-[>[data-slot=list-group]]:overflow-hidden',
         'not-has-[>[data-slot=list-group]]:rounded-xl',
+        // Variables its rows read, as a selector from each row up to the
+        // root's :has() cost every row its own match (INNO-1792).
+        'not-has-[>[data-slot=list-group]]:[--list-row-border:0px]',
+        'not-has-[>[data-slot=list-group]]:[--list-row-mx:0px]',
+        'not-has-[>[data-slot=list-group]]:[--list-row-radius:0px]',
         // Rows beside groups inherit it; each group's section resets it.
-        'has-[>[data-slot=list-group]]:[--list-divider:transparent]'
+        'has-[>[data-slot=list-group]]:[--list-divider:transparent]',
+        // The card clips a drop line that straddles its own edge.
+        '[&>[data-drop-edge=top]:first-child>[data-slot=sortable-drop-indicator]]:top-0',
+        '[&>[data-drop-edge=bottom]:last-child>[data-slot=sortable-drop-indicator]]:bottom-0'
       ],
       false: ''
     },
@@ -47,7 +57,8 @@ export const listVariants = cva(['group/list', listSectionClass], {
     {
       contained: false,
       emphasis: ['subtle', 'normal'],
-      class: 'gap-1 [&_[data-slot=list-item-content]]:after:bg-transparent'
+      class:
+        'gap-1 [--sortable-gap:--spacing(1)] [&_[data-slot=list-item-content]]:after:bg-transparent'
     }
   ],
   defaultVariants: { contained: false, emphasis: 'subtler' }
@@ -57,8 +68,12 @@ export const listVariants = cva(['group/list', listSectionClass], {
 export const listGroupSectionClass = [
   'group-data-[emphasis=subtle]/list:gap-1',
   'group-data-[emphasis=normal]/list:gap-1',
+  'group-data-[emphasis=subtle]/list:[--sortable-gap:--spacing(1)]',
+  'group-data-[emphasis=normal]/list:[--sortable-gap:--spacing(1)]',
   'group-data-[contained]/list:overflow-hidden',
   'group-data-[contained]/list:rounded-xl',
+  'group-data-[contained]/list:[&>[data-drop-edge=top]:first-child>[data-slot=sortable-drop-indicator]]:top-0',
+  'group-data-[contained]/list:[&>[data-drop-edge=bottom]:last-child>[data-slot=sortable-drop-indicator]]:bottom-0',
   'group-data-[contained]/list:[&_[data-slot=list-item]]:rounded-none',
   'group-data-[contained]/list:[&_[data-slot=list-item]]:border-0',
   'group-data-[contained=subtle]/list:emphasis-subtle',
@@ -75,21 +90,19 @@ export const listGroupTitleVariants = cva([
 ])
 
 // `selected` skips group emphasis, which is more specific and would win.
-// The contained root's card reaches its rows from the row's side, so the
-// selector after the root's :has() ends on a class.
+// Rows beside a contained root's groups take its emphasis from their own side,
+// so the selector after the root's :has() ends on a class.
 const listItemContainedClasses = [
-  '[[data-contained]:not(:has(>[data-slot=list-group]))_&]:rounded-none',
-  '[[data-contained]:not(:has(>[data-slot=list-group]))_&]:border-0',
-  '[[data-contained]:not(:has(>[data-slot=list-group]))_&]:mx-0',
   '[[data-contained=subtle]:has(>[data-slot=list-group])>li>&]:emphasis-subtle',
   '[[data-contained=normal]:has(>[data-slot=list-group])>li>&]:emphasis-normal'
 ]
 
 export const listItemVariants = cva(
   [
-    'flex min-h-11 items-stretch rounded-xl px-3 text-left',
+    'flex min-h-11 items-stretch px-3 text-left',
+    'rounded-(--list-row-radius,var(--radius-xl)) border-[length:var(--list-row-border,1px)]',
     // Only subtler bleeds: nothing paints at rest, so the pill needs room.
-    'group-data-[emphasis=subtler]/list:-mx-3',
+    'group-data-[emphasis=subtler]/list:mx-[var(--list-row-mx,--spacing(-3))]',
     ...listItemContainedClasses
   ],
   {

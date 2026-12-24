@@ -10,9 +10,13 @@ export function presetTakes(preset: Preset, name: string) {
   return Object.hasOwn(nodes, name) || Object.hasOwn(marks, name)
 }
 
-/** An app's blocks, only in the preset that takes them. */
+/** Whether a preset takes an app's blocks. */
+export const takesBlocks = (preset: Preset) =>
+  preset === 'blocks' || preset === 'email'
+
+/** An app's blocks, only in the presets that take them. */
 export function blocksFor(preset: Preset, blocks: readonly EditorBlock[] = []) {
-  if (preset !== 'blocks') return []
+  if (!takesBlocks(preset)) return []
   return blocks.filter(({ node }) => !presetTakes(preset, node.name))
 }
 

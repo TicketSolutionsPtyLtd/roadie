@@ -5,11 +5,11 @@
 export const TAP_PX = 5
 
 /**
- * Drag progress below which header/footer ResizeObserver measurements are
- * trusted. Above it the drawer is morphing and the measured sizes would
- * inflate the docked (closed) height.
+ * The most drag progress at which header/footer ResizeObserver measurements
+ * are trusted. Above it the drawer is morphing, and each measured size would
+ * move the docked (closed) height that a closing drawer is heading for.
  */
-export const MEASURE_PROGRESS_MAX = 0.05
+export const MEASURE_PROGRESS_MAX = 0
 
 /** Viewport margin (px) subtracted from the visible height for the open drawer. */
 export const VIEWPORT_MARGIN_PX = 32

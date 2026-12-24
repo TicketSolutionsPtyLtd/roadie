@@ -362,4 +362,20 @@ describe('recordOperatorLabel', () => {
   ] as const)('names %s as "%s"', (operator, label) => {
     expect(recordOperatorLabel(operator)).toBe(label)
   })
+
+  it('names values the options don’t with labelOf, or leaves them as they are', () => {
+    const event = [{ key: 'event', label: 'Event', type: 'option' as const }]
+    expect(
+      describeRecordFilter(
+        { field: 'event', operator: 'is', values: ['e1', 'e9'] },
+        event,
+        {
+          now: new Date('2026-10-03T02:00:00Z'),
+          timeZone: 'Australia/Sydney',
+          labelOf: (field, value) =>
+            field === 'event' && value === 'e1' ? 'Lampshade Disco' : undefined
+        }
+      ).label
+    ).toBe('Event is Lampshade Disco or e9')
+  })
 })

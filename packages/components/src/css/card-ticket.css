@@ -537,6 +537,11 @@
     --card-edge-width: 1px;
     --card-edge: var(--intent-border-normal);
     --card-edge-solid: var(--card-edge);
+
+    :where(.dark) & {
+      --emphasis-fill-hover: var(--intent-3);
+      --emphasis-fill-active: var(--intent-4);
+    }
   }
 
   [data-slot='card'][data-variant='ticket'][data-emphasis='subtle'] {

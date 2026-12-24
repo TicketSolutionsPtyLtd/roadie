@@ -237,3 +237,60 @@ describe('surfaces in light mode', () => {
     )
   })
 })
+
+// The Theming page tells apps to write a panel that stays dark this way.
+describe('a panel kept dark on a light page', () => {
+  const Content = () => (
+    <>
+      <h3 className='text-strong'>Gates open</h3>
+      <p className='text-subtle'>Bring photo ID</p>
+      <p>Inherits its colour</p>
+      <div className='emphasis-raised'>
+        <p className='text-subtle'>Doors at the north gate</p>
+      </div>
+      <p className='bg-subtle text-subtle intent-danger'>Sold out</p>
+    </>
+  )
+  const looks = (testId: string) => {
+    const panel = screen.getByTestId(testId)
+    return [panel, ...panel.querySelectorAll('*')].map((element) => {
+      const { color, backgroundColor, borderTopColor } =
+        getComputedStyle(element)
+      return { color, backgroundColor, borderTopColor }
+    })
+  }
+
+  it.each([
+    ['with a surface', 'emphasis-normal'],
+    ['over a photo', 'text-normal']
+  ])('looks the same in both modes %s', (_, look) => {
+    render(
+      <>
+        <div data-testid='kept' className={`dark intent-neutral ${look}`}>
+          <Content />
+        </div>
+        <div data-testid='page' className={`intent-neutral ${look}`}>
+          <Content />
+        </div>
+      </>
+    )
+    const kept = looks('kept')
+    expect(kept).not.toEqual(looks('page'))
+    document.documentElement.classList.add('dark')
+    expect(kept).toEqual(looks('page'))
+    expect(looks('kept')).toEqual(kept)
+  })
+
+  it('opens its popups in the mode of the page', async () => {
+    render(
+      <div className='dark emphasis-normal intent-neutral'>
+        <Popover defaultOpen>
+          <Popover.Trigger>Open</Popover.Trigger>
+          <Popover.Content data-testid='popup'>Details</Popover.Content>
+        </Popover>
+      </div>
+    )
+    await screen.findByTestId('popup')
+    expect(fill('popup')).toBe(colourOf('var(--color-neutral-1)'))
+  })
+})

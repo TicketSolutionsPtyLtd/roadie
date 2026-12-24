@@ -96,15 +96,17 @@ export function viewModel(options: ViewModelOptions) {
   const firstChosen = chosen[0] ?? null
   // Kept while it touches the month shown, so switching views or a parent's
   // `month` lands somewhere sensible.
-  const shownWeek =
+  const turnedWeek =
     navigatedWeek && weekTouches(navigatedWeek, firstMonth)
       ? navigatedWeek
-      : startOfWeek(
-          [focusedDate, firstChosen, today].find(
-            (date): date is string => !!date && monthOf(date) === firstMonth
-          ) ?? firstMonth,
-          weekStart
-        )
+      : null
+  const placingDay = [focusedDate, firstChosen, today].find(
+    (date): date is string => !!date && monthOf(date) === firstMonth
+  )
+  const shownWeek =
+    turnedWeek ?? startOfWeek(placingDay ?? firstMonth, weekStart)
+  /** Whether anything but the month's start says which week shows. */
+  const weekKnown = !!(turnedWeek ?? placingDay)
   const visibleStart = weekView ? shownWeek : months[0]!
   const lastVisibleDay = weekView ? addDays(shownWeek, 6) : lastDayOf(lastMonth)
   const isVisible = (date: string) =>
@@ -188,6 +190,7 @@ export function viewModel(options: ViewModelOptions) {
     turnTo,
     extendedRun,
     reveal,
-    monthOfWeek
+    monthOfWeek,
+    weekKnown
   }
 }

@@ -8,11 +8,12 @@ import { cn } from '@oztix/roadie-core/utils'
 
 import { Button } from '../Button'
 import { listItemContentClass, listItemLeadingClass } from '../List/variants'
+import { bannerOf } from './RecordImage'
 import { rangeErrorMessage } from './RecordsStates'
 import { useRecordsData } from './context'
 import { cardSize, hasSubline, listRowSize } from './rowSizing'
 import { tableFocusTarget, useKeepFocusInTable } from './tableFocus'
-import type { RecordCardParts } from './types'
+import type { RecordCardParts, RecordPart } from './types'
 
 type MeasureElement = (node: HTMLLIElement | null) => void
 
@@ -36,8 +37,8 @@ export const RecordPlaceholder = memo(function RecordPlaceholder({
 }) {
   if (card) {
     const description = parts.description !== undefined
-    const banner = parts.image !== undefined
-    const bodyClass = cardSize(banner).heightClass
+    const banner = bannerOf(parts.image)
+    const bodyClass = cardSize(banner !== undefined).heightClass
     return (
       <li
         ref={measureElement}
@@ -58,7 +59,7 @@ export const RecordPlaceholder = memo(function RecordPlaceholder({
           {banner && (
             <span
               data-slot='record-table-placeholder-media'
-              className={cn('aspect-video', !blank && 'bg-subtle')}
+              className={cn(banner.className, !blank && 'bg-subtle')}
             />
           )}
           <div
@@ -130,7 +131,7 @@ export function RangeErrorMessage() {
 export function RecordRangeError({
   heightClass,
   card,
-  banner = false,
+  banner,
   posInSet,
   setSize,
   index,
@@ -139,8 +140,8 @@ export function RecordRangeError({
   /** The list row's height, matching its placeholders. */
   heightClass?: string
   card: boolean
-  /** A card's banner above the message, matching its placeholder. */
-  banner?: boolean
+  /** The card's image part, whose banner above the message matches its placeholder. */
+  banner?: RecordPart
   /** One-based place in the whole list, and the list's length or -1 while unknown. */
   posInSet: number
   setSize: number
@@ -171,13 +172,13 @@ export function RecordRangeError({
           {banner && (
             <span
               data-slot='record-table-placeholder-media'
-              className='aspect-video'
+              className={bannerOf(banner)?.className}
             />
           )}
           <div
             className={cn(
               'flex items-center gap-2 p-4',
-              cardSize(banner).heightClass
+              cardSize(banner !== undefined).heightClass
             )}
           >
             <RangeErrorMessage />

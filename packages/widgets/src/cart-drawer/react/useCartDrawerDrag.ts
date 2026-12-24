@@ -79,7 +79,7 @@ export function useCartDrawerDrag(
 
   // Only measure while fully closed: morphing sizes would inflate closedHeight.
   const isClosedEnoughToMeasure = useCallback(
-    () => dragProgress.get() < MEASURE_PROGRESS_MAX,
+    () => dragProgress.get() <= MEASURE_PROGRESS_MAX,
     [dragProgress]
   )
 

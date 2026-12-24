@@ -12,6 +12,7 @@ import { RecordImage } from './RecordImage'
 import { RecordPartValue } from './RecordPartValue'
 import { RecordsRowActions } from './RecordsRowActions'
 import { RecordsSelectModeCheckbox } from './RecordsRowCheckbox'
+import { useRowNames } from './lookups'
 import type { RecordCardParts, RecordPart } from './types'
 
 /** The text that names a record, from its title part, else its id. */
@@ -23,6 +24,16 @@ export function recordTitle(
 ) {
   const text = title ? formatRecordValue(row, title.field, { timeZone }) : null
   return text?.trim() ? text : id
+}
+
+/** `recordTitle`, by its looked-up name once that loads. */
+export function useRecordTitle(
+  row: object,
+  id: string,
+  title?: RecordPart,
+  timeZone?: string
+) {
+  return useRowNames(title?.field, row) ?? recordTitle(row, id, title, timeZone)
 }
 
 export type RecordCardProps = {
@@ -69,7 +80,7 @@ export const RecordCard = memo(function RecordCard({
   className
 }: RecordCardProps) {
   const href = selecting ? undefined : linkHref
-  const name = recordTitle(row, id, parts.title, timeZone)
+  const name = useRecordTitle(row, id, parts.title, timeZone)
   const value = (part: RecordPart | undefined) =>
     part && <RecordPartValue part={part} row={row} timeZone={timeZone} />
   const banner = parts.image
