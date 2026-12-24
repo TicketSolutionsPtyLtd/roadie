@@ -83,7 +83,15 @@ const chip = (label: string) =>
   [...document.querySelectorAll<HTMLElement>('[data-slot=combobox-chip]')].find(
     (element) => element.textContent?.includes(label)
   )!
-const option = (name: string | RegExp) => screen.findByRole('option', { name })
+/** Finds an option by name, with or without a count after it. */
+const option = (name: string | RegExp) =>
+  screen.findByRole('option', {
+    name:
+      typeof name === 'string'
+        ? (accessible) =>
+            accessible === name || accessible.replace(/ [\d,]+$/, '') === name
+        : name
+  })
 const ticked = () =>
   screen
     .queryAllByRole('option', { selected: true })
@@ -523,6 +531,17 @@ describe('Records.Search', () => {
     expect(chipLabels()).toEqual(['City is Melbourne'])
     expect(input()).toHaveValue('')
     expect(lastView()?.query.search ?? '').toBe('')
+  })
+
+  it('shows the scope as applied by an operator its field leaves out for people', () => {
+    setup({
+      fields: fields.map((each) =>
+        each.key === 'city' ? { ...each, operators: ['is'] } : each
+      ),
+      scope: [{ field: 'city', operator: 'is-not', values: ['Melbourne'] }]
+    })
+    expect(chipLabels()).toEqual(['City is not Melbourne'])
+    expect(chip('City is not Melbourne')).not.toHaveTextContent('Not applied')
   })
 
   it('adds nothing for a filter the scope applies', async () => {
@@ -1071,6 +1090,21 @@ describe('Records.Search', () => {
         expect(chipLabels()).toEqual([chipLabel])
       }
     )
+
+    it('keeps is not empty as you type on a field with no other operators', async () => {
+      const { user } = setup({
+        fields: fields.map((each) =>
+          each.key === 'city'
+            ? { ...each, operators: ['is-set', 'is-not-set'] }
+            : each
+        )
+      })
+      await user.click(input())
+      await user.click(await option('City'))
+      await user.click(screen.getByRole('button', { name: 'is not empty' }))
+      await user.keyboard('x')
+      expect(pendingChip()).toHaveTextContent('City is not empty')
+    })
 
     it('replaces a field’s values with is empty, and is empty with a value', async () => {
       const { user, lastView } = setup({

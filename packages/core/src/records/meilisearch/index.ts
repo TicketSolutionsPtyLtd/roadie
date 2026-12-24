@@ -35,6 +35,8 @@ export type MeilisearchOptions = {
   epoch?: 'seconds' | 'milliseconds'
   /** The attribute a request's `ids` match, the index's primary key. @default 'id' */
   idKey?: string
+  /** A field key whose chips are left out, to count that field's values against every other filter. */
+  except?: string
 }
 
 export type MeilisearchQuery = {
@@ -272,7 +274,7 @@ function knownField(byKey: Map<string, RecordField>, key: string) {
 export function toMeilisearch(
   request: RecordsRequest | RecordsPageRequest | RecordsRangeRequest,
   fields: readonly RecordField[],
-  { epoch = 'seconds', idKey = 'id' }: MeilisearchOptions = {}
+  { epoch = 'seconds', idKey = 'id', except }: MeilisearchOptions = {}
 ): MeilisearchQuery {
   if (request.version !== RECORDS_REQUEST_VERSION) {
     throw new RangeError(
@@ -281,13 +283,16 @@ export function toMeilisearch(
   }
   const { query } = request
   const byKey = fieldIndex(fields)
+  if (except !== undefined) knownField(byKey, except)
   return {
     q: query.search.trim(),
     filter: [
       ...(request.ids ? [`${attribute(idKey)} IN ${list(request.ids)}`] : []),
-      ...query.filters.map((filter) =>
-        filterExpression(filter, knownField(byKey, filter.field), epoch)
-      )
+      ...query.filters
+        .filter(({ field }) => field !== except)
+        .map((filter) =>
+          filterExpression(filter, knownField(byKey, filter.field), epoch)
+        )
     ],
     sort: query.sort.map(({ field, direction }) => {
       knownField(byKey, field)

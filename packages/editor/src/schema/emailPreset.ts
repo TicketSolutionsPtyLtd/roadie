@@ -22,7 +22,7 @@ import { showWhenRule } from './showWhen'
 
 // Text blocks stay in StarterKit's `block` group, so a list item, which holds
 // `paragraph block*`, never holds a layout or an email block.
-const EMAIL_BLOCK = 'emailBlock'
+export const EMAIL_BLOCK = 'emailBlock'
 const LAYOUT = 'layout'
 
 const layoutNode = (name: string, group: string | undefined, content: string) =>

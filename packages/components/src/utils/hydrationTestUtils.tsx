@@ -4,7 +4,7 @@ import { type Root, hydrateRoot } from 'react-dom/client'
 
 type Shot = Map<
   Element,
-  { label: string; box: DOMRect; parent: Element | null }
+  { label: string; box: DOMRect; parent: Element | null; hidden: boolean }
 >
 
 /** What a fixture that shifts today may shift at one width, and its ticket. */
@@ -96,7 +96,8 @@ function measure(host: HTMLElement): Shot {
     shot.set(element, {
       label: nth === 0 ? slot : `${slot}#${nth}`,
       box: new DOMRect(x - origin.x, y - origin.y, width, height),
-      parent: element.parentElement
+      parent: element.parentElement,
+      hidden: getComputedStyle(element).visibility === 'hidden'
     })
   }
   return shot
@@ -119,12 +120,14 @@ function shifts(server: Shot, hydrated: Shot, allowance?: Allowance) {
     [...hydrated.values()].some(
       ({ box, parent }) => parent === from && sameBox(box, gone)
     )
-  for (const [element, { label, box, parent }] of server) {
+  for (const [element, { label, box, parent, hidden }] of server) {
     const counts = (rect: DOMRect) => element === host || hasBox(rect)
     if (!counts(box)) continue
     const now = hydrated.get(element)?.box
     if (!now || !counts(now)) {
-      if (!replaced(box, parent)) removed.push(`${label} was removed`)
+      // Nobody saw a hidden slot go, and what it held room for is checked.
+      if (!hidden && !replaced(box, parent))
+        removed.push(`${label} was removed`)
       continue
     }
     for (const [verb, by] of [
@@ -156,10 +159,10 @@ function Hydrated(props: { children: ReactNode; onHydrated: () => void }) {
 
 /**
  * Hydrates `ui` over its server `html` and resolves each slot with a box that
- * moved or resized by 1px or more, or was removed with no sibling left in
- * exactly its box, and each error React
- * reported. With an `allowance`, resolves only what goes past it, or a line
- * asking to lower it once the shift falls well under it.
+ * moved or resized by 1px or more, or was seen and removed with no sibling
+ * left in exactly its box, and each error React reported. With an `allowance`,
+ * resolves only what goes past it, or a line asking to lower it once the shift
+ * falls well under it.
  */
 export async function hydrationShift(
   html: string,

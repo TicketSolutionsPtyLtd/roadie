@@ -9,16 +9,23 @@ export const LIVE_LANGUAGE = /^(?:tsx|jsx)-live/
 
 const ID = /^[a-z0-9][a-z0-9-]*$/
 const OPTION_KEYS = new Set(['id', 'layout', 'gap', 'width'])
+const FLAGS = new Set(['eager', 'bleed', 'framed'])
+const KNOWN_WORDS = new Intl.ListFormat('en').format([
+  ...[...OPTION_KEYS].map((key) => `${key}=`),
+  ...FLAGS
+])
 // A longer column-0 comment is likely an explanation that became a caption.
 const MAX_CAPTION_WORDS = 4
 
 export function parseExampleMeta(meta) {
   const words = (meta ?? '').split(/\s+/).filter(Boolean)
   for (const word of words) {
-    const key = word.split('=')[0]
-    if (word.includes('=') && !OPTION_KEYS.has(key)) {
+    const known = word.includes('=')
+      ? OPTION_KEYS.has(word.split('=')[0])
+      : FLAGS.has(word)
+    if (!known) {
       throw new Error(
-        `Unknown live example option "${word}". Options are ${[...OPTION_KEYS].map((option) => `${option}=`).join(', ')}, eager, bleed, and framed.`
+        `Unknown live example option "${word}". Options are ${KNOWN_WORDS}.`
       )
     }
   }

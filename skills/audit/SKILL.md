@@ -380,6 +380,16 @@ Kept on `IconButton` as a deprecated alias. New code uses `'xs' | 'sm' | 'md' | 
 
 **Fix:** `size='icon-sm'` → `size='sm'`, `size='icon-md'` → `size='md'`, and so on.
 
+#### E9. Deprecated `orientation` on Separator / Sortable / Toolbar [Warning]
+
+```
+<(Separator|Sortable|Toolbar)(\.Root)?\s[^>]*?\borientation=
+```
+
+Deprecated and removed in v3.0.0. Leave `orientation` on `ScrollArea.Scrollbar` and `StackedBars`, where it's current.
+
+**Fix:** `<Separator orientation='vertical' />` → `<Separator direction='vertical' />`
+
 ---
 
 ### Group F: Interactions

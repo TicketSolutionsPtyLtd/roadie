@@ -4,7 +4,7 @@ export type DateTimeParts = { date: string | null; time: string | null }
 
 const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}$/
 const WALL_CLOCK = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/
-const WITH_OFFSET = /(?:Z|[+-]\d{2}:\d{2})$/
+export const WITH_OFFSET = /(?:Z|[+-]\d{2}:\d{2})$/
 
 function wallClockIn(epoch: number, timeZone: string): DateTimeParts | null {
   const machine = formatMachine(new Date(epoch), {

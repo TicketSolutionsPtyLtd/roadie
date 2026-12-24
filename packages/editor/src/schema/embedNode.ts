@@ -1,4 +1,5 @@
 import { Node } from '@tiptap/core'
+import type { ResolvedPos } from '@tiptap/pm/model'
 
 import type { EmbedValue } from './embed'
 import { type EmbedAttrs, isTextRecord } from './embedAttrs'
@@ -19,6 +20,13 @@ function readParams(element: HTMLElement) {
   } catch {
     return null
   }
+}
+
+function inTable($from: ResolvedPos) {
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if ($from.node(depth).type.spec.tableRole) return true
+  }
+  return false
 }
 
 export const Embed = Node.create({
@@ -60,7 +68,9 @@ export const Embed = Node.create({
     return {
       setEmbed:
         ({ provider, id, params }) =>
-        ({ commands }) =>
+        ({ commands, tr }) =>
+          // A cell takes no embed, so inserting one would split the table.
+          !inTable(tr.selection.$from) &&
           commands.insertContent({
             type: this.name,
             attrs: { provider, id, params: params ?? null }

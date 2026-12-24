@@ -37,6 +37,15 @@ describe('toRecordsRequest', () => {
     })
   })
 
+  it('names the entity it asks for, and nothing without one', () => {
+    const request = (entity?: string) =>
+      toRecordsRequest(query, eventFields, { ...options, entity })
+    expect(request('events').entity).toBe('events')
+    expect(request('events').query).toEqual(request().query)
+    expect(request()).not.toHaveProperty('entity')
+    expect(request('')).not.toHaveProperty('entity')
+  })
+
   it('puts the page scope before the view filters', () => {
     const request = toRecordsRequest(query, eventFields, {
       ...options,

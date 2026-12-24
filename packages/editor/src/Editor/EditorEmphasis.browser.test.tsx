@@ -362,6 +362,40 @@ describe('Editor emphasis', () => {
     ).toBeLessThanOrEqual(1)
   })
 
+  it.each([1280, 390])(
+    'keeps an invalid page’s text and grip where a valid one’s are at %spx',
+    async (width) => {
+      await page.viewport(width, 800)
+      const places = async (invalid: boolean) => {
+        const { unmount } = render(
+          <Field invalid={invalid}>
+            <Field.Label>{LABEL}</Field.Label>
+            <Editor
+              preset='blocks'
+              emphasis='subtler'
+              defaultValue={{ ...description, preset: 'blocks' }}
+            />
+          </Field>
+        )
+        await loadedTextbox()
+        const text = screen.getByText('Doors 7pm at the Kazoo Hollow Room')
+        await userEvent.click(text)
+        const grip = await screen.findByRole('button', {
+          name: 'Block actions'
+        })
+        const at = [text, grip].map((element) =>
+          Math.round(element.getBoundingClientRect().left)
+        )
+        unmount()
+        return at
+      }
+      const valid = await places(false)
+
+      expect(valid[0]! - valid[1]!).toBeGreaterThan(0)
+      expect(await places(true)).toEqual(valid)
+    }
+  )
+
   it('dims a disabled subtler editor as a disabled field does', async () => {
     render(<Editor aria-label={LABEL} emphasis='subtler' disabled />)
     const frame = frameOf(await loadedTextbox())

@@ -20,6 +20,7 @@ import {
   groupedBodyClass,
   useRecordGroups
 } from '../Records/RecordGroupSection'
+import { bannerOf } from '../Records/RecordImage'
 import {
   RecordPlaceholder,
   RecordRangeError
@@ -130,7 +131,7 @@ export function RecordGridContent({
     state === 'loading' ? (
       <GridSkeleton parts={parts} size={records.position.pageSize} />
     ) : state ? (
-      <RecordsLayoutState key={state} kind={state} records={records} />
+      <RecordsLayoutState key={frame.stateKey} kind={state} records={records} />
     ) : groups ? (
       <GroupedGrid groups={groups} shared={shared} {...listProps} />
     ) : range ? (
@@ -385,7 +386,7 @@ function VirtualGrid({
   const columnsRef = useRef<HTMLUListElement>(null)
   const measured = useColumnCount(columnsRef)
   const columns = measured?.columns ?? 1
-  const size = gridRowSize(shared.parts.image !== undefined)
+  const size = gridRowSize(bannerOf(shared.parts.image)?.height)
   const getItemKey = useCallback(
     // With the count too, so heights measured at another width start over.
     (row: number) => `${columns}:${rows[row * columns]!.id}`,
@@ -465,7 +466,7 @@ function RangeGrid({
     range: byRow,
     row: Math.floor(row / columns),
     onRow: reportRow,
-    ...gridRowSize(shared.parts.image !== undefined)
+    ...gridRowSize(bannerOf(shared.parts.image)?.height)
   })
   useHeldHeight(bodyRef, true)
   const setRefs = useBodyRef(bodyRef, columnsRef)
@@ -519,7 +520,7 @@ function RangeGrid({
             <RecordRangeError
               key={key}
               card
-              banner={shared.parts.image !== undefined}
+              banner={shared.parts.image}
               posInSet={index + 1}
               setSize={size}
               index={measure.index}

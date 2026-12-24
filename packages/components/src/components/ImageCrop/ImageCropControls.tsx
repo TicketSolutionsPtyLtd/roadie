@@ -38,7 +38,7 @@ export function ImageCropControls({
       {children ?? (
         <>
           <ImageCropZoom />
-          <Separator orientation='vertical' className='my-1.5' />
+          <Separator direction='vertical' className='my-1.5' />
           <ImageCropRotate />
           <ImageCropStraighten />
           <ImageCropReset />

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Profiler, useState } from 'react'
 
 import { cleanup, render, screen } from '@testing-library/react'
 import {
@@ -812,5 +812,26 @@ describe('QueryField', () => {
     popup.scrollTop = popup.scrollHeight
     await expect.poll(() => popup.scrollTop).toBeGreaterThan(0)
     expect(box(toggle).top - box(popup).top).toBe(resting)
+  })
+
+  it('commits once for each key typed, with its suggestions in it', async () => {
+    let commits = 0
+    render(
+      <Profiler id='field' onRender={() => commits++}>
+        <Harness suggest={(text) => suggest(text)} />
+      </Profiler>
+    )
+    await userEvent.click(input())
+    await userEvent.keyboard('i')
+    await screen.findByRole('option', { name: 'Search for “i”' })
+    await openedPopup()
+    commits = 0
+    let text = 'i'
+    for (const key of 'gua') {
+      text += key
+      await userEvent.keyboard(key)
+      await screen.findByRole('option', { name: `Search for “${text}”` })
+    }
+    expect(commits).toBe(3)
   })
 })

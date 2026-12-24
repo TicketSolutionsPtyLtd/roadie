@@ -19,7 +19,9 @@ export const sortableItemVariants = cva(
   }
 )
 
-// Straddles the item's edge, so it sits in the seam between two items.
+// Straddles the middle of the gap after the item, so the line two neighbours
+// each draw for the same drop is in one place. `--sortable-gap` is the list's
+// gap, and the items touch without it.
 export const sortableDropIndicatorVariants = cva(
   [
     'pointer-events-none absolute z-10 rounded-full intent-accent bg-strong',
@@ -28,10 +30,10 @@ export const sortableDropIndicatorVariants = cva(
   {
     variants: {
       edge: {
-        top: 'inset-x-1 -top-px h-0.5',
-        bottom: 'inset-x-1 -bottom-px h-0.5',
-        left: 'inset-y-1 -left-px w-0.5',
-        right: 'inset-y-1 -right-px w-0.5'
+        top: 'inset-x-1 top-[calc(var(--sortable-gap,0px)/-2-1px)] h-0.5',
+        bottom: 'inset-x-1 bottom-[calc(var(--sortable-gap,0px)/-2-1px)] h-0.5',
+        left: 'inset-y-1 left-[calc(var(--sortable-gap,0px)/-2-1px)] w-0.5',
+        right: 'inset-y-1 right-[calc(var(--sortable-gap,0px)/-2-1px)] w-0.5'
       }
     }
   }

@@ -70,7 +70,7 @@ export const OnePaneWithBodyTitle = allowing(
 
 export const ListAndDetail = allowing(
   framed([pane('Events', 'list'), pane('Midnight Frequency')]),
-  { 390: track(88, 1), 1280: track(98, 1) }
+  { 390: track(88), 1280: track(98, 1) }
 )
 
 export const ListDetailAndInspector = allowing(
@@ -79,7 +79,7 @@ export const ListDetailAndInspector = allowing(
     pane('Midnight Frequency'),
     pane('Details', 'inspector')
   ]),
-  { 390: track(88, 1), 1280: track(98, 1) }
+  { 390: track(88), 1280: track(98, 1) }
 )
 
 export const FourteenDestinations = allowing(framed(pane('Discover'), 10), {

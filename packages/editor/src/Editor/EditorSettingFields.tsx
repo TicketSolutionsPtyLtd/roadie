@@ -469,7 +469,7 @@ function ListField({
           onValueChange(nextKeys.map((key) => items[keys.indexOf(key)]))
         }
       >
-        <div ref={listRef} className='grid gap-2'>
+        <div ref={listRef} className='grid gap-2 [--sortable-gap:--spacing(2)]'>
           {items.map((item, index) => {
             const key = keys[index]!
             const title = itemTitle(setting, items, index)
