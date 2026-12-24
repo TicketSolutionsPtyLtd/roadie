@@ -227,7 +227,7 @@ export function ImageCropStage({
 
   const unsettle = () => {
     clearTimeout(settling.current)
-    stageRef.current?.removeAttribute('data-settling')
+    delete stageRef.current?.dataset.settling
   }
   // Springs the next transform painted, set with it so the change animates.
   const settle = () => {

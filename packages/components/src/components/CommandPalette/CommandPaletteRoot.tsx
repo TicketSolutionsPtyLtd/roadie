@@ -272,17 +272,17 @@ export function CommandPaletteRoot<Item>({
     reportQuery(query)
   }, [query])
 
-  function setOpen(next: boolean, details: CommandPaletteOpenChangeDetails) {
-    setOpenState(next)
-    onOpenChange?.(next, { reason: details.reason })
-  }
-
   function handleOpenChange(
     next: boolean,
     details: CommandPaletteOpenChangeDetails
   ) {
     if (!next && details.reason === 'escape-key' && onPage) pagesContext.pop()
     else setOpen(next, details)
+  }
+
+  function setOpen(next: boolean, details: CommandPaletteOpenChangeDetails) {
+    setOpenState(next)
+    onOpenChange?.(next, { reason: details.reason })
   }
 
   const platform = useKeyPlatform()

@@ -71,6 +71,18 @@ export function useVirtualListRoot(virtualized: boolean | undefined) {
   useEffect(() => {
     if (virtualized) void loadRows()
   }, [virtualized])
+  function handleHighlight(details: { reason: string; index: number }) {
+    if (details.reason === 'pointer') {
+      if (details.index < 0) holdAfterClear()
+      return
+    }
+    const skip = held.current && details.reason !== 'keyboard'
+    held.current = false
+    if (!virtualized) return
+    // A close clears the highlight, so a scroll still waiting is dropped.
+    if (details.index < 0) scroll.current.waiting = null
+    else if (!skip) scrollTo(details.index)
+  }
   // Base UI highlights the selection as the list opens, which can be before
   // the windowed list has loaded or found its scroll container.
   function scrollTo(index: number) {
@@ -86,18 +98,6 @@ export function useVirtualListRoot(virtualized: boolean | undefined) {
         if (holds.current === hold) held.current = false
       })
     )
-  }
-  function handleHighlight(details: { reason: string; index: number }) {
-    if (details.reason === 'pointer') {
-      if (details.index < 0) holdAfterClear()
-      return
-    }
-    const skip = held.current && details.reason !== 'keyboard'
-    held.current = false
-    if (!virtualized) return
-    // A close clears the highlight, so a scroll still waiting is dropped.
-    if (details.index < 0) scroll.current.waiting = null
-    else if (!skip) scrollTo(details.index)
   }
   /**
    * Call on a typed query. Base UI returns a list it doesn't window to its
