@@ -18,7 +18,7 @@ function isBuilt(dir, source) {
   if (!source) return false
   const file = relative(join(packages, dir), source)
   const config = readFileSync(join(packages, dir, 'tsdown.config.ts'), 'utf8')
-  if (config.includes('entry: shippedSources()')) return isShipped(file)
+  if (config.includes('shippedSources()')) return isShipped(file)
   return config.includes(`'${file}'`) || config.includes(`'./${file}'`)
 }
 

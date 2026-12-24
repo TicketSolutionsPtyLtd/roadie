@@ -1,0 +1,28 @@
+diff --git a/lib/index.js b/lib/index.js
+index 5eb900c..972ca70 100644
+--- a/lib/index.js
++++ b/lib/index.js
+@@ -71,10 +71,11 @@ var _classCallCheck2 = _interopRequireDefault(require("@babel/runtime/helpers/cl
+ var _callSuper2 = _interopRequireDefault(require("@babel/runtime/helpers/callSuper"));
+ var _inherits2 = _interopRequireDefault(require("@babel/runtime/helpers/inherits"));
+ var _wrapNativeSuper2 = _interopRequireDefault(require("@babel/runtime/helpers/wrapNativeSuper"));
++function leftOut(name) { return () => { throw new Error("@oztix/roadie-editor leaves MJML's " + name + " out"); }; }
+ var _lodash = require("lodash");
+-var _juice = _interopRequireDefault(require("juice"));
+-var _cheerio = require("cheerio");
+-var _htmlnano = _interopRequireDefault(require("htmlnano"));
++var _juice = { default: leftOut("inline styles") };
++var _cheerio = { load: leftOut("mj-html-attributes") };
++var _htmlnano = { default: { process: leftOut("minify") } };
+ var _mjmlParserXml = _interopRequireDefault(require("mjml-parser-xml"));
+ var _mjmlValidator = _interopRequireWildcard(require("mjml-validator"));
+ var _createComponent = require("./createComponent");
+@@ -91,7 +92,7 @@ var _mjmlconfig = _interopRequireWildcard(require("./helpers/mjmlconfig"));
+ const isNode = require('detect-node');
+ const fs = require('fs');
+ const path = require('path');
+-const cssnanoLitePreset = require('cssnano-preset-lite');
++const cssnanoLitePreset = null;
+ function normalizeMinifyCssOption(minifyCss) {
+   if (minifyCss === 'lite') {
+     return {

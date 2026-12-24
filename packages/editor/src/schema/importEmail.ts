@@ -311,11 +311,13 @@ function isPageSpace(row: Element) {
 }
 
 // A rounded end of the card, as `renderEmail` writes it above and below each
-// stretch of the card: a row with corners, holding one 6px spacer.
+// stretch of the card: a row with corners, holding one spacer. It's 6px tall
+// beside a filled band, and in every email written before the card had room.
+const CARD_ENDS = ['6px', '24px']
 const isCardEnd = (row: Element) =>
-  row.hasAttribute('border-radius') && isSpacerRow(row, '6px')
+  row.hasAttribute('border-radius') && isSpacerRow(row, ...CARD_ENDS)
 
-function isSpacerRow(row: Element, height: string) {
+function isSpacerRow(row: Element, ...heights: string[]) {
   if (tagOf(row) !== 'mj-section') return false
   const blocks = elementsOf(row, 'mj-column').flatMap((column) => [
     ...column.children
@@ -323,7 +325,7 @@ function isSpacerRow(row: Element, height: string) {
   return (
     blocks.length === 1 &&
     tagOf(blocks[0]!) === 'mj-spacer' &&
-    blocks[0]!.getAttribute('height') === height
+    heights.includes(blocks[0]!.getAttribute('height') ?? '')
   )
 }
 
@@ -355,7 +357,8 @@ const rowFill = (row: Element) =>
 function holdsCard(row: Element, page: string | undefined) {
   const isCard = (element: Element) => {
     const fill = rowFill(element)
-    return fill !== undefined && fill !== page && !isSpacerRow(element, '6px')
+    const isEnd = isCardEnd(element) || isSpacerRow(element, '6px')
+    return fill !== undefined && fill !== page && !isEnd
   }
   return isCard(row) || elementsOf(row, 'mj-section').some(isCard)
 }

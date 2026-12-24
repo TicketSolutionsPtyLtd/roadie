@@ -370,19 +370,23 @@ describe('renderEmail with data blocks', () => {
     expect(body(html)).toContain('srcset="https://a.example/vdf2.webp 2x"')
   })
 
-  it('refuses a layout tag, as a block fills a column', async () => {
-    await expect(
-      renderEmail(email(card()), {
-        blocks: {
-          featuredEvent: () => ({
-            tagName: 'mj-section',
-            attributes: {},
-            children: []
+  // The build leaves out what mj-style and mj-html-attributes run, so neither
+  // may reach MJML, at any depth.
+  it.each(['mj-section', 'mj-style', 'mj-html-attributes'])(
+    'refuses %s, as a block fills a column',
+    async (tagName) => {
+      for (const output of [
+        { tagName, attributes: { inline: 'inline' }, children: [] },
+        { tagName: 'mj-social', children: [{ tagName }] }
+      ]) {
+        await expect(
+          renderEmail(email(card()), {
+            blocks: { featuredEvent: () => output }
           })
-        }
-      })
-    ).rejects.toThrow(/featuredEvent.*mj-section/)
-  })
+        ).rejects.toThrow(new RegExp(`featuredEvent.*${tagName}`))
+      }
+    }
+  )
 
   it.each([
     ['a null node', [null]],
@@ -433,6 +437,17 @@ describe('renderEmail with data blocks', () => {
     expect(body(html)).toMatch(
       /\{% if customer\.state == "QLD" %\}[\s\S]*Ochre Kite Weekender[\s\S]*\{% endif %\}/
     )
+
+    const after = await renderEmail(
+      email(card({ eventId: 'okw-2026' }), shown),
+      {
+        blocks: { featuredEvent },
+        syntax: 'liquid',
+        variables
+      }
+    )
+    expect(after.html.split('{% if')[1]).toContain('padding-top:24px')
+    expect(after.html.split('{% if')[0]).not.toContain('padding-top:24px')
   })
 })
 
@@ -625,6 +640,146 @@ describe('renderEmail with a data block’s layout', () => {
 })
 
 describe('renderEmail with a data block’s own MJML', () => {
+  it('spaces what follows from its first node, not from a rule around it', async () => {
+    const sends = async (output: EmailBlockOutput) => {
+      const { html } = await renderEmail(email(card(), card()), {
+        blocks: { featuredEvent: () => output }
+      })
+      return html.match(/padding-top:24px/g)?.length ?? 0
+    }
+    expect(
+      await sends({ tagName: 'mj-text', attributes: {}, content: 'Doors 7pm' })
+    ).toBe(1)
+    expect(
+      await sends({ tagName: 'mj-raw', content: '<tr><td>Doors</td></tr>' })
+    ).toBe(0)
+  })
+
+  it('takes no space for a block that sends only a comment or a tag', async () => {
+    const sends = async (output: EmailBlockOutput) => {
+      const { html } = await renderEmail(
+        email(
+          card(),
+          {
+            type: 'heading',
+            attrs: { level: 2 },
+            content: [{ type: 'text', text: 'Lineup' }]
+          },
+          card(),
+          { type: 'paragraph', content: [{ type: 'text', text: 'Doors 7pm' }] }
+        ),
+        { blocks: { featuredEvent: () => output } }
+      )
+      return [
+        ...html.matchAll(/padding-(?:top|bottom):[^;]*;(?=[^<]*word-break)/g)
+      ].map(([padding]) => padding)
+    }
+    expect(
+      await sends({ tagName: 'mj-raw', content: '{% assign vip = true %}' })
+    ).toEqual(['padding-bottom:0;'])
+  })
+
+  describe('a block that sends only a tag, at the card’s edge', () => {
+    const TOP = 'border-radius:6px 6px 0 0'
+    const BOTTOM = 'border-radius:0 0 6px 6px'
+    const section = (look: string | null, ...content: JSONContent[]) => ({
+      type: 'section',
+      attrs: { look },
+      content
+    })
+    const line = (text: string): JSONContent => ({
+      type: 'paragraph',
+      content: [{ type: 'text', text }]
+    })
+    // Each block sends the next of these.
+    const send = async (tags: string[], ...content: JSONContent[]) => {
+      const left = [...tags]
+      const { html } = await renderEmail(email(...content), {
+        blocks: {
+          featuredEvent: () => ({ tagName: 'mj-raw', content: left.shift()! })
+        }
+      })
+      return html
+    }
+
+    it('keeps the card’s corners outside its condition', async () => {
+      const tags = ['{% if vip %}', '{% endif %}']
+      const shown = (html: string) =>
+        html.replace(/\{% if vip %\}[\s\S]*?\{% endif %\}/, '')
+      const vip = section('tint', line('VIP'))
+      const first = shown(await send(tags, card(), vip, card(), line('All')))
+      const last = shown(await send(tags, line('All'), card(), vip, card()))
+      for (const html of [first, last]) {
+        expect(html).not.toContain('VIP')
+        expect(html).toContain(TOP)
+        expect(html).toContain(BOTTOM)
+      }
+    })
+
+    it('draws no card of its own', async () => {
+      const page = section('page', line('Logo'))
+      const alone = await send(['<!-- x -->'], page, card(), page)
+      const inSection = await send(
+        ['<!-- x -->'],
+        page,
+        section(null, card()),
+        page
+      )
+      for (const html of [alone, inSection]) expect(html).not.toContain(TOP)
+    })
+
+    it('leaves no gap for a footer that holds nothing else', async () => {
+      const gap = /padding(-top|-bottom)?:(16|24)px/
+      const tags = ['{% assign vip = true %}']
+      const footer = (held: JSONContent) => section('page', held)
+      expect(await send([], line('All'), footer(line('Bye')))).toMatch(gap)
+      expect(await send(tags, line('All'), footer(card()))).not.toMatch(gap)
+    })
+  })
+
+  it.each<[string, string, EmailBlockOutput]>([
+    [
+      'keeps 8px under',
+      'an image with no padding',
+      {
+        tagName: 'mj-image',
+        attributes: { src: 'https://example.test/show.jpg', padding: '0' }
+      }
+    ],
+    [
+      'keeps 8px under',
+      'a row of its own HTML',
+      { tagName: 'mj-raw', content: '<tr><td>Doors 7pm</td></tr>' }
+    ],
+    [
+      'keeps 8px under',
+      'a spacer',
+      { tagName: 'mj-spacer', attributes: { height: '16px' } }
+    ],
+    [
+      'leaves the space to',
+      'text with the email’s padding',
+      { tagName: 'mj-text', attributes: {}, content: 'Doors 7pm' }
+    ]
+  ])('%s a heading above %s', async (space, _, output) => {
+    const { html } = await renderEmail(
+      email(
+        {
+          type: 'heading',
+          attrs: { level: 2 },
+          content: [{ type: 'text', text: 'Lineup' }]
+        },
+        card()
+      ),
+      { blocks: { featuredEvent: () => output } }
+    )
+    const cell = html.slice(0, html.indexOf('<h2')).split('<td').at(-1)!
+    expect(cell).toContain('padding:8px 24px;')
+    expect(cell.includes('padding-bottom:0')).toBe(
+      space === 'leaves the space to'
+    )
+  })
+
   it.each([
     ['liquid', '{{ journey.event.name }}'],
     ['ae', '#EventName#']

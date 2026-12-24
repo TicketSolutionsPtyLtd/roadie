@@ -1,12 +1,17 @@
 /**
- * JSON Schemas for a stored view and a server request, generated from the
- * schemas `validateRecordView` uses, so a server in any language can check
- * or generate models from them. Draft-07, which most code generators read.
+ * JSON Schemas for a stored view, a server request, and its response, so a
+ * server in any language can check or generate models from them. The view's
+ * comes from the schema `validateRecordView` uses. Draft-07, which most code
+ * generators read.
  * Kept on its own subpath so the records model doesn't carry them.
  */
 import * as z from 'zod'
 
-import { recordViewSchema, recordsRequestSchema } from '../schema'
+import {
+  recordViewSchema,
+  recordsRequestSchema,
+  recordsResponseSchema
+} from '../schema'
 import { VERSION_2_OPERATORS } from '../versions'
 
 const options = { io: 'input', target: 'draft-07' } as const
@@ -58,5 +63,13 @@ export function recordsRequestJsonSchema() {
     ...z.toJSONSchema(recordsRequestSchema(), options),
     dependencies: pairs,
     ...version1
+  }
+}
+
+/** The JSON Schema of a `RecordsResponse`. */
+export function recordsResponseJsonSchema() {
+  return {
+    title: 'RecordsResponse',
+    ...z.toJSONSchema(recordsResponseSchema(), options)
   }
 }

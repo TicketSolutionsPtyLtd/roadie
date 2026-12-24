@@ -2,8 +2,13 @@ import Ajv from 'ajv'
 import { describe, expect, it } from 'vitest'
 
 import { toRecordsRequest } from '../request'
+import type { RecordsResponse } from '../response'
 import { eventFields } from '../testFields'
-import { recordViewJsonSchema, recordsRequestJsonSchema } from './index'
+import {
+  recordViewJsonSchema,
+  recordsRequestJsonSchema,
+  recordsResponseJsonSchema
+} from './index'
 
 // A draft-07 validator, as a server would run, so the tests check what the
 // schema itself accepts.
@@ -150,5 +155,42 @@ describe('recordsRequestJsonSchema', () => {
     expect(
       accepts(recordsRequestJsonSchema(), JSON.parse(JSON.stringify(value)))
     ).toBe(false)
+  })
+})
+
+describe('recordsResponseJsonSchema', () => {
+  const response: RecordsResponse<{ id: string }> = {
+    rows: [{ id: 'ev-1' }],
+    rowCount: 10_000,
+    rowCountExact: false,
+    totals: { label: 'Totals', values: { sold: 412, gross: null } },
+    facets: { city: [{ value: 'perth', label: 'Perth', count: 2 }] }
+  }
+
+  it.each([
+    ['every key', response],
+    ['rows alone', { rows: [] }],
+    ['a key a later release adds', { ...response, highlight: {} }]
+  ])('accepts %s', (_, value) => {
+    expect(accepts(recordsResponseJsonSchema(), value)).toBe(true)
+  })
+
+  it.each([
+    ['no rows', { rowCount: 3 }],
+    ['a row that is not an object', { rows: ['ev-1'] }],
+    ['null for a count it does not know', { rows: [], rowCount: null }],
+    ['null for an exact count', { rows: [], rowCountExact: null }],
+    ['null for no totals', { rows: [], totals: null }],
+    ['a count below 0', { rows: [], rowCount: -1 }],
+    ['part of a record as its count', { rows: [], rowCount: 1.5 }],
+    ['totals to add up in the browser', { rows: [], totals: 'sum' }],
+    ['null for no facets', { rows: [], facets: null }],
+    ['a facet with no value', { rows: [], facets: { city: [{ count: 2 }] } }],
+    [
+      'null for a facet it does not count',
+      { rows: [], facets: { city: [{ value: 'perth', count: null }] } }
+    ]
+  ])('rejects %s', (_, value) => {
+    expect(accepts(recordsResponseJsonSchema(), value)).toBe(false)
   })
 })

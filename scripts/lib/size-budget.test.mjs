@@ -100,7 +100,7 @@ describe('bundle', () => {
       `import { useState } from 'react'`,
       `import { jsx } from 'react/jsx-runtime'`,
       // Nothing here resolves these, so bundling fails unless they are left out.
-      `import 'react-dom'\nimport 'vue'\nimport 'mjml'\nimport 'node:fs'`,
+      `import 'react-dom'\nimport 'vue'\nimport 'node:fs'`,
       `import { dep } from 'dep'`,
       `import { shared } from './shared.js'`,
       `export const own = ['OWN_CODE', dep, shared, useState, jsx]`,
@@ -140,13 +140,13 @@ describe('bundle', () => {
     await assert.rejects(bundle(barrel, 'full', ['three']), /three/)
   })
 
-  // mjml-gone shares only a prefix with mjml, which the bundle leaves out.
-  write('dist/broken.js', `import 'mjml-gone'\nimport('lazy-gone')\n`)
+  // react-gone shares only a prefix with react, which the bundle leaves out.
+  write('dist/broken.js', `import 'react-gone'\nimport('lazy-gone')\n`)
   const broken = join(root, 'dist/broken.js')
 
   for (const metric of ['full', 'initial'])
     test(`${metric} fails on a dependency that is not installed`, async () => {
-      await assert.rejects(bundle(broken, metric), /mjml-gone, lazy-gone/)
+      await assert.rejects(bundle(broken, metric), /react-gone, lazy-gone/)
     })
 })
 

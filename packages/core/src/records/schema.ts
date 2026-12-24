@@ -218,3 +218,54 @@ export function recordsRequestSchema() {
   requestSchema ??= buildRequestSchema()
   return requestSchema
 }
+
+let responseSchema: ReturnType<typeof buildResponseSchema> | undefined
+
+// Loose, so a key a later release adds passes a check made with this one.
+function buildResponseSchema() {
+  return z.looseObject({
+    rows: z
+      .array(z.looseObject({}))
+      .describe("The page's or range's records, in order"),
+    rowCount: z
+      .int()
+      .min(0)
+      .max(Number.MAX_SAFE_INTEGER)
+      .optional()
+      .describe('Every match, not just these rows. Paged lists need it'),
+    rowCountExact: z
+      .boolean()
+      .optional()
+      .describe('False when the server stopped counting at rowCount'),
+    totals: z
+      .strictObject({
+        label: z.string().min(1).optional(),
+        values: z
+          .record(
+            z.string(),
+            z.union([z.string(), z.number(), z.null(), z.array(z.number())])
+          )
+          .optional()
+      })
+      .optional()
+      .describe('Totals over every match, by field key'),
+    facets: z
+      .record(
+        z.string(),
+        z.array(
+          z.looseObject({
+            value: z.string(),
+            label: z.string().optional(),
+            count: z.int().min(0).max(Number.MAX_SAFE_INTEGER).optional()
+          })
+        )
+      )
+      .optional()
+      .describe("Each asked field's values and their counts, by field key")
+  })
+}
+
+export function recordsResponseSchema() {
+  responseSchema ??= buildResponseSchema()
+  return responseSchema
+}
