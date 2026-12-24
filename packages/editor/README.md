@@ -165,23 +165,29 @@ const { html, text } = await renderEmail({ kind: 'design', value }, { theme })
 
 It reads the value into the email preset, builds MJML's JSON tree from it in
 `src/email/mjmlTree.ts`, and renders that with MJML on the server, then
-writes the plain text from the HTML. Text goes into the tree already escaped,
-since MJML writes its content and attributes as given. Each variable goes in
-as a private-use placeholder, written as its token or value once MJML is done
-(`src/email/mergeTags.ts`), so a token is never escaped and a value always is.
+writes the plain text from the HTML (`src/email/plainText.ts`). Text goes into
+the tree already escaped, since MJML writes its content and attributes as
+given. Each variable goes in as a private-use placeholder, written as its token
+or value once MJML is done (`src/email/mergeTags.ts`), so a token is never
+escaped and a value always is.
 A block's `showWhen` rule goes in as placeholders in `mj-raw` siblings around
 it (`src/email/conditions.ts`), written as a Liquid `if` and `endif`. MJML stays behind
 `renderEmail`: nothing exported names it, so the renderer can change without
 a migration.
 
-MJML and html-to-text are dev dependencies, bundled into
+MJML and htmlparser2 are dev dependencies, bundled into
 `dist/email/vendor.js` (`src/email/vendor.ts`), so apps don't install their
 older parsers. An app's audit can't see inside that file. Ours can, as the
 lockfile holds every version in it, and the build fails on one it doesn't. A
 fix to a bundled package reaches apps only in an editor release, so clear its
 advisory with a changeset. `patches/mjml-core@<version>.patch` leaves out
-MJML's inline styles, `mj-html-attributes`, and minifying: redo it on each MJML
-update.
+MJML's inline styles, `mj-html-attributes`, minifying, formatting, and XML
+reader, and builds its colour and unit checks once: redo it on each MJML
+update. The build also bundles only the lodash functions MJML uses, and fails
+on one that isn't listed or on a package it can't hold
+(`scripts/bundle-vendor.mjs`).
+
+`src/email/limits.ts` sets the size and depth `renderEmail` refuses past.
 
 An email kept as HTML (`{ kind: 'html', html }`) skips all of that: its HTML
 goes out byte for byte, and only the plain text is written. `EmailHtmlField`

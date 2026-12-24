@@ -188,16 +188,17 @@ overrides:
   css-what@<8.1.0: ^8.1.0
   minimatch@>=9 <11.0.8: ^11.0.10
   svgo>css-select: ^7.0.0
-  html-to-text>htmlparser2: ^12.0.0
-  mjml-parser-xml>htmlparser2: ^12.0.0
+  mjml>mjml-cli: '-'
   mjml-core>cheerio: '-'
+  mjml-core>js-beautify: '-'
+  mjml-core>mjml-parser-xml: '-'
   mjml-core>juice: '-'
   mjml-core>htmlnano: '-'
   mjml-core>cssnano: '-'
   mjml-core>cssnano-preset-lite: '-'
 
 patchedDependencies:
-  mjml-core@5.4.1: 784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868
+  mjml-core@5.4.1: e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7
 
 importers:
 
@@ -884,9 +885,6 @@ importers:
       '@testing-library/react':
         specifier: 16.3.3
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/html-to-text':
-        specifier: 9.0.4
-        version: 9.0.4
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
@@ -905,9 +903,9 @@ importers:
       babel-plugin-react-compiler:
         specifier: 1.0.0
         version: 1.0.0
-      html-to-text:
-        specifier: 10.0.1
-        version: 10.0.1
+      htmlparser2:
+        specifier: 12.0.0
+        version: 12.0.0
       mjml:
         specifier: 5.4.1
         version: 5.4.1
@@ -2736,11 +2734,6 @@ packages:
   '@rtsao/scc@1.1.0':
     resolution: {integrity: sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g==}
 
-  '@selderee/plugin-htmlparser2@0.12.0':
-    resolution: {integrity: sha512-oELmoyA6ML9jDRMV3kgcMQFKxUfBU0yFVn6yTctVaLT5ygXnxH52I3TZEgV9EhXJC68/uFvE5Daj1/25c0Xa/A==}
-    peerDependencies:
-      selderee: ~0.12.0
-
   '@sindresorhus/is@4.6.0':
     resolution: {integrity: sha512-t09vSN3MdfsyCHoFcTRCH/iUtG7OJ0CsjzB8cjAmKc/va/kIgeDI/TxsigdncE/4be734m0cvIYwNaV4i2XqAw==}
     engines: {node: '>=10'}
@@ -3240,9 +3233,6 @@ packages:
 
   '@types/hast@3.0.4':
     resolution: {integrity: sha512-WPs+bbQw5aCj+x6laNGWLH3wviHtoCv/P3+otBhbOhJgG8qtpdAMlTCxLtsTWA7LH1Oh/bFCHsBn0TPS5m30EQ==}
-
-  '@types/html-to-text@9.0.4':
-    resolution: {integrity: sha512-pUY3cKH/Nm2yYrEmDlPR1mR7yszjGx4DrwPjQ702C4/D5CwHuZTgZdIdwPkRbcuhs7BAh2L5rg3CL5cbRiGTCQ==}
 
   '@types/is-empty@1.2.3':
     resolution: {integrity: sha512-4J1l5d79hoIvsrKh5VUKVRA1aIdsOb10Hu5j3J2VfP/msDnfTdGPmNp2E1Wg+vs97Bktzo+MZePFFXSGoykYJw==}
@@ -4333,10 +4323,6 @@ packages:
     resolution: {integrity: sha512-7VT13fmjotKpGipCW9JEQAusEPE+Ei8nl6/g4FBAmIm0GOOLMua9NDDo/DWp0ZAxCr3cPq5ZpBqmPAQgDda2Pw==}
     engines: {node: '>= 8.10.0'}
 
-  chokidar@4.0.3:
-    resolution: {integrity: sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==}
-    engines: {node: '>= 14.16.0'}
-
   ci-info@4.3.1:
     resolution: {integrity: sha512-Wdy2Igu8OcBpI2pZePZ5oWjPC38tmDVx5WKUXKwlLYkA0ozo85sLsLvkBbBn/sZaSCMFOGZJ14fvW9t5/d7kdA==}
     engines: {node: '>=8'}
@@ -4364,10 +4350,6 @@ packages:
 
   cliui@7.0.4:
     resolution: {integrity: sha512-OcRE68cOsVMXp1Yvonl/fzkQOyjLSu/8bhPDfQt0e0/Eb283TKP20Fs2MqoPsr9SwA595rRCA+QMzYc9nBP+JQ==}
-
-  cliui@8.0.1:
-    resolution: {integrity: sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==}
-    engines: {node: '>=12'}
 
   clone-deep@4.0.1:
     resolution: {integrity: sha512-neHB9xuzh/wk0dIHweyAXv2aPGZIVk3pLMe+/RNzINf17fe0OG96QroktYAUm7SM1PBnzTabaLboqqxDyMU+SQ==}
@@ -4622,10 +4604,6 @@ packages:
   deep-is@0.1.4:
     resolution: {integrity: sha512-oIPzksmTg4/MriiaYGO+okXDT7ztn/w3Eptv/+gSIdMdKsJo0u4CfYNFJPy+4SKMuCqGw2wxnA+URMg3t8a/bQ==}
 
-  deepmerge-ts@8.0.2:
-    resolution: {integrity: sha512-uqbvqLUMrc6p0MO+WBRtTxY55hmyh94WRwI5a++PZe54X+bfVh59FSN7uWCBCW1CCVjzjnrwzfI8zidE2obMMw==}
-    engines: {node: '>=16.9.0'}
-
   define-data-property@1.1.4:
     resolution: {integrity: sha512-rBMvIzlpA8v6E+SJZoo++HAYqsLrkg7MSfIinMPFhmkorw7X+dOXVJQs+QT69zGkzMyfDnIMN2Wid1+NbL3T+A==}
     engines: {node: '>= 0.4'}
@@ -4667,23 +4645,13 @@ packages:
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
 
-  dom-serializer@2.0.0:
-    resolution: {integrity: sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg==}
-
   dom-serializer@3.2.0:
     resolution: {integrity: sha512-qSwy2wBIDAEcElArdIvo2TIarfWJuyKrtmNFPQ43l3ADeEdvXxTcmjFKb+Xw+1ryolATMQLCsecVnypTnFeHKg==}
     engines: {node: '>=20.19.0'}
 
-  domelementtype@2.3.0:
-    resolution: {integrity: sha512-OLETBj6w0OsagBwdXnPdN0cnMfF9opN69co+7ZrbfPGrdpPVNBUj02spi6B1N7wChLQiPn4CSH/zJvXw56gmHw==}
-
   domelementtype@3.0.0:
     resolution: {integrity: sha512-umCQid3jKbDmVjx8jGaW7uUykm4DEUeyV21hPxNMo2nV955DhUThwqyOIDtreepP31hl84X7G5U9ZfsWvIB3Pg==}
     engines: {node: '>=20.19.0'}
-
-  domhandler@5.0.3:
-    resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
-    engines: {node: '>= 4'}
 
   domhandler@6.0.1:
     resolution: {integrity: sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg==}
@@ -4748,10 +4716,6 @@ packages:
   enhanced-resolve@5.24.5:
     resolution: {integrity: sha512-L1l8TNvomm6UVW5B253AGxQagSQr+vGwhMlrrfRS2qmhx46AMpMVJKQYLvWYbysTMY8VoicOvzHzoHMbyzB+4A==}
     engines: {node: '>=10.13.0'}
-
-  entities@4.5.0:
-    resolution: {integrity: sha512-V0hjH4dGPh9Ao5p0MoRY6BVqtwCjhz6vI5LT8AJ55H+4g9/4vbHx1I54fS0XuclLhDHArPQCiMjDxjaL8fPxhw==}
-    engines: {node: '>=0.12'}
 
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
@@ -5293,10 +5257,6 @@ packages:
     resolution: {integrity: sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w==}
     engines: {node: ^22.13.0 || >=24.0.0}
 
-  html-to-text@10.0.1:
-    resolution: {integrity: sha512-GiVhRI1BatGARSCmlXWNCjDT0cWrwBWoeduLoV0WSKAgaV/wa+hUWy5LiQLUs4UwiUrE52ZCMfBGiKD87TDPrg==}
-    engines: {node: '>=20.19.0'}
-
   htmlparser2@12.0.0:
     resolution: {integrity: sha512-Tz7u1i95/g2x2jz81+x0FBVhBhY5aRTvD3tXXdFaljuNdzDLJ8UGNRrTcj2cgQvAg3iW/h77Fz15nLW0L0CrZw==}
     engines: {node: '>=20.19.0'}
@@ -5632,9 +5592,6 @@ packages:
 
   launch-editor@2.14.2:
     resolution: {integrity: sha512-NHJEb30MGBCkmZXLZwz25t37QR4aY03ZzPYUJXOJaOa92uWwExI9SBQUuIznBYc1xkD7cJNGX7oc3Nl3sq2kQQ==}
-
-  leac@0.7.0:
-    resolution: {integrity: sha512-qMrZeyEekgdRQ9o6a4NAB2EQZrv827GJdn1vnapwSJ90hWRB4TzUSunvacPkxQ2TnNqHNI1/zSt0hlo0crG8Jw==}
 
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
@@ -6006,10 +5963,6 @@ packages:
   mjml-carousel@5.4.1:
     resolution: {integrity: sha512-3kHTNU7uZUNWPgAwHWSFtlGk/S2Z8751tWF+c+H+9RieLHuNXud6dyF1MMRnEgE6nIukO0By+KN8pFyJnMr+iQ==}
 
-  mjml-cli@5.4.1:
-    resolution: {integrity: sha512-rLb+b44VSWEoxl5I0jXOx673Q0Zz2vZE+8Ya7njuV2RPgxBaRClUDgU6yhIzAuLItUz7jIOKZKm/8tHYlk6OXA==}
-    hasBin: true
-
   mjml-column@5.4.1:
     resolution: {integrity: sha512-6d/tIjWg5P0JIRhO/jpaCxNdjOErS8N0BEvdRlBg7P+qif4jBKsMyB8BIomsTYJlftMX9y0B11bLf0sk5h05Ew==}
 
@@ -6054,9 +6007,6 @@ packages:
 
   mjml-navbar@5.4.1:
     resolution: {integrity: sha512-cGVYt3gxBGkHPL7dcSU7pSWhUZeG/ExJ9gxrtwmds076FxerMfPawSMA6FlCKiAD4glLb5Eotg7+ql+Tme+mOg==}
-
-  mjml-parser-xml@5.4.1:
-    resolution: {integrity: sha512-2Jxs7hxHO5coSDoWNmEfvHlTilTii0jsbzFkRK8mxCvpdLmXdVN1TDWN372ax67HloIZkwHyKJsbQNRZFQwL4Q==}
 
   mjml-preset-core@5.4.1:
     resolution: {integrity: sha512-xFyTol21FRycPFkGDLnnf5knwyHcAWufT4AwKUrIiGDJFpTS1guEvm9euSWIRLj3mA2gXkc4p/XVImcmYIAfnQ==}
@@ -6348,9 +6298,6 @@ packages:
   parse5@8.1.1:
     resolution: {integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==}
 
-  parseley@0.13.1:
-    resolution: {integrity: sha512-uNBJZzmb60l6p6VWLTmevizNAGnE0xoSf1n0B4q3ntegDNzcS68NRCcBDZTcyXHxt2XhBChsCuqj4M+nChvE/A==}
-
   path-browserify@1.0.1:
     resolution: {integrity: sha512-b7uo2UCUOYZcnF/3ID0lulOJi/bafxa1xPe7ZPsammBSpjSWQkjNxlt635YGS2MiR9GjvuXCtz2emr3jbsz98g==}
 
@@ -6378,9 +6325,6 @@ packages:
 
   pathkit-wasm@1.0.0:
     resolution: {integrity: sha512-oREIcGpwnBBto6PfB3C20aIw9jBPLcSNVF1AlL5tGlXsoL2zqWVuD0mi8WMJQHHNemm6aR1hHH2lz+TO551Fgw==}
-
-  peberminta@0.10.0:
-    resolution: {integrity: sha512-80B2AsU+I4Qdb0ZAPSfe9UwvGzwkM37IKIFEvdS3D/3Ndgv2bsuJ0bfG1+iEYO+l7Gfd4EUJmuRyq7efLgRMzQ==}
 
   perfect-freehand@1.2.3:
     resolution: {integrity: sha512-bHZSfqDHGNlPpgH2yxXgPHlQSPpEbo+qg7li0M78J9vNAi2yjwLeA4x79BEQhX44lEWpCLSFCeRZwpw0niiXPA==}
@@ -6566,10 +6510,6 @@ packages:
     resolution: {integrity: sha512-hOS089on8RduqdbhvQ5Z37A0ESjsqz6qnRcffsMU3495FuTdqSm+7bhJ29JvIOsBDEEnan5DPu9t3To9VRlMzA==}
     engines: {node: '>=8.10.0'}
 
-  readdirp@4.1.2:
-    resolution: {integrity: sha512-GDhwkLfywWL2s6vEjyhri+eXmfH6j1L7JE27WhqLeYzoh/A3DBaYGEj2H/HFZCn/kMfim73FXxEJTw06WtxQwg==}
-    engines: {node: '>= 14.18.0'}
-
   recast@0.23.21:
     resolution: {integrity: sha512-mFAyJq9vUbSTARLZUvAEf1z3YxlvAwswbmxMx2mPA/MSm4KmpwvwvhsH/NIrZhyOuwD60Lzyw2qh83uCbgTPYw==}
     engines: {node: '>= 4'}
@@ -6714,9 +6654,6 @@ packages:
 
   scheduler@0.28.0:
     resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
-
-  selderee@0.12.0:
-    resolution: {integrity: sha512-b1YMh3+DHZp59DLna3qVwQ5iOla/nrI6mLBNW02XxU77M3046Df6VLkoaJyFz20VsGIG5kkp+FK0kg4K4HnUFw==}
 
   semver@5.7.3:
     resolution: {integrity: sha512-kM18BPOqTi0+TB68703/GJRpAML5Me+IDQsR1J26YB3EFKKNEyHIVZuWDX7+WKQB3tHwDwgk24BfhdpWUbytvQ==}
@@ -7498,20 +7435,12 @@ packages:
     resolution: {integrity: sha512-y11nGElTIV+CT3Zv9t7VKl+Q3hTQoT9a1Qzezhhl6Rp21gJ/IVTW7Z3y9EWXhuUBC2Shnf+DX0antecpAwSP8w==}
     engines: {node: '>=10'}
 
-  yargs-parser@21.1.1:
-    resolution: {integrity: sha512-tVpsJW7DdjecAiFpbIB1e3qxIQsE6NoPc5/eTdrbbIC4h0LVsWhnoa3g+m2HclBIujHzsxZ4VJVA+GUuc2/LBw==}
-    engines: {node: '>=12'}
-
   yargs@13.3.2:
     resolution: {integrity: sha512-AX3Zw5iPruN5ie6xGRIDgqkT+ZhnRlZMLMHAs8tg7nRruy2Nb+i5o9bwghAogtM08q1dpr2LVoS8KSTMYpWXUw==}
 
   yargs@16.2.0:
     resolution: {integrity: sha512-D1mvvtDG0L5ft/jGWkLpG1+m0eQxOfaBvTNELraWj22wSVUMWxZUvYgJYcKh6jGGIkJFhH4IZPQhR4TKpc8mBw==}
     engines: {node: '>=10'}
-
-  yargs@17.7.2:
-    resolution: {integrity: sha512-7dSzzRQ++CKnNI/krKnYRV7JKKPUXMEh61soaHKg9mrWEhzFWhFnxPxGl+69cD1Ou63C13NUPCnmIcrvqCuM6w==}
-    engines: {node: '>=12'}
 
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
@@ -8986,12 +8915,6 @@ snapshots:
 
   '@rtsao/scc@1.1.0': {}
 
-  '@selderee/plugin-htmlparser2@0.12.0(selderee@0.12.0)':
-    dependencies:
-      domelementtype: 2.3.0
-      domhandler: 5.0.3
-      selderee: 0.12.0
-
   '@sindresorhus/is@4.6.0': {}
 
   '@size-limit/file@14.3.0(size-limit@14.3.0)':
@@ -9481,8 +9404,6 @@ snapshots:
   '@types/hast@3.0.4':
     dependencies:
       '@types/unist': 3.0.3
-
-  '@types/html-to-text@9.0.4': {}
 
   '@types/is-empty@1.2.3': {}
 
@@ -10884,10 +10805,6 @@ snapshots:
     optionalDependencies:
       fsevents: 2.3.3
 
-  chokidar@4.0.3:
-    dependencies:
-      readdirp: 4.1.2
-
   ci-info@4.3.1: {}
 
   cjs-module-lexer@1.4.3: {}
@@ -10920,12 +10837,6 @@ snapshots:
       wrap-ansi: 5.1.0
 
   cliui@7.0.4:
-    dependencies:
-      string-width: 4.2.3
-      strip-ansi: 6.0.1
-      wrap-ansi: 7.0.0
-
-  cliui@8.0.1:
     dependencies:
       string-width: 4.2.3
       strip-ansi: 6.0.1
@@ -11193,8 +11104,6 @@ snapshots:
 
   deep-is@0.1.4: {}
 
-  deepmerge-ts@8.0.2: {}
-
   define-data-property@1.1.4:
     dependencies:
       es-define-property: 1.0.1
@@ -11233,25 +11142,13 @@ snapshots:
 
   dom-accessibility-api@0.6.3: {}
 
-  dom-serializer@2.0.0:
-    dependencies:
-      domelementtype: 2.3.0
-      domhandler: 5.0.3
-      entities: 4.5.0
-
   dom-serializer@3.2.0:
     dependencies:
       domelementtype: 3.0.0
       domhandler: 6.0.1
       entities: 9.0.0
 
-  domelementtype@2.3.0: {}
-
   domelementtype@3.0.0: {}
-
-  domhandler@5.0.3:
-    dependencies:
-      domelementtype: 2.3.0
 
   domhandler@6.0.1:
     dependencies:
@@ -11312,8 +11209,6 @@ snapshots:
     dependencies:
       graceful-fs: 4.2.11
       tapable: 2.3.3
-
-  entities@4.5.0: {}
 
   entities@7.0.1: {}
 
@@ -12104,14 +11999,6 @@ snapshots:
     transitivePeerDependencies:
       - '@noble/hashes'
 
-  html-to-text@10.0.1:
-    dependencies:
-      '@selderee/plugin-htmlparser2': 0.12.0(selderee@0.12.0)
-      deepmerge-ts: 8.0.2
-      dom-serializer: 2.0.0
-      htmlparser2: 12.0.0
-      selderee: 0.12.0
-
   htmlparser2@12.0.0:
     dependencies:
       domelementtype: 3.0.0
@@ -12443,8 +12330,6 @@ snapshots:
     dependencies:
       picocolors: 1.1.1
       shell-quote: 1.12.0
-
-  leac@0.7.0: {}
 
   levn@0.4.1:
     dependencies:
@@ -13047,52 +12932,37 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-body@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-button@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-carousel@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
-
-  mjml-cli@5.4.1:
-    dependencies:
-      '@babel/runtime': 7.29.7
-      chokidar: 4.0.3
-      glob: 14.0.7
-      lodash: 4.18.1
-      minimatch: 11.0.10
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
-      mjml-parser-xml: 5.4.1
-      mjml-preset-core: 5.4.1
-      mjml-validator: 5.4.1
-      yargs: 17.7.2
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-column@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
-  mjml-core@5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868):
+  mjml-core@5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7):
     dependencies:
       '@babel/runtime': 7.29.7
       detect-node: 2.1.0
-      js-beautify: 2.0.3
       lodash: 4.18.1
-      mjml-parser-xml: 5.4.1
       mjml-validator: 5.4.1
       postcss: 8.5.28
 
@@ -13100,86 +12970,79 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-group@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-head-attributes@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-head-breakpoint@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-head-font@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-head-html-attributes@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-head-preview@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-head-style@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-head-title@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-head@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-hero@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-image@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-navbar@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
-
-  mjml-parser-xml@5.4.1:
-    dependencies:
-      '@babel/runtime': 7.29.7
-      detect-node: 2.1.0
-      htmlparser2: 12.0.0
-      lodash: 4.18.1
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-preset-core@5.4.1:
     dependencies:
@@ -13214,37 +13077,37 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-section@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-social@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-spacer@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-table@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-text@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
 
   mjml-validator@5.4.1:
     dependencies:
@@ -13254,14 +13117,13 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.7
       lodash: 4.18.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
       mjml-section: 5.4.1
 
   mjml@5.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
-      mjml-cli: 5.4.1
-      mjml-core: 5.4.1(patch_hash=784320a3a719e5bbbe4118572d34544b17f8a3b24cf9baf5c2ebb4c20de81868)
+      mjml-core: 5.4.1(patch_hash=e81efbadd03df4d7cd6835fa620be64421a92ec6cf58ca1be07a4f6bc58ed2c7)
       mjml-preset-core: 5.4.1
       mjml-validator: 5.4.1
 
@@ -13556,11 +13418,6 @@ snapshots:
     dependencies:
       entities: 9.0.0
 
-  parseley@0.13.1:
-    dependencies:
-      leac: 0.7.0
-      peberminta: 0.10.0
-
   path-browserify@1.0.1: {}
 
   path-exists@3.0.0: {}
@@ -13579,8 +13436,6 @@ snapshots:
   pathe@2.0.3: {}
 
   pathkit-wasm@1.0.0: {}
-
-  peberminta@0.10.0: {}
 
   perfect-freehand@1.2.3: {}
 
@@ -13779,8 +13634,6 @@ snapshots:
   readdirp@3.6.0:
     dependencies:
       picomatch: 2.3.2
-
-  readdirp@4.1.2: {}
 
   recast@0.23.21:
     dependencies:
@@ -14016,10 +13869,6 @@ snapshots:
       xmlchars: 2.2.0
 
   scheduler@0.28.0: {}
-
-  selderee@0.12.0:
-    dependencies:
-      parseley: 0.13.1
 
   semver@5.7.3: {}
 
@@ -14894,8 +14743,6 @@ snapshots:
 
   yargs-parser@20.2.9: {}
 
-  yargs-parser@21.1.1: {}
-
   yargs@13.3.2:
     dependencies:
       cliui: 5.0.0
@@ -14918,16 +14765,6 @@ snapshots:
       string-width: 4.2.3
       y18n: 5.0.8
       yargs-parser: 20.2.9
-
-  yargs@17.7.2:
-    dependencies:
-      cliui: 8.0.1
-      escalade: 3.2.0
-      get-caller-file: 2.0.5
-      require-directory: 2.1.1
-      string-width: 4.2.3
-      y18n: 5.0.8
-      yargs-parser: 21.1.1
 
   yocto-queue@0.1.0: {}
 

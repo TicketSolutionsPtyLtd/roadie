@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Fails if the bundled email renderer in dist doesn't write what the packages
 // it was built from do. The src tests run those packages, never the bundle.
-import { convert } from 'html-to-text'
+import { Parser } from 'htmlparser2'
 import mjml2html from 'mjml'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import * as vendor from '../dist/email/vendor.js'
 
@@ -79,10 +80,31 @@ const email = () =>
     }
   )
 
+// An app has none of these packages, so an import left in fails there only.
+const file = readFileSync(
+  new URL('../dist/email/vendor.js', import.meta.url),
+  'utf8'
+)
+const imports = [
+  ...file.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["'`]([^"'`]+)["'`]/g)
+].map(([, name]) => name)
+assert.deepEqual(imports, [], 'dist/email/vendor.js imports other packages')
+
 const options = { validationLevel: 'strict', fonts: {}, keepComments: false }
 const { html } = await mjml2html(email(), options)
 const bundled = await vendor.mjml2html(email(), options)
 const fix = 'dist/email/vendor.js differs from the packages it bundles'
 assert.match(html, /Get tickets/)
 assert.equal(bundled.html, html, fix)
-assert.equal(vendor.convert(html), convert(html), fix)
+
+const events = (Reader) => {
+  const seen = []
+  const reader = new Reader({
+    onopentag: (name, attributes) => seen.push([name, { ...attributes }]),
+    onclosetag: (name) => seen.push([name]),
+    ontext: (text) => seen.push(text)
+  })
+  reader.end(html)
+  return seen
+}
+assert.deepEqual(events(vendor.Parser), events(Parser), fix)
