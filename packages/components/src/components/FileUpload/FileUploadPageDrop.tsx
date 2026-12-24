@@ -16,6 +16,17 @@ import { matchesAccept } from './checkFile'
 // The fields that own the page's drops, so a second one can be warned about.
 let owners = 0
 
+/** The label's own text, without its required or optional mark. */
+function textOf(labelId: string | undefined) {
+  const node = labelId
+    ? document.getElementById(labelId)?.cloneNode(true)
+    : undefined
+  if (node instanceof Element)
+    for (const mark of node.querySelectorAll('[data-slot$=-indicator]'))
+      mark.remove()
+  return node?.textContent?.trim()
+}
+
 /**
  * Takes files dropped anywhere on the page for `FileUpload.Root`'s
  * `pageDrop`, and covers the window with what a drop would do.
@@ -23,21 +34,29 @@ let owners = 0
 export function FileUploadPageDrop({ accept }: { accept?: string }) {
   const { files, take, disabled, labelId, maxFiles } =
     useFileUploadContext('FileUpload.Root')
-  const [types, setTypes] = useState<string[] | null>(null)
+  const [drag, setDrag] = useState<{ types: string[]; label?: string } | null>(
+    null
+  )
+  // Read here, not in render, where the compiler would keep the first text.
+  const onDragChange = useEffectEvent((types: string[] | null) =>
+    setDrag(types && { types, label: textOf(labelId) })
+  )
   const onDrop = useEffectEvent((files: File[]) => take(files))
   useEffect(() => {
     if (disabled) return
-    if (++owners > 1 && isDev())
+    owners += 1
+    if (owners > 1 && isDev())
       console.warn('Roadie: only one FileUpload on a page can have pageDrop.')
-    const cleanup = filePageTarget({ onDragChange: setTypes, onDrop })
+    const cleanup = filePageTarget({ onDragChange, onDrop })
     return () => {
-      owners--
+      owners -= 1
       cleanup()
-      setTypes(null)
+      setDrag(null)
     }
   }, [disabled])
 
-  if (!types) return null
+  if (!drag) return null
+  const { types, label } = drag
   // One file replaces the one there; more fill the room left.
   const room = maxFiles > 1 ? maxFiles - files.length : 1
   const count = Math.min(types.length, room)
@@ -49,14 +68,6 @@ export function FileUploadPageDrop({ accept }: { accept?: string }) {
     types.length > 0 &&
     types.every((type) => type && !matchesAccept({ name: '', type }, accept))
   const wrong = wrongType || room < 1
-  // The label's own text, without its required or optional mark.
-  const node = labelId
-    ? document.getElementById(labelId)?.cloneNode(true)
-    : undefined
-  if (node instanceof Element)
-    for (const mark of node.querySelectorAll('[data-slot$=-indicator]'))
-      mark.remove()
-  const label = node?.textContent?.trim()
   return createPortal(
     <div
       aria-hidden

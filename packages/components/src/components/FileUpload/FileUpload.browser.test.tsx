@@ -802,6 +802,34 @@ describe('FileUpload pageDrop', () => {
     )
   })
 
+  it('names the field by its label as it reads now, after a change between drags', async () => {
+    const field = (label: string) => (
+      <Field>
+        <Field.Label>{label}</Field.Label>
+        <FileUpload pageDrop />
+      </Field>
+    )
+    const { rerender } = render(field('Event documents'))
+    await dragFiles(document.body, [pdf('rider.pdf')], false)
+    await waitFor(() =>
+      expect(overlay()).toHaveTextContent(
+        'Drop to add a file to Event documents'
+      )
+    )
+    document.body.dispatchEvent(
+      new DragEvent('dragleave', { bubbles: true, relatedTarget: null })
+    )
+    await waitFor(() => expect(overlay()).toBeNull())
+
+    rerender(field('Venue documents'))
+    await dragFiles(document.body, [pdf('rider.pdf')], false)
+    await waitFor(() =>
+      expect(overlay()).toHaveTextContent(
+        'Drop to add a file to Venue documents'
+      )
+    )
+  })
+
   it('turns danger when the field is full', async () => {
     render(
       <FileUpload

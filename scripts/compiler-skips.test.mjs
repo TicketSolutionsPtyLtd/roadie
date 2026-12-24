@@ -25,6 +25,8 @@ const VIRTUAL =
 
 // Rewrite what the compiler names rather than add to this list. An entry that
 // compiles again fails too, so the list only gets shorter.
+// Compiling these adds size for little gain: CollapsibleText, CommandPaletteRoot
+// and ImageCropStage (timed), usePickerLabels and useVirtualListRoot (not timed).
 const SKIPS = {
   'components/src/components/Calendar/swipe.ts#useSwipeToTurn':
     '??= and ++ on variables its gesture closures share',
@@ -32,10 +34,6 @@ const SKIPS = {
   'components/src/components/Collapsible/CollapsibleText.tsx#CollapsibleText':
     'A react-hooks/exhaustive-deps disable turns the compiler off for it',
   'components/src/components/CommandPalette/CommandPaletteRoot.tsx#CommandPaletteRoot':
-    HOISTED,
-  'components/src/components/FileUpload/FileUploadPageDrop.tsx#FileUploadPageDrop':
-    '++ and -- on a module variable',
-  'components/src/components/FileUpload/FileUploadRoot.tsx#FileUploadRoot':
     HOISTED,
   'components/src/components/ImageCrop/ImageCropStage.tsx#ImageCropStage':
     '`delete` through an optional chain',

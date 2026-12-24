@@ -33,7 +33,7 @@
   "./empty-state": { "own": 1496, "full": 10342, "initial": 10342 },
   "./field": { "own": 2272, "full": 11164, "initial": 11164 },
   "./fieldset": { "own": 608, "full": 9304, "initial": 9304 },
-  "./file-upload": { "own": 30569, "full": 90098, "initial": 43417 },
+  "./file-upload": { "own": 32236, "full": 91681, "initial": 45049 },
   "./highlight": { "own": 1027, "full": 9889, "initial": 9889 },
   "./icon-tile": { "own": 558, "full": 9485, "initial": 9485 },
   "./image": { "own": 2654, "full": 11728, "initial": 11728 },

@@ -243,13 +243,14 @@ export function FileUploadRoot({
 
   useEffect(() => {
     // A file that left the value stops uploading.
-    for (const [file, controller] of controllers.current)
-      if (!uploads.has(file)) {
-        controller.abort()
-        controllers.current.delete(file)
-      }
-    for (const [file, { status }] of uploads)
+    controllers.current.forEach((controller, file) => {
+      if (uploads.has(file)) return
+      controller.abort()
+      controllers.current.delete(file)
+    })
+    uploads.forEach(({ status }, file) => {
       if (status === 'uploading' && !controllers.current.has(file)) start(file)
+    })
   }, [uploads])
 
   useEffect(() => {
@@ -280,6 +281,13 @@ export function FileUploadRoot({
   useEffect(() => {
     latest.current = files
   })
+
+  function update(next: File[], keepError = false) {
+    latest.current = next
+    if (!keepError) setError(null)
+    setUncontrolled(next)
+    onValueChange?.(next)
+  }
 
   function take(picked: ArrayLike<File>) {
     const single = maxFiles === 1
@@ -357,13 +365,6 @@ export function FileUploadRoot({
     }
     // The input shows only the value; an accepted pick reaches it on re-render.
     syncInput()
-  }
-
-  function update(next: File[], keepError = false) {
-    latest.current = next
-    if (!keepError) setError(null)
-    setUncontrolled(next)
-    onValueChange?.(next)
   }
 
   function commit(next: File[], keepError = false) {
