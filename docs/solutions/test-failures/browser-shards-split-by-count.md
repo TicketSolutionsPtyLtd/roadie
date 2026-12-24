@@ -52,7 +52,7 @@ the heavy files still cluster.
   `vitest.browsers.config.ts` only imports types from `vitest/node`. A value
   import there logs `UNRESOLVED_IMPORT` and works only because the config
   bundler leaves the import for Node to resolve from the package.
-- Firefox runs on four shards, not three.
+- Firefox went from three shards to four. It has since gone to five.
 
 Simulated on the same times, with about 2 s of overhead per file, the slowest
 Firefox shard's tests drop from 606 s to about 413 s. That is roughly 8.7
