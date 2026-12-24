@@ -1,5 +1,35 @@
 # @oztix/roadie-core
 
+## 2.16.0
+
+### Minor Changes
+
+- a6a0b85: DateRangePicker submits with a form: `startName` and `endName` name its first and last day, and `form` takes the id of a form it sits outside. `dateStyle` sets how its dates read, as on DatePicker.
+
+  `describeDateRange` takes `dateStyle`.
+
+- 0c2d979: A Records field takes `operators`, which narrows how people may filter by it, such as `['is', 'is-not']` for an index that can't search part of a value. The search, typed text and `validateRecordView` all keep to it.
+- 5fe0ffc: Records show how many records hold each value as people pick a filter. In the browser they're counted for you, and a value no record holds is no longer offered. With server data, the request's new `facets` names the fields to count, and `facets` on `useRecords`, `RecordTable`, or a range's result takes the values and counts, so a field needs no `options`. They stay for another page of the same search, and clear when a new search's answer has none. Pass `facets={false}` for no counts.
+
+  `toMeilisearch` takes `except`, as `toElasticsearch` does, to count a field without its own filters. A `RecordOption` and a `QueryField` suggestion take a `count`.
+
+  A counted option's accessible name includes its count, such as "On sale 42", so a test that finds one by its exact name needs updating.
+
+- fcf8b23: A Records field can look up its values elsewhere. On an option or location field, `loadOptions(text, { signal })` finds options as you type in `Records.Search`, and `resolveLabels(ids, { signal })` names the ids in chips and rows, in one call for those shown. Links and saved views keep the ids.
+
+  `describeRecordFilter` takes `labelOf(field, value)` to name such ids. `QueryField` takes `suggestionsKey`, which asks `suggest` again for the same text, and a chip takes `loading`.
+
+- 40ac733: A Records request carries its view's `entity`, so one endpoint can serve several lists. `toRecordsRequest` takes `entity` too. A view of another entity clears the selection. A view that names none sends none, and the request stays version 1.
+- 9bfc13b: `RecordsResponse` types what a server answers a Records request with, and `records/records-response.schema.json` is its JSON Schema, for generating a server's models, also returned by `recordsResponseJsonSchema()` from `records/json-schema`. `RecordsRangeResult` is now another name for it.
+
+  `RecordCellContext` is exported from `record-grid` too.
+
+### Patch Changes
+
+- b8e82eb: Compact money in another currency ends in the house `k` or `m`, so a chart reads `NZD 1.2m` beside `$1.2m`. It read `NZD 1.2M`. `currencyFormat({ compact: true })` keeps Intl's capital.
+- d3bc563: In dark mode, a control or card at `emphasis-normal` changes its fill on hover, and again when pressed. Hovering only moved it by a pixel, as its fill already sat on the hover step.
+- 66420ea: Typed days in one month joined by an em dash read as a date range, as they do with a hyphen or an en dash.
+
 ## 2.15.0
 
 ### Minor Changes
